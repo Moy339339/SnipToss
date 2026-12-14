@@ -37,7 +37,7 @@ public class UpdatesTests
         Assert.Null(Updates.Parse("v1.0.0"));
     }
 
-    static JsonElement Releases(string json) => JsonDocument.Parse(json).RootElement;
+    static JsonElement Releases(string json) => JsonElement.Parse(json);
 
     const string Windows = """ "assets": [ { "name": "SnipToss-x-win-x64-setup.exe" }, { "name": "SHA256SUMS.txt" } ] """;
 

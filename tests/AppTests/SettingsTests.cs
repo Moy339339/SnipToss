@@ -23,7 +23,7 @@ public class SettingsTests
     }
 
     static List<string> LibraryOnDisk(string path) =>
-        JsonDocument.Parse(File.ReadAllText(path)).RootElement.GetProperty("Library").EnumerateArray()
+        JsonElement.Parse(File.ReadAllText(path)).GetProperty("Library").EnumerateArray()
             .Select(e => e.GetProperty("Path").GetString()!).ToList();
 
     [Fact]

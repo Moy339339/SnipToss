@@ -70,5 +70,5 @@ public class DiagnosticsTests
     [InlineData("""{"level":null,"message":"x"}""", "error")]
     [InlineData("""{"level":"debug","message":"x"}""", "error")]
     public void UI_log_level_missing_or_wrong_is_logged_as_an_error(string json, string expected) =>
-        Assert.Equal(expected, Bridge.WebLogLevel(JsonDocument.Parse(json).RootElement));
+        Assert.Equal(expected, Bridge.WebLogLevel(JsonElement.Parse(json)));
 }
