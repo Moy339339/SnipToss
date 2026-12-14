@@ -31,7 +31,16 @@ sealed partial class MainWindow
             {
                 startupProbe = null;
                 // What the command line brought in, once checked, is added to the list first so its drive is mapped together; with a slow network drive the UI comes up first and it is added once checked (same as opening from outside)
-                if (await Task.WhenAny(probe, Task.Delay(Volumes.Patience)) == probe) Pending.Stash(Library.Add(settings, await probe));
+                var inTime = true;
+                try
+                {
+                    await probe.WaitAsync(Volumes.Patience);
+                }
+                catch (TimeoutException)
+                {
+                    inTime = false;
+                }
+                if (inTime) Pending.Stash(Library.Add(settings, await probe));
                 else AddWhenProbed(probe);
             }
             if (Content != web) return; // by the time we waited, the watchdog had already swapped in the notice page

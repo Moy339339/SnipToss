@@ -91,6 +91,14 @@ static class Volumes
             waiting.Add(t);
             anyNew |= before is not false;
         }
-        if (waiting.Count > 0) await Task.WhenAny(Task.WhenAll(waiting), Task.Delay(anyNew ? patience : Quick)).ConfigureAwait(false);
+        if (waiting.Count == 0) return;
+        // No longer than that: the ones still out count as not known yet (WaitAsync drops its timer as soon as they are all in)
+        try
+        {
+            await Task.WhenAll(waiting).WaitAsync(anyNew ? patience : Quick).ConfigureAwait(false);
+        }
+        catch (TimeoutException)
+        {
+        }
     }
 }
