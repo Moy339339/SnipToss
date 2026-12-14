@@ -2,18 +2,19 @@
 
 [![Latest release](https://img.shields.io/github/v/release/Moy339339/SnipToss)](https://github.com/Moy339339/SnipToss/releases/latest) [![CI](https://github.com/Moy339339/SnipToss/actions/workflows/ci.yml/badge.svg)](https://github.com/Moy339339/SnipToss/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/github/license/Moy339339/SnipToss)](LICENSE) ![Windows 11](https://img.shields.io/badge/Windows-11-0078D4) ![macOS 14+](https://img.shields.io/badge/macOS-14%2B-000000)
 
-Telling your AI what to fix shouldn't be a writing test. Mark it on the image, on the exact video frame or anywhere on your screen, even on the AI's own reply, then paste one picture: your AI gets the spot, a snapshot and your note.
+Telling your AI what to fix shouldn't be a writing test. Mark it on the image, on the exact video frame or its sound, or anywhere on your screen, even on the AI's own reply. If it only shows up while things move, record that part of the screen and mark the recording. Then paste one picture: your AI gets the spot, a snapshot and your note.
 
 ![The headline "Telling your AI what to fix shouldn't be a writing test". Below it, on the left a chat box with a long typed description of three things to change in an illustration; on the right the same three things as one picture: the illustration with three numbered marks and the three notes underneath.](docs/images/hero.png)
 
-**[Download for Windows](https://github.com/Moy339339/SnipToss/releases/latest)** · Windows 11 · **[Download for Mac](https://github.com/Moy339339/SnipToss/releases/latest)** · macOS 14 or later · [Install notes](#install) · [Release notes](https://github.com/Moy339339/SnipToss/releases/latest)
+**[Download for Windows](https://github.com/Moy339339/SnipToss/releases/latest)** · Windows 11 · **[Download for Mac](https://github.com/Moy339339/SnipToss/releases/tag/v1.6.1)** · macOS 14 or later, version 1.6.1 · [Install notes](#install) · [Release notes](https://github.com/Moy339339/SnipToss/releases/latest)
 
 ## You've probably been here
 
 - You take a screenshot, write a paragraph about which part you mean, and the AI still changes the wrong thing.
 - Five things are wrong, so you explain them one at a time, over five rounds.
 - The markup tool inside one AI app only talks to that app. Your notes don't follow the file to another agent, and next week they are gone.
-- For a video you type "around the third second" and hope.
+- For a video you type "around the third second" and hope. If the problem is in the sound, there's nothing to point at.
+- The bug only happens while the app is running, so you describe what jumped where and the AI guesses.
 - The AI sends a long answer with five questions in it. You select a passage, add it to the chat, type, select the next one…
 
 In SnipToss you draw on the spot and write a short note, as many as you need. Each note is saved in the project's `.sniptoss/` folder with its position, its time and a snapshot. Paste them into Claude Code, Codex or any chat app in one go. It doesn't matter which tool made the file or which AI fixes it.
@@ -25,6 +26,12 @@ In SnipToss you draw on the spot and write a short note, as many as you need. Ea
 ![What SnipToss copies for a video: four shots of a sample animated teaser in one picture, each with its time and a numbered mark, and the four notes listed underneath with their frame numbers.](docs/images/result-video.png)
 
 A note belongs to a moment or to a time range, down to the frame. **Copy as Images** gives one picture per moment, each with its time and its notes; when there are more moments than one message can hold, several share a picture.
+
+### Record the bug, then point at it
+
+![What SnipToss copies for a screen recording of a sample puzzle game: four moments in one picture, each with its time and a numbered mark on the glitch (a tile flying off the board, a score popping up behind it, a cut-off banner, a button that jumps), and the four notes listed underneath.](docs/images/result-record.png)
+
+Some problems only show up in motion. On Windows, record the part of the screen where it happens; the recording opens in SnipToss, where you mark each glitch on its frame and copy them as one picture.
 
 ### Answer a long reply point by point
 
@@ -53,15 +60,27 @@ Pins, rectangles, a freehand pen and arrows, in eight colors or any color you pi
 
 Show the time as seconds, timecode or frame numbers, and click a number above the playback bar to go to its note. Press `T` to comment on the current frame without drawing anything.
 
+### Mark what you hear
+
+![A sample coffee ad open in SnipToss with its sound drawn as a waveform under the picture: a box over the stretch where the music drowns out the voice, a box over a long pause and a pin on a click, numbered 1 to 3, with the three notes in the panel on the right.](docs/images/feature-sound.png)
+
+A video's playback bar shows its sound as a waveform. Pin a moment or box a stretch of it with the same tools you use on the picture; these notes are numbered along with the rest. Sound files (MP3, WAV, M4A, FLAC, Ogg) open as a large waveform of their own. `Ctrl` + scroll zooms in. Windows only for now.
+
 ### Capture anything on the screen
 
 ![Animation: the capture overlay over an AI's long answer: a region dragged around it, a numbered box on each of its three questions with a reply written next to it, then the finished image with the replies underneath.](docs/images/feature-capture.webp)
 
 Besides rectangles, arrows and pins, the capture overlay has an ellipse, text, and a pixelate tool for anything you'd rather not show.
 
+### Record part of your screen
+
+![Animation: the capture overlay over a sample puzzle game. Recording is chosen at the top, an area is dragged around the board and Start Recording is clicked; a red frame and a small timer bar show while the game is played, then Finish opens the recording in SnipToss with a note on a tile that flies off the board.](docs/images/feature-record.webp)
+
+In Screen Capture, switch to Recording (`V`) and select an area. A thin frame and a small bar show while it records; neither ends up in the video. Finish, and the MP4 opens in SnipToss under Screen Recordings, ready for notes. It records the system sound and, if you turn it on, your microphone. Windows only for now.
+
 ### Also
 
-- **Formats**: PNG, JPEG, WebP, GIF, SVG, BMP, AVIF; MP4, WebM, MOV, M4V. Settings → Advanced → More formats adds TIFF, HEIC, ICO, APNG, JFIF and MKV (on Windows, HEIC needs the HEIF Image Extension and HEVC Video Extensions from the Microsoft Store).
+- **Formats**: PNG, JPEG, WebP, GIF, SVG, BMP, AVIF; MP4, WebM, MOV, M4V; MP3, WAV, M4A, FLAC, Ogg. Settings → Advanced → More formats adds TIFF, HEIC, ICO, APNG, JFIF, MKV, AAC and Opus (on Windows, HEIC needs the HEIF Image Extension and HEVC Video Extensions from the Microsoft Store).
 - **Library**: add files or folders by drag and drop, `Ctrl+O`, the File Explorer context menu or paste. Items are grouped by project, and the library shows when an agent has re-exported a file you annotated.
 - **More kinds of notes**: an overall note about the whole image or video, and a folder comment that applies to every item in a folder.
 - **New versions of a file**: when a file is overwritten, the notes written on the earlier version move to a section of their own and keep the snapshot from that time.
@@ -107,7 +126,9 @@ The builds are not code-signed. If Windows SmartScreen says "Windows protected y
 
 ### Mac
 
-Needs macOS 14 or later, on Apple silicon or Intel. Download `SnipToss-<version>-mac-universal.dmg` from [Releases](https://github.com/Moy339339/SnipToss/releases), open it and drag SnipToss onto Applications. Always open it from Applications.
+Needs macOS 14 or later, on Apple silicon or Intel. Download `SnipToss-1.6.1-mac-universal.dmg` from the [1.6.1 release](https://github.com/Moy339339/SnipToss/releases/tag/v1.6.1), open it and drag SnipToss onto Applications. Always open it from Applications.
+
+The Mac version is 1.6.1 for now: screen recording and marks on the sound aren't on the Mac yet.
 
 The app is signed with the project's own certificate but not notarized by Apple, so macOS blocks it the first time: open it, click **Done**, then in **System Settings → Privacy & Security** click **Open Anyway** and enter your login password. Each new version needs this once.
 
@@ -139,11 +160,11 @@ For agents and scripts the repository also has a command-line tool, `sniptoss` (
 
 ## How it compares
 
-SnipToss reviews what your AI produced: image and video files on disk, or anything on the screen via screen capture, including the AI's own replies. It doesn't inspect a running web page.
+SnipToss reviews what your AI produced: image, video and sound files on disk, or anything on the screen via screen capture and screen recording, including the AI's own replies. It doesn't inspect a running web page.
 
 | | SnipToss | Web page annotators<br>([Agentation](https://github.com/benjitaylor/agentation), [Drawbridge](https://github.com/breschio/drawbridge), [Vibe Annotations](https://github.com/RaphaelRegnier/vibe-annotations)) | Media review for agents<br>([Rushes](https://github.com/iamredmh/rushes), [Telestrator](https://github.com/itsloukman/telestrator)) | Screenshot tools<br>(ShareX, Snagit, CleanShot X) |
 |---|---|---|---|---|
-| What you annotate | Images and videos on disk; any part of the screen | Elements of a running web page | Videos the agent made (Rushes also images) | Screenshots |
+| What you annotate | Images, videos and sound files on disk; any part of the screen, as a screenshot or a recording (Windows) | Elements of a running web page | Videos the agent made (Rushes also images) | Screenshots |
 | Notes at a video frame or time range | Yes | No | Yes | No |
 | What the agent gets | Files in the project (`.sniptoss/`), copied text, CLI | Copied Markdown, MCP or project files, depending on the tool; with DOM selectors and, in some, source locations | Project files, MCP (Rushes also a CLI) | An image |
 | For web-based AI and chat apps | Copy as Images (marks numbered on the picture, notes underneath) | Copy the text | Not documented | Copy the image |

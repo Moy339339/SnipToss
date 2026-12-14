@@ -27,7 +27,8 @@ test("Tray icon: present while keep-in-tray is on, tooltip is the product name, 
     present: true,
     text: "超级批注",
     items: [
-      { text: "截图批注", shortcut: "" },
+      { text: "截屏批注", shortcut: "" },
+      { text: "录屏", shortcut: "" },
       { text: "打开超级批注", shortcut: "" },
       { text: "-", shortcut: "" },
       { text: "退出", shortcut: "" },
@@ -51,6 +52,7 @@ test("The tray follows the UI language: with English in settings the product nam
     text: "SnipToss",
     items: [
       { text: "Capture Screen", shortcut: "" },
+      { text: "Record Screen", shortcut: "" },
       { text: "Open SnipToss", shortcut: "" },
       { text: "-", shortcut: "" },
       { text: "Exit", shortcut: "" },
@@ -58,7 +60,7 @@ test("The tray follows the UI language: with English in settings the product nam
   });
   expect(shell.windows().some((w) => w.endsWith("SnipToss"))).toBe(true);
   await shell.ask("setPrefs", { prefs: { ...settings(shell).Prefs, language: "zh-CN" } });
-  expect(await tray(shell)).toMatchObject({ text: "超级批注", items: [{ text: "截图批注" }, { text: "打开超级批注" }, { text: "-" }, { text: "退出" }] });
+  expect(await tray(shell)).toMatchObject({ text: "超级批注", items: [{ text: "截屏批注" }, { text: "录屏" }, { text: "打开超级批注" }, { text: "-" }, { text: "退出" }] });
   expect(shell.windows().some((w) => w.endsWith("超级批注"))).toBe(true);
 });
 
@@ -124,8 +126,8 @@ test("Tray \"Capture\": the main window isn't hidden first and the capture overl
 }) => {
   await shell.launch();
   await shell.ask("setCaptureSettings", { hotkey: "Ctrl+Alt+Shift+F11" });
-  expect((await tray(shell)).items![0]).toEqual({ text: "截图批注", shortcut: "Ctrl Alt Shift F11" });
-  await act(shell, "截图批注");
+  expect((await tray(shell)).items![0]).toEqual({ text: "截屏批注", shortcut: "Ctrl Alt Shift F11" });
+  await act(shell, "截屏批注");
   await waitFor("the capture overlay to appear", () => shell.windows().length > 1);
   expect(shell.windowShown()).toBe(true);
   await act(shell, "退出");
@@ -147,7 +149,7 @@ test("The first time the window is hidden to the tray: the tray says it is still
   await waitFor("the window to hide", () => !shell.windowShown());
   const first = (await tray(shell)).said;
   expect(first).toMatchObject({ title: "超级批注仍在后台运行" });
-  expect(first!.text).toContain("按 Ctrl Alt Shift F10 可随时截图批注。");
+  expect(first!.text).toContain("按 Ctrl Alt Shift F10 可随时截屏批注。");
   expect(first!.text).toContain("单击托盘图标打开窗口");
   await waitFor("the hint to be recorded as shown", () => settings(shell).Capture.TrayHintShown === true);
 
@@ -174,7 +176,7 @@ test("Capture hotkey that worked last time fails to register (here a malformed h
   expect(await shell.second([])).toBe(0);
   await shell.connect();
   const t = await tray(shell);
-  expect(t.said).toMatchObject({ title: "截图快捷键未能启用" });
+  expect(t.said).toMatchObject({ title: "截屏快捷键未能启用" });
   expect(t.said!.text).toContain("无法识别的快捷键");
   // Said once: the balloon took it, so the window showing up doesn't say it again
   await new Promise((r) => setTimeout(r, 1000));
@@ -184,7 +186,7 @@ test("Capture hotkey that worked last time fails to register (here a malformed h
   await waitFor("the window to hide", () => !shell.windowShown());
   await act(shell, "balloon");
   await waitFor("the window to appear", () => shell.windowShown());
-  await expect(shell.page.locator(".settings-tab.is-on")).toHaveText("截图批注");
+  await expect(shell.page.locator(".settings-tab.is-on")).toHaveText("截屏批注");
 });
 
 test("Capture hotkey fails to register while the window is shown: no balloon on top of the window (the UI says it, once, only when it worked last time)", async ({ shell }) => {
@@ -192,7 +194,7 @@ test("Capture hotkey fails to register while the window is shown: no balloon on 
   const s = JSON.parse(readFileSync(file, "utf8"));
   writeFileSync(file, JSON.stringify({ ...s, Capture: { ...s.Capture, Hotkey: "Ctrl+Alt+NoSuchKey", HotkeyCustom: true, HotkeyWorked: true } }, null, 2));
   await shell.launch();
-  await expect(shell.page.locator(".toast")).toContainText("截图快捷键未能注册");
+  await expect(shell.page.locator(".toast")).toContainText("截屏快捷键未能注册");
   await expect(shell.page.locator(".titlebar-action.has-problem")).toBeVisible();
   expect((await tray(shell)).said ?? null).toBeNull();
 });
@@ -208,12 +210,12 @@ test("A new version: a dot on the tray icon, the version in the hover text, Down
     update: "1.1.1",
     dot: true,
     text: "超级批注\n有新版本：v1.1.1",
-    items: [{ text: "下载新版本 v1.1.1…" }, { text: "跳过此版本" }, { text: "-" }, { text: "截图批注" }, { text: "打开超级批注" }, { text: "-" }, { text: "退出" }],
+    items: [{ text: "下载新版本 v1.1.1…" }, { text: "跳过此版本" }, { text: "-" }, { text: "截屏批注" }, { text: "录屏" }, { text: "打开超级批注" }, { text: "-" }, { text: "退出" }],
   });
   await expect(shell.page.locator(".titlebar-update")).toHaveText("有新版本");
 
   await act(shell, "跳过此版本");
-  expect(await tray(shell)).toMatchObject({ update: null, dot: false, text: "超级批注", items: [{ text: "截图批注" }, { text: "打开超级批注" }, { text: "-" }, { text: "退出" }] });
+  expect(await tray(shell)).toMatchObject({ update: null, dot: false, text: "超级批注", items: [{ text: "截屏批注" }, { text: "录屏" }, { text: "打开超级批注" }, { text: "-" }, { text: "退出" }] });
   await expect(shell.page.locator(".titlebar-update")).toHaveCount(0);
   expect(settings(shell).UpdateSkipped).toBe("1.1.1");
 

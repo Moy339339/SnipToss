@@ -99,7 +99,7 @@ extension SettingsValues {
     }
 
     /// Whether each kind of item is listed by default (same as DEFAULT_PREFS.kinds in prefs.ts): PDF / PPT can't be annotated yet
-    private static let defaultKinds: [String: Bool] = ["image": true, "video": true, "pdf": false, "slides": false]
+    private static let defaultKinds: [String: Bool] = ["image": true, "video": true, "audio": true, "pdf": false, "slides": false]
 
     /// Interface language: a language code, or "system" (follow the system, the default); nil when never chosen
     var language: String? { SettingsValues.text(prefs?["language"]) }

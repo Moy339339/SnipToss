@@ -20,7 +20,7 @@ Schema 表达不了的一条：同一个文件里批注的 `id` 不能重复。
 | `pizhu/1` | 最初版本。新版本的子集，照常能读；程序改动过的文件写回时变成当前版本 |
 
 只加可选内容的不升版本号，从 1.0.0 起写明是程序哪一版加的。本文写到的 1.0.0 都已经有，包括可选的 `project.json`（REVIEW.md 的语言）、单条批注的 `material_sha256`（写在素材哪一版上）、单条批注的 `color`（标记单独换的颜色）、`anchor.shapes` 每一处的 `color`（几处分别换的颜色）。
-之后加的：单条批注的 `material_size`（写这条批注时素材的大小；1.2.3 起）；视频的 `material.frame_rate`（每秒帧数；1.3.0 起）；`drawings`（没写批注的线和框；1.3.0 起）；单条批注的 `material_mtime`（写这条批注时素材文件的修改时间；1.6.0 起）。
+之后加的：单条批注的 `material_size`（写这条批注时素材的大小；1.2.3 起）；视频的 `material.frame_rate`（每秒帧数；1.3.0 起）；`drawings`（没写批注的线和框；1.3.0 起）；单条批注的 `material_mtime`（写这条批注时素材文件的修改时间；1.6.0 起）；音频文件，`material.kind` = `audio`，以及单条批注的 `anchor.sound`（标在声音上；都是 1.7.0 起）。
 
 ## 放在哪
 
@@ -74,10 +74,10 @@ Schema 表达不了的一条：同一个文件里批注的 `id` 不能重复。
   "schema": "sniptoss/5",
   "material": {
     "path": "assets/hero.png",          // 相对路径
-    "kind": "image",                    // image | video | pdf | slides
+    "kind": "image",                    // image | video | audio | pdf | slides
     "sha256": "9f2c…",                  // 写第一条批注时素材的 SHA-256；每条批注自己也记（material_sha256），以每条的为准
-    "width": 1920, "height": 1080,      // 图片/视频的像素尺寸；pdf/slides 不写，见每页
-    "duration": 63.2,                   // 仅视频：秒
+    "width": 1920, "height": 1080,      // 图片/视频的像素尺寸；音频不写；pdf/slides 不写，见每页
+    "duration": 63.2,                   // 视频和音频：秒
     "frame_rate": 30,                   // 仅视频，可选（1.3.0 起）：每秒帧数，见下面「帧号」
     "pages": [{ "width": 960, "height": 540 }]  // 仅 pdf/slides：每页尺寸（PDF 点 / 幻灯片像素）
   },
@@ -91,6 +91,12 @@ Schema 表达不了的一条：同一个文件里批注的 `id` 不能重复。
 （NTSC 的帧率写准确值，比如 30000/1001 写 `29.97002997`）。帧号从视频开头的 0 数起，和 ffmpeg、用代码做视频的工具一样：
 **帧号 = ⌊秒 × frame_rate⌋**。给 agent 的文字（`REVIEW.md`、复制成文字）这时在视频的尺寸和时长后面写帧率，每个时间后面写帧号，比如 `00:12.500–00:15.000（第 375–450 帧）`。
 没有 `frame_rate`（WebM 等其他格式、帧率不固定、文件头读不出来）就只写秒：按猜的帧率算出的帧号会指错帧。
+
+### 音频文件（1.7.0 起）
+
+音频文件（MP3、WAV、M4A、FLAC、Ogg；AAC、Opus 要在设置里开启）的 `material.kind` 是 `audio`。`material` 里有 `duration`，没有 `width` / `height` / `frame_rate`。
+批注标在它的波形上：`anchor.time` 只有 `start`（一个时刻），或有 `start` 和 `end`（一段），单位是秒，和视频一样，并且 `anchor.sound` = `true`（见下文）；针对整个文件的批注 `anchor` 是空对象。
+没有画面可画，所以批注没有 `shapes`、没有 `snapshot`，文件里也没有 `drawings`。`REVIEW.md` 和「复制成文字」会写出每条批注的时间。
 
 几种图片的 `width` / `height` 怎么来：
 
@@ -122,7 +128,8 @@ Schema 表达不了的一条：同一个文件里批注的 `id` 不能重复。
   "body": "标题字太细了，换成粗一点的黑体",
   "anchor": {
     "page": 3,                          // 仅 pdf/slides：第几页，从 1 开始
-    "time": { "start": 12.5, "end": 15.0 },  // 仅视频：秒；只标一个时刻时 end 省略
+    "time": { "start": 12.5, "end": 15.0 },  // 视频和音频：秒；只标一个时刻时 end 省略
+    // "sound": true,                   // 可选（1.7.0 起），和 shapes 二选一：标在声音上，见下文
     "shapes": [                         // 这条意见标在哪几处（sniptoss/5 起；一处也是数组）。坐标全部归一化到 0–1，原点在左上角
       { "type": "rect", "x": 0.12, "y": 0.08, "w": 0.40, "h": 0.10 },
       { "type": "rect", "x": 0.12, "y": 0.62, "w": 0.40, "h": 0.10 }
@@ -162,6 +169,12 @@ x 看 `width`、y 看 `height`）；乘回 `width`/`height` 后四舍五入就�
 几处共用一个编号、一张截图（截图里每处都画出来）、同一个时间（视频）、同一页（PDF）。顺序是用户画的先后，没有别的含义。
 
 `shapes` 省略 = 针对整张图 / 整页 / 整个时间段的意见。视频上有 `anchor.time`、没有 `shapes` 的，界面叫「时间点意见」（针对那一刻或那一段的整个画面）；`time`、`shapes` 都没有的叫「整体意见」（针对整个视频）。只是界面上的分类，格式是同一个。
+
+`sound`（可选字段，1.7.0 起）：标在声音上（视频或音频文件的波形上）的批注为 `true`：图钉（只有 `time.start`）或框（有 `time.start` 和 `time.end`）。
+它有 `time`、没有 `shapes`，针对的是那一刻或那一段听到的内容，不是画面。
+界面把它画在波形上，和画面上的标记一起编号；「复制成文字」和 `REVIEW.md` 在时间后面写「标在音轨上」（音频文件里一切都是声音，只写时间）。
+音频文件里有 `time` 的批注都在声音上：读这种文件时，有 `time`、没有 `shapes` 的批注会补上 `sound: true`。
+旧版本读到它会原样保留（把这条批注当时间点意见显示）。只有 `true` 有意义，别的值读文件时会被去掉。
 
 `handed_off_at`（可选字段）：界面每次复制出去时记下，批注栏据此标「已复制 · 10:32」。
 它不算对批注的修改，所以不动 `updated_at`；两边同时改了取较晚的那个。旧程序读到会原样保留。
@@ -286,7 +299,6 @@ x 看 `width`、y 看 `height`）；乘回 `width`/`height` 后四舍五入就�
 | `capture` 截图 | `material.source`：`{ "from": "clipboard" \| "window" \| "adb", "title": "窗口标题", "device": "手机序列号", "at": "时间" }` |
 | `web` 网页 | `material.url`；`anchor.element`：`{ "selector": "CSS 选择器", "text": "元素文字（截断）", "rect": {x,y,w,h}（CSS 像素）, "viewport": {w,h}, "scroll": {x,y} }` |
 | `text` 文本/代码 | `anchor.lines`：`{ "start": 12, "end": 18 }`；`anchor.quote`：被批注的原话 |
-| `audio` 音频 | 同视频的 `anchor.time`，没有 `shapes` |
 | `document` Word 等 | 同 PDF 的 `anchor.page` |
 
 ## 从 pizhu 迁移（2026-10-17）

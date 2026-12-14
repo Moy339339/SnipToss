@@ -14,7 +14,8 @@ import type { Notify, Report } from "./report";
  * File extensions that can be items (same as the shell's MaterialScanner): whether an entry that can't be found used to be a file or a
  * folder is guessed from its name
  */
-const MATERIAL_FILE = /\.(png|jpe?g|jfif|jpe|pjpeg|pjp|webp|gif|apng|bmp|avif|ico|svg|tiff?|heic|heif|mp4|webm|mov|m4v|mkv|pdf|pptx?)$/i;
+const MATERIAL_FILE =
+  /\.(png|jpe?g|jfif|jpe|pjpeg|pjp|webp|gif|apng|bmp|avif|ico|svg|tiff?|heic|heif|mp4|webm|mov|m4v|mkv|mp3|wav|m4a|flac|ogg|aac|opus|pdf|pptx?)$/i;
 
 export function useLibraryActions(opts: {
   library: Library;
@@ -152,7 +153,7 @@ export function useLibraryActions(opts: {
   useEffect(() => onHostEvent("materialsChanged", ({ entries }) => onMaterialsChanged(entries)), []);
   const onLibraryChanged = useEffectEvent(
     ({ focus, skipped, relocated }: { focus: string | null; skipped: string[]; relocated?: AddResult["relocated"] }) =>
-      void library.sync().then(() => {
+      void library.sync(focus).then(() => {
         // Opening a moved project from the context menu also says "recognized" (it used to be said only when dragging in or choosing a folder)
         if (!notifyRelocated(relocated)) notifySkipped(skipped);
         reveal(focus);

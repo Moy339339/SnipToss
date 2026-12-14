@@ -52,7 +52,7 @@ describe("the command table", () => {
       m[1],
       [...m[2].matchAll(/"([^"]+)"/g)].map((k) => k[1]),
     ]);
-    const web = COMMANDS.filter((x) => x.group === "capture" && !x.fixed && !x.global).map((x) => [x.id, x.keys]);
+    const web = COMMANDS.filter((x) => x.group === "capture" && !x.fixed && !x.global && x.only !== "mac").map((x) => [x.id, x.keys]);
     expect(shell.length).toBeGreaterThan(5);
     expect(shell).toEqual(web);
   });
@@ -64,7 +64,7 @@ describe("the command table", () => {
       m[1],
       [...m[2].matchAll(/"([^"]+)"/g)].map((k) => k[1]),
     ]);
-    const web = COMMANDS.filter((x) => x.group === "capture" && !x.fixed && !x.global).map((x) => [x.id, x.keys]);
+    const web = COMMANDS.filter((x) => x.group === "capture" && !x.fixed && !x.global && x.only !== "windows").map((x) => [x.id, x.keys]);
     expect(shell.length).toBeGreaterThan(5);
     expect(shell).toEqual(web);
   });

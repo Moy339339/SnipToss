@@ -83,7 +83,17 @@ interface IOverlayHost
 
     void RequestCancel();
 
+    /// <summary>Finishes the capture: copies the screenshot, or in recording mode starts recording the selection</summary>
     void Finish();
+
+    /// <summary>
+    /// What the capture makes, for every layer: a screenshot (false) or a recording of the selection (true). In recording mode the overlay only selects,
+    /// so the keys of the drawing tools, the overall comment and undo do nothing
+    /// </summary>
+    bool RecordMode { get; }
+
+    /// <summary>Switches the whole capture (every layer) to a screenshot or a recording; the session refuses a recording once something has been drawn</summary>
+    void SetMode(bool record);
 }
 
 /// <summary>
@@ -1085,6 +1095,13 @@ sealed class OverlayStateMachine(
                 var command =
                     Keys.CommandOf(CaptureKeys.NameOf(key, mods))
                     ?? (mods == ModifierKeys.Shift ? Keys.CommandOf(CaptureKeys.NameOf(key, ModifierKeys.None)) : null);
+                // Screenshot or recording: switches before anything is selected too (the mode bar at the top says which)
+                if (command == "capture.record")
+                {
+                    SetMode(!host.RecordMode);
+                    break;
+                }
+                if (host.RecordMode) return false;
                 if (command == "capture.undo") Undo();
                 else if (command is not null && Sel is null) return false;
                 else if (command == "capture.whole") OpenNote(null);
@@ -1093,6 +1110,38 @@ sealed class OverlayStateMachine(
                 break;
         }
         return true;
+    }
+
+    /// <summary>The capture can switch to recording: nothing has been drawn or written (marks belong to the still picture and would be lost)</summary>
+    public bool CanRecord => !Locked;
+
+    /// <summary>
+    /// The mode bar, the first two buttons of the toolbar and their key (V): screenshot or recording. Recording is refused once something has been drawn;
+    /// back to a screenshot is always allowed
+    /// </summary>
+    public void SetMode(bool record)
+    {
+        if (record == host.RecordMode || (record && !CanRecord)) return;
+        host.SetMode(record);
+    }
+
+    /// <summary>The mode bar at the top of the display, while nothing is selected on any display (it says what the selection will make)</summary>
+    public bool ModeBarVisible => !host.HasOwner && Op == DragOp.None;
+
+    /// <summary>
+    /// The session switched modes (every layer is told). Recording has no tools: whatever was in hand is put down, and a box left open
+    /// (empty: one with words would have refused the switch) is closed
+    /// </summary>
+    public void ModeChanged()
+    {
+        if (host.RecordMode)
+        {
+            Unpick();
+            CancelNote();
+            if (TextOpen) CommitText();
+            Tool = Tool.None;
+        }
+        view.Refresh();
     }
 
     /// <summary>The tool a command picks; Tool.None for any other command</summary>

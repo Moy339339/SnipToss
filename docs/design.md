@@ -133,7 +133,7 @@ and the more precise the information an agent gets, the more precise its changes
 | PPT / PPTX | PowerPoint installed on the computer exports each slide as an image | Slide + region | Slide number; mapped to the shape name where possible (PowerPoint can read the position of each shape) | 5 |
 | Word | Word installed on the computer exports a PDF | Page + region | Page number | After 5 |
 | Markdown / text / code | Source | Line range + the quoted text | Line numbers, quoted text | Later |
-| Audio | Waveform | Time point / time range | Timecode | Later |
+| Audio | Waveform | Time point / time range | Timecode | Done (1.7.0) |
 | Everything else (desktop programs, games, apps…) | Via Screenshots | Same as images | Source | Together with Screenshots |
 
 **Screen Capture**: temporary notes on anywhere on the screen, like a common screenshot tool with the addition of writing notes:

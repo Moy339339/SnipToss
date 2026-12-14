@@ -12,6 +12,7 @@ const ALLOWED = new Set([
   "landing", "page", // the tutorial's sample picture, landing-page.jpg
   "jpg", "webp", "gif", "bmp", "avif", "webm", "mov", "JPEG", "node", "modules", "bin", "obj", "dist", "build", "pycache", "venv", "beta",
   "svg", "tiff", "heic", "ico", "mkv", "apng", "jfif", "SVG", "TIFF", "HEIC", "ICO", "MKV", "HEIF", "HEVC",
+  "mp3", "wav", "m4a", "flac", "ogg", "aac", "opus", "MP3", "WAV", "M4A", "FLAC", "OGG", "AAC", "Opus",
   "Ctrl", "Shift", "Alt", "Esc", "Enter", "Tab", "Delete", "Backspace", "Win", "Home", "End", "PageUp", "PageDown", "Insert",
   "Beta", "PNG", "JPG", "MP4", "PDF", "PPT", "px", "WebView2", "WebView", "NET", "Edge", "Claude", "Code", "Codex", "MIT", "GitHub", "MoyGoldenAge",
   // The release date on the About page and in the version tooltip is written "Nov 3, 2026" in every language

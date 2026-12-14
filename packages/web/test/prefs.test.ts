@@ -52,7 +52,7 @@ describe("mergePrefs", () => {
     expect(m.snapshotMax).toBe(0);
     expect(m.backdrop).toBe(DEFAULT_PREFS.backdrop);
     expect(m.defaultCategory).toBe(DEFAULT_PREFS.defaultCategory);
-    expect(m.kinds).toEqual({ image: true, video: true, pdf: true, slides: false });
+    expect(m.kinds).toEqual({ image: true, video: true, audio: true, pdf: true, slides: false });
     expect(m.autoCompose).toBe(DEFAULT_PREFS.autoCompose);
     expect(m.volume).toBe(1);
     expect(m.author).toBe(DEFAULT_PREFS.author);
@@ -155,13 +155,16 @@ describe("default values", () => {
       panelResolved: false,
       panelHidden: [],
       loop: false,
+      waveform: true,
+      waveHeight: 24,
+      audioWaveHeight: 160,
       timeFormat: "seconds",
       volume: 1,
       muted: false,
       reviewIncludeResolved: false,
       snapshotMax: 1600,
       snapshotFormat: "png",
-      kinds: { image: true, video: true, pdf: false, slides: false },
+      kinds: { image: true, video: true, audio: true, pdf: false, slides: false },
       moreFormats: false,
       skipDirs: ["node_modules", "bin", "obj", "dist", "build", "__pycache__", "venv"],
       initialSelect: "first",
@@ -207,7 +210,11 @@ describe("storedPrefs: the settings file records only changed settings", () => {
   it("settings equal to the default are not written; changed and unrecognized ones (added by a later version) are", () => {
     expect(storedPrefs(DEFAULT_PREFS)).toEqual({});
     const p = { ...mergePrefs({ futureThing: 1 } as never), loop: true, kinds: { ...DEFAULT_PREFS.kinds, video: false } };
-    expect(storedPrefs(p)).toEqual({ futureThing: 1, loop: true, kinds: { image: true, video: false, pdf: false, slides: false } });
+    expect(storedPrefs(p)).toEqual({
+      futureThing: 1,
+      loop: true,
+      kinds: { image: true, video: false, audio: true, pdf: false, slides: false },
+    });
   });
 
   it("what is written reads back the same as the original", () => {

@@ -27,15 +27,8 @@ const MAX_SAMPLES = 10_000_000;
  * The item is on another host name, so Content-Range is not available cross-origin (no Expose-Headers), hence it does not rely on the file size: it skips from box to box and stops when it reaches the end
  */
 export async function videoHeader(url: string): Promise<VideoHeader> {
-  const read: ReadRange = async (start, end) => {
-    const res = await fetch(url, { headers: { Range: `bytes=${start}-${end - 1}` } });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const body = new Uint8Array(await res.arrayBuffer());
-    // Range is not supported and the whole file was returned: slice it ourselves
-    return res.status === 200 ? body.subarray(start, end) : body;
-  };
   try {
-    return await videoHeaderFrom(read);
+    return await videoHeaderFrom(rangeReader(url));
   } catch {
     return {};
   }
@@ -43,21 +36,37 @@ export async function videoHeader(url: string): Promise<VideoHeader> {
 
 /** Skip through the top-level boxes one by one to find the moov (without reading mdat), then read it in full. If size is unknown, keep reading until nothing more can be read */
 export async function videoHeaderFrom(read: ReadRange, size = Infinity): Promise<VideoHeader> {
+  const moov = await readMoov(read, size);
+  if (!moov) return {};
+  const rate = rateOfMoov(moov);
+  return { fps: rate?.fps, constant: rate?.constant, keyframes: keyframesOfMoov(moov) };
+}
+
+/** The contents of the file's moov (without the box's own header); none when the file is not an MP4 / MOV or the moov is too large to read */
+export async function readMoov(read: ReadRange, size = Infinity): Promise<Uint8Array | undefined> {
   let pos = 0;
   for (let n = 0; pos + 8 <= size && n < 64; n++) {
     const h = await read(pos, Math.min(size, pos + 16));
     const box = header(h, 0, size - pos);
-    if (!box) return {};
+    if (!box) return undefined;
     if (box.type === "moov") {
-      if (box.size > MAX_MOOV) return {};
-      const moov = (await read(pos, pos + box.size)).subarray(box.header);
-      const rate = rateOfMoov(moov);
-      return { fps: rate?.fps, constant: rate?.constant, keyframes: keyframesOfMoov(moov) };
+      if (box.size > MAX_MOOV) return undefined;
+      return (await read(pos, pos + box.size)).subarray(box.header);
     }
     pos += box.size;
   }
-  return {};
+  return undefined;
 }
+
+/** Reads ranges of an item by its URL (the shell's virtual host supports Range; without it the whole file comes back and is sliced here) */
+export const rangeReader =
+  (url: string, signal?: AbortSignal): ReadRange =>
+  async (start, end) => {
+    const res = await fetch(url, { headers: { Range: `bytes=${start}-${end - 1}` }, signal });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const body = new Uint8Array(await res.arrayBuffer());
+    return res.status === 200 ? body.subarray(start, end) : body;
+  };
 
 /** The mdia of the video track (hdlr is vide) and the trak it is in */
 function videoTracks(moov: Uint8Array) {
@@ -169,7 +178,7 @@ export function keyframesOfMoov(moov: Uint8Array): number[] | undefined {
  * Edit list → how the timeline shifts: shift = from which moment of the track (in the track's own time unit) playback starts, delay = how many seconds are left empty at the start.
  * Only the first entry that really plays content is considered (later edits are not needed here)
  */
-function editOffset(elst: Uint8Array | undefined, movieScale: number): { shift: number; delay: number } {
+export function editOffset(elst: Uint8Array | undefined, movieScale: number): { shift: number; delay: number } {
   const none = { shift: 0, delay: 0 };
   if (!elst || elst.length < 8) return none;
   const v1 = elst[0] === 1;
@@ -211,7 +220,7 @@ function header(b: Uint8Array, at: number, rest: number): Header | undefined {
 }
 
 /** The contents (without the box header) of all boxes named type inside b */
-function boxes(b: Uint8Array, type: string): Uint8Array[] {
+export function boxes(b: Uint8Array, type: string): Uint8Array[] {
   const out: Uint8Array[] = [];
   for (let at = 0; at + 8 <= b.length;) {
     const h = header(b, at, b.length - at);
@@ -222,6 +231,6 @@ function boxes(b: Uint8Array, type: string): Uint8Array[] {
   return out;
 }
 
-const s32 = (b: Uint8Array, at: number) => (b[at] << 24) | (b[at + 1] << 16) | (b[at + 2] << 8) | b[at + 3];
-const u32 = (b: Uint8Array, at: number) => s32(b, at) >>> 0;
-const text = (b: Uint8Array, at: number, n: number) => String.fromCharCode(...b.subarray(at, at + n));
+export const s32 = (b: Uint8Array, at: number) => (b[at] << 24) | (b[at + 1] << 16) | (b[at + 2] << 8) | b[at + 3];
+export const u32 = (b: Uint8Array, at: number) => s32(b, at) >>> 0;
+export const text = (b: Uint8Array, at: number, n: number) => String.fromCharCode(...b.subarray(at, at + n));

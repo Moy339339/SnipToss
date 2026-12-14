@@ -23,11 +23,11 @@
       "required": ["path", "kind"],
       "properties": {
         "path": { "type": "string", "minLength": 1, "description": "Forward-slash path relative to the folder that contains .sniptoss; for a folder, \".\" = the folder that holds .sniptoss itself" },
-        "kind": { "type": "string", "minLength": 1, "description": "image | video | pdf | slides | folder (other kinds may be added later)" },
+        "kind": { "type": "string", "minLength": 1, "description": "image | video | audio (sound files, from 1.7.0) | pdf | slides | folder (other kinds may be added later)" },
         "sha256": { "type": "string", "description": "SHA-256 of the item when the first note was written (lowercase hex). Every note also records its own (material_sha256); the per-note value takes precedence, and older notes without one use this. Folders have none" },
-        "width": { "type": "number", "exclusiveMinimum": 0, "description": "Pixel width of the image or video" },
+        "width": { "type": "number", "exclusiveMinimum": 0, "description": "Pixel width of the image or video (a sound file has none)" },
         "height": { "type": "number", "exclusiveMinimum": 0, "description": "Pixel height of the image or video" },
-        "duration": { "type": "number", "exclusiveMinimum": 0, "description": "Video only: duration in seconds" },
+        "duration": { "type": "number", "exclusiveMinimum": 0, "description": "Video and audio: duration in seconds" },
         "frame_rate": { "type": "number", "exclusiveMinimum": 0, "description": "Video only (from 1.3.0): frames per second, written only when the file has one constant frame rate (MP4 / MOV header). Frame n covers the times from n / frame_rate up to (n + 1) / frame_rate, counting from 0" },
         "pages": {
           "type": "array",
@@ -85,7 +85,7 @@
         "page": { "type": "integer", "minimum": 1, "description": "pdf / slides only: page number, starting at 1" },
         "time": {
           "type": "object",
-          "description": "Video only: seconds; no end when only a single time is marked",
+          "description": "Video and audio: seconds; no end when only a single time is marked",
           "required": ["start"],
           "properties": { "start": { "type": "number", "minimum": 0 }, "end": { "type": "number", "minimum": 0 } }
         },
@@ -94,6 +94,10 @@
           "minItems": 1,
           "items": { "$ref": "#/$defs/shape" },
           "description": "Which places this comment marks (since sniptoss/5; before that a single shape); the comment applies to every place; the order is the drawing order. Absent = no position given"
+        },
+        "sound": {
+          "const": true,
+          "description": "Optional (from 1.7.0): marked on the sound (the waveform of a video or a sound file), about what is heard at time.start or from time.start to time.end. Only on a note with time and no shapes"
         }
       }
     },

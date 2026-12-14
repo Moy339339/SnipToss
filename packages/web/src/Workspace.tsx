@@ -1,10 +1,11 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState, type RefObject } from "react";
 import { useIntl } from "react-intl";
-import { DATA_DIR, shapesOf, type Annotation, type AnnotationStatus, type MaterialKind } from "@sniptoss/core";
+import { DATA_DIR, onSound, shapesOf, type Annotation, type AnnotationStatus, type MaterialKind } from "@sniptoss/core";
 import { AnnotationLayer, markAt, type MarkHit, type ShownAnnotation } from "./AnnotationLayer";
 import { KeepPunctuation } from "./KeepPunctuation";
 import { NoAccess } from "./NoAccess";
 import { type Tool } from "./annotate";
+import { toolCursor } from "./cursors";
 import { Composer } from "./Composer";
 import { AskDialog, type Ask } from "./AskDialog";
 import { baseName, call, homeJoin, keyOf, logError, materialUrl, onHostEvent, platform, type AppInfo, type MaterialEntry } from "./host";
@@ -13,6 +14,7 @@ import { useNativeMenus } from "./nativeMenus";
 import { ContextMenu, type MenuItem } from "./Menu";
 import { annotationMenu, draftMarkMenu, drawingMenu, materialMenu, panelMenu, stagePointAt, type StagePoint } from "./stageMenu";
 import { noteColorOf, placeColorOf } from "./markColors";
+import { LIT_SECONDS } from "./markFade";
 import { TitleBar } from "./TitleBar";
 import { folderAt, folderOfMaterial, useLibrary } from "./library";
 import { LibraryPanel } from "./LibraryPanel";
@@ -36,9 +38,9 @@ import { MarkColorBar } from "./MarkColorBar";
 import { useRecentColors } from "./recentColors";
 import { AnnotationPanel } from "./AnnotationPanel";
 import { blockedReason, isFolderKey, opKind, useAnnotationStore, type Op } from "./annotationStore";
-import { type SeekRequest } from "./VideoPlayer";
+import { type SeekRequest, type WaveView } from "./VideoPlayer";
 import { IntroDialog, Welcome } from "./Welcome";
-import { GUIDE_STEPS, SAMPLE_BOX, useOnboarding, type GuideStep } from "./onboarding";
+import { GUIDE_STEPS, NEWS, SAMPLE_BOX, useOnboarding, type GuideStep } from "./onboarding";
 import { FirstRun } from "./FirstRun";
 import { Guide } from "./Guide";
 import { Hint } from "./Hint";
@@ -56,7 +58,7 @@ import { useAnnotationEdits } from "./annotationEdits";
 export type { Notify } from "./report";
 
 /** Item types that can be annotated (PDF, PPT later) */
-const ANNOTATABLE: MaterialKind[] = ["image", "video"];
+const ANNOTATABLE: MaterialKind[] = ["image", "video", "audio"];
 
 export function WorkspaceView(props: {
   appInfo?: AppInfo;
@@ -128,17 +130,25 @@ export function WorkspaceView(props: {
   /** A folder in the library the system won't let the app read, clicked in the library: the canvas shows where access is granted (cleared when an item is shown) */
   const [deniedShown, setDeniedShown] = useState<string>();
   const mediaBroken = !!current && brokenUrl === materialUrl(current);
+  /** A sound file: there is no picture to draw on, and its notes are about moments and spans of time */
+  const isAudio = current?.kind === "audio";
   /** Marks can be drawn on the canvas: when the canvas cannot open there is no note layer and the drawing tools are grayed out, but overall comments can still be written */
-  const canDraw = canAnnotate && !mediaBroken;
-  /** Timestamped comments can be written: video whose canvas can open (if it cannot, there is no "this moment") */
-  const canTimed = canDraw && current?.kind === "video";
+  const canDraw = canAnnotate && !mediaBroken && !isAudio;
+  /** Timestamped comments can be written: a video or sound file that can open (if it cannot, there is no "this moment") */
+  const canTimed = canAnnotate && !mediaBroken && (current?.kind === "video" || isAudio);
   const currentPath = useRef(selectedKey);
   currentPath.current = current ? selectedKey : undefined;
 
+  /**
+   * The tools that can be picked. A sound file has no picture to pan or draw on: its waveform takes the pin (a click: a note at that moment)
+   * and the rectangle (a drag: a note on that span), which write the same notes as on a video's waveform
+   */
+  const toolUsable = (t: Tool) => t === "select" || (isAudio ? canTimed && (t === "point" || t === "rect") : t === "hand" || canDraw);
   const [tool, setTool] = useState<Tool>("select");
+  const toolLeft = !!current && !toolUsable(tool);
   useEffect(() => {
-    if (!canDraw && current && tool !== "select" && tool !== "hand") setTool("select");
-  }, [canDraw, current, tool]);
+    if (toolLeft) setTool("select");
+  }, [toolLeft]);
   const [selectedId, setSelectedId] = useState<string>();
   /** The mark clicked on the canvas (which note's which mark, reported by AnnotationLayer): when a note has several marks, the number keys recolor only this one */
   const [armed, setArmed] = useState<{ id: string; part: number }>();
@@ -150,6 +160,8 @@ export function WorkspaceView(props: {
   const [dims, setDims] = useState<{ w: number; h: number }>();
   /** The constant frame rate of the video on the canvas as read from its header (VideoPlayer; null = none, undefined = not read yet) */
   const [liveFps, setLiveFps] = useState<{ key: string | undefined; fps: number | null | undefined }>();
+  /** How far in the waveform on screen is zoomed (VideoPlayer): the Play menu's zoom entries */
+  const [waveView, setWaveView] = useState<WaveView>();
   /**
    * The frame rate times of an item's notes are shown with (timeFormat.ts): the one just read for the video on the canvas, otherwise the
    * one its notes file recorded
@@ -168,14 +180,24 @@ export function WorkspaceView(props: {
   const [markingNew, setMarkingNew] = useState(false);
   // The very first launch: the library has loaded empty and the shell can add the sample picture (the first-run dialog offers the tutorial)
   const fresh = library.loaded && library.entries.length === 0 && !!props.appInfo?.sampleDir;
+  // Screen Capture lives in the shell (app/Capture), its state too: see windowControls.ts. Here, before onboarding, which tells upgraded installs about recording where the shell can record
+  const { captureHotkey, captureProblem, captureHide, startCapture, setCaptureHideAlways, canRecord, recordHotkey, startRecord } =
+    useCaptureControls({
+      onNotify,
+      notifyError,
+      onSettings: () => props.onSettings("capture"),
+    });
   const onboarding = useOnboarding({
     current,
     selectedKey,
-    video: canTimed && !!dims,
+    // Not on a sound file: the hint is about marks belonging to a frame
+    video: canTimed && !!dims && !isAudio,
+    audio: canTimed && !!dims,
     composing: composingNew,
     marking: markingNew,
     tool,
     fresh,
+    news: canRecord ? NEWS : [],
   });
   const [ask, setAsk] = useState<Ask>();
   // The note being written in the composer: draft.ts; opening the composer and saving: compose.ts (see "Drawing notes" below)
@@ -191,6 +213,44 @@ export function WorkspaceView(props: {
     ask: setAsk,
     onLeave: (d) => keepDrawings.current?.(d),
   });
+  /** The time as it is set in the composer right now (the composer keeps it itself until saving): the play bar shows it. None while no composer is open */
+  const [liveTime, setLiveTime] = useState<{ time?: { start: number; end?: number } }>();
+  // The time of the note being written, for the play bar: as the composer has it now; a note without marks is drawn like a timestamped comment
+  const draftTime = draft && !draft.folder ? (liveTime ? liveTime.time : draft.time) : undefined;
+  const draftSound = !!draft?.sound;
+  const draftPlain = !draft?.shapes?.length && !draftSound;
+  const draftStart = draftTime?.start;
+  const draftEnd = draftTime?.end;
+  const draftId = draft?.id;
+  /** A mark on the sound being written: the number it will have (the next mark's) and the color it is drawn in */
+  const draftMarkNumber = draftSound
+    ? draftId
+      ? currentItems.find((it) => it.a.id === draftId)?.index
+      : currentItems.filter((it) => it.section === "marked").length + 1
+    : undefined;
+  const draftMarkColor = draftSound
+    ? draft?.noteColor
+      ? draft.noteColor.color
+      : draftId
+        ? annotations.find((a) => a.id === draftId)?.color
+        : undefined
+    : undefined;
+  const pendingTime = useMemo(
+    () =>
+      draftStart === undefined
+        ? undefined
+        : {
+            start: draftStart,
+            end: draftEnd,
+            plain: draftPlain,
+            ...(draftSound ? { sound: true, id: draftId, index: draftMarkNumber, color: draftMarkColor } : {}),
+          },
+    [draftStart, draftEnd, draftPlain, draftSound, draftId, draftMarkNumber, draftMarkColor],
+  );
+  const composing = !!draft?.composing;
+  useEffect(() => {
+    if (!composing) setLiveTime(undefined);
+  }, [composing]);
   // Note snapshots: snapshots.ts
   const { takeSnapshot, snapshotFailed, resnap, refreshShots } = useSnapshots({
     mediaRef,
@@ -413,7 +473,7 @@ export function WorkspaceView(props: {
   };
   const chooseTool = (t: Tool) => {
     const navigation = t === "select" || t === "hand";
-    if (!navigation && !canDraw) return;
+    if (!toolUsable(t)) return;
     if (!navigation) {
       pauseVideo();
       // Currently looking at the snapshot of a note on an older version (EarlierShot): when drawing starts, return to the current canvas rather than draw on a canvas that is not visible
@@ -489,6 +549,7 @@ export function WorkspaceView(props: {
   // ---------- Moving marks, changing status, deleting: annotationEdits.ts ----------
   const {
     changeShape,
+    changeTime,
     setStatus,
     setStatusMany,
     setColorMany,
@@ -662,7 +723,8 @@ export function WorkspaceView(props: {
    */
   const toggleLoop = () => {
     setPrefs({ loop: !prefs.loop });
-    if (current?.kind !== "video" || mediaBroken) onNotify(intl.formatMessage({ id: prefs.loop ? "video.loopOff" : "video.loopOn" }));
+    if ((current?.kind !== "video" && !isAudio) || mediaBroken)
+      onNotify(intl.formatMessage({ id: prefs.loop ? "video.loopOff" : "video.loopOn" }));
   };
   /**
    * Which notes a mark color change (number keys 1–6, menu Annotate) applies to: same as status changes (checked = the checked ones, none checked = the selected note), counting only notes with marks on the canvas;
@@ -772,11 +834,6 @@ export function WorkspaceView(props: {
   const { win, windowCmd } = useWindowState(onNotify);
   // When the window is hidden (to the tray, or hidden before a capture), stop any playing video (otherwise sound continues from an invisible window)
   useEffect(() => onHostEvent("windowHidden", () => mediaRef.current instanceof HTMLVideoElement && mediaRef.current.pause()), []);
-  const { captureHotkey, captureProblem, captureHide, startCapture, setCaptureHideAlways } = useCaptureControls({
-    onNotify,
-    notifyError,
-    onSettings: () => props.onSettings("capture"),
-  });
   /** The capture shortcut as shown to people (key names follow the interface language): used by the welcome page, the tour and the composer */
   const captureKeys = keycaps(prettyKeys(captureHotkey), (id) => intl.formatMessage({ id }));
 
@@ -890,7 +947,8 @@ export function WorkspaceView(props: {
       copy: (mode) => copyMaterials([current], baseName(current.path), undefined, mode),
       pointAt: startPointAt,
       startWhole,
-      startTimed: canTimed ? startTimed : undefined,
+      startTimed: canTimed ? () => startTimed() : undefined,
+      audio: isAudio,
       revealInExplorer,
     });
   };
@@ -976,14 +1034,15 @@ export function WorkspaceView(props: {
     current,
     mediaBroken,
     canAnnotate,
-    canDraw,
+    toolUsable,
     startFolderNote: () => void startCurrentFolderNote(),
     folderName: currentFolder?.name,
     tool,
     chooseTool,
     startWhole,
-    startTimed,
+    startTimed: () => startTimed(),
     canTimed,
+    audio: isAudio,
     canUndo: store.canUndo,
     canRedo: store.canRedo,
     undo: () => void undo(),
@@ -1046,6 +1105,8 @@ export function WorkspaceView(props: {
     marksShown: !marksHidden,
     toggleMarks: () => setMarksHidden((h) => !h),
     toggleLoop,
+    toggleWaveform: () => setPrefs({ waveform: !prefs.waveform }),
+    waveView,
     panelScope: scopeKind,
     setPanelScope,
     hasProject: !!project,
@@ -1053,6 +1114,8 @@ export function WorkspaceView(props: {
     windowCmd,
     startCapture,
     captureHotkey,
+    startRecord: canRecord ? startRecord : undefined,
+    recordHotkey,
   });
   // On the Mac the shell draws these menus: they are sent to it whenever they change
   useNativeMenus(menus);
@@ -1091,7 +1154,8 @@ export function WorkspaceView(props: {
     : currentItems.filter((it) => it.section === "marked").length + 1;
 
   // ---------- Which notes are shown on the canvas ----------
-  // On video, a mark at a single moment: when paused it is drawn only on its own frame (like Frame.io); during playback it lights up for 1 second from that moment, visible as playback passes.
+  // On video, a mark at a single moment: when paused it is drawn only on its own frame (like Frame.io); during playback it lights up for 1 second from that moment, visible as playback passes,
+  // and fades out over that second (fadeFrom, markFade.ts) so it reads as just passed rather than left behind.
   // A paused mark is not kept for 3 seconds past its moment: a pin still showing on a frame 2 seconds later would look as if it were placed on that frame.
   // Same frame: by frame rate, the same slot; or less than 2 ms apart (stored times have three decimals, which also counts when exactly crossing a frame boundary). Notes with an end time follow their time range.
   // Only the canvas-marks section is drawn (numbered like the notes panel): timestamped and overall comments have no position, and positions on older versions refer to the canvas before it was overwritten (ADR-0008).
@@ -1103,7 +1167,8 @@ export function WorkspaceView(props: {
         .filter((d) => d.id !== draft?.fromDrawing && (d.id === selectedId || !marksHidden))
         .map((d) => ({ annotation: drawingNote(d), index: 0, dim: false, drawing: true })),
       ...currentItems
-        .filter((it) => it.section === "marked")
+        // Marks on the sound are on the waveform, not on the picture
+        .filter((it) => it.section === "marked" && !onSound(it.a))
         .filter((it) => it.a.id === selectedId || !(marksHidden || hiddenMarks.has(itemId(it))))
         .map((it) => ({ annotation: it.a, index: it.index, dim: it.a.status !== "open" }))
         .filter(({ annotation: a, dim }) => (!dim || prefs.showResolved) && a.id !== draft?.id),
@@ -1112,18 +1177,25 @@ export function WorkspaceView(props: {
         if (t === undefined || !a.anchor.time) return true;
         const { start, end } = a.anchor.time;
         if (end !== undefined) return t >= start - 0.04 && t <= end;
-        if (playing) return t >= start - 0.04 && t <= start + 1;
+        if (playing) return t >= start - 0.04 && t <= start + LIT_SECONDS;
         const frame = (s: number) => Math.floor(s * fps + 1e-6);
         return frame(t) === frame(start) || Math.abs(t - start) < 0.002;
+      })
+      .map((x) => {
+        const time = x.annotation.anchor.time;
+        return playing && t !== undefined && time && time.end === undefined ? { ...x, fadeFrom: time.start } : x;
       })
       .sort((x, y) => Number(x.annotation.id === selectedId) - Number(y.annotation.id === selectedId));
   /** The mouse points at a card in the notes panel: its marks flash on the canvas (set on the DOM directly without re-rendering the whole workspace; it changes constantly while the panel scrolls) */
   const hoverMark = (it: Item, on: boolean) => {
-    const layer = stageRef.current?.querySelector(".annot-layer");
-    if (!layer) return;
-    for (const el of layer.querySelectorAll(".is-hover")) el.classList.remove("is-hover");
-    if (on && it.key === selectedKey && it.section === "marked")
-      for (const el of layer.querySelectorAll(`[data-id="${CSS.escape(it.a.id)}"]`)) el.classList.add("is-hover");
+    const stage = stageRef.current;
+    if (!stage) return;
+    // Marks on the picture, and marks on the sound (on the waveform)
+    for (const el of stage.querySelectorAll(".annot-layer .is-hover, .track-mark.is-hover")) el.classList.remove("is-hover");
+    if (on && it.key === selectedKey && it.section === "marked") {
+      const id = CSS.escape(it.a.id);
+      for (const el of stage.querySelectorAll(`.annot-layer [data-id="${id}"], .track-mark[data-id="${id}"]`)) el.classList.add("is-hover");
+    }
   };
   /** The far left of the zoom bar: show / hide canvas marks. While hidden it spells out "Marks hidden", so it is visible even if forgotten */
   const marksSwitch = (
@@ -1200,7 +1272,10 @@ export function WorkspaceView(props: {
     if (!it || draft || currentBlocked) return undefined;
     const many = shapesOf(it.a).length > 1;
     return {
-      anchor: `.annot-badge[data-id="${CSS.escape(it.a.id)}"][data-part="${picked.part}"]`,
+      // A mark on the sound: by its number above the waveform, or by the mark itself while the number is merged into a stack
+      anchor: onSound(it.a)
+        ? `.track-badge[data-id="${CSS.escape(it.a.id)}"], .track-mark[data-id="${CSS.escape(it.a.id)}"]`
+        : `.annot-badge[data-id="${CSS.escape(it.a.id)}"][data-part="${picked.part}"]`,
       current: many ? placeColorOf(it.a, picked.part, prefs.markColor) : (noteColorOf(it.a, prefs.markColor) ?? prefs.markColor),
       many,
       pick: (c: string | undefined) => void (many ? setPlaceColor(it, picked.part, c) : setColorMany([it], c)),
@@ -1310,6 +1385,8 @@ export function WorkspaceView(props: {
           problem: captureProblem,
           hide: captureHide,
           start: startCapture,
+          record: canRecord ? startRecord : undefined,
+          recordHotkey,
           setHide: setCaptureHideAlways,
           openSettings: () => props.onSettings("capture"),
         }}
@@ -1357,14 +1434,15 @@ export function WorkspaceView(props: {
             dims={dims}
             tool={tool}
             canAnnotate={canAnnotate}
-            canDraw={canDraw}
+            toolUsable={toolUsable}
+            noPicture={isAudio}
             canUndo={store.canUndo}
             canRedo={store.canRedo}
             leftOpen={!panels.left.collapsed}
             rightOpen={!panels.right.collapsed}
             onTool={chooseTool}
             onWhole={startWhole}
-            onTimed={canTimed ? startTimed : undefined}
+            onTimed={canTimed && !isAudio ? () => startTimed() : undefined}
             onUndo={() => void undo()}
             onRedo={() => void redo()}
             onToggleLeft={() => toggle("left")}
@@ -1389,7 +1467,25 @@ export function WorkspaceView(props: {
                     }}
                     selectedId={selectedId}
                     onSize={setDims}
+                    onRange={canTimed ? (time, box) => startTimed(time, box) : undefined}
+                    waveTool={handHeld ? "hand" : tool}
+                    waveCursor={toolCursor(tool, prefs.markColor)}
+                    onMarkMove={
+                      canTimed && !draft && !currentBlocked
+                        ? (id, time) => {
+                            setSelectedNote(undefined);
+                            setSelectedId(id);
+                            void changeTime(id, time);
+                          }
+                        : undefined
+                    }
+                    onMarkEdit={(id) => {
+                      const a = annotations.find((x) => x.id === id);
+                      if (a && !currentBlocked) startEdit(a);
+                    }}
+                    pending={pendingTime}
                     onFrameRate={(fps) => setLiveFps({ key: selectedKey, fps })}
+                    onWaveView={setWaveView}
                     labels={timelineLabels}
                     onBackgroundClick={() => {
                       if (leaveEmptyDraft()) return true; // the click only dropped the empty note (a video does not start playing)
@@ -1400,7 +1496,9 @@ export function WorkspaceView(props: {
                     }}
                     onMarkClick={(id) => {
                       const a = annotations.find((x) => x.id === id);
-                      if (a) pickAnnotation(a);
+                      // A mark on the sound is picked like a mark on the picture: its row of colors (and Delete) pops up by its number
+                      if (a && onSound(a) && !currentEarlier.has(a.id)) onPick({ id, part: 0 });
+                      else if (a) pickAnnotation(a);
                     }}
                     layer={layer}
                     onFail={setBrokenUrl}
@@ -1458,14 +1556,15 @@ export function WorkspaceView(props: {
                   title={
                     draft.folder
                       ? intl.formatMessage({ id: "composer.title.folder" }, { name: draft.folder.name })
-                      : draft.id || draft.shapes?.length
+                      : draft.id || draft.shapes?.length || draft.sound
                         ? intl.formatMessage({ id: draft.id ? "composer.title.edit" : "composer.title.new" })
                         : (timed) => intl.formatMessage({ id: timed ? "composer.title.timed" : "composer.title.whole" })
                   }
                   initial={{ category: draft.category, body: draft.body, time: draft.time }}
-                  currentTime={current?.kind === "video" && !draft.folder ? () => videoTime() ?? 0 : undefined}
+                  audio={isAudio && !draft.folder}
+                  currentTime={(current?.kind === "video" || isAudio) && !draft.folder ? () => videoTime() ?? 0 : undefined}
                   fps={draft.folder ? undefined : fpsOf(selectedKey)}
-                  timeOptional={!draft.shapes?.length}
+                  timeOptional={!draft.shapes?.length && !draft.sound}
                   places={draft.shapes?.length ?? 0}
                   onUndoPlace={() => removeDraftPlace()}
                   keepDrawing={draftTakesMarks}
@@ -1475,6 +1574,8 @@ export function WorkspaceView(props: {
                   onCancel={discardDraft}
                   onLive={(v) => {
                     liveDraft.current = v;
+                    // The play bar shows the time as it is set in the composer
+                    setLiveTime((was) => (was && JSON.stringify(was.time) === JSON.stringify(v?.time) ? was : { time: v?.time }));
                   }}
                 />
               </ErrorBoundary>
@@ -1482,7 +1583,14 @@ export function WorkspaceView(props: {
             {colorBar && (
               <MarkColorBar
                 key={colorBar.anchor}
-                anchor={() => stageRef.current?.querySelector(colorBar.anchor)}
+                anchor={() => {
+                  // The first of the alternatives that is there (not the first in document order)
+                  for (const s of colorBar.anchor.split(", ")) {
+                    const el = stageRef.current?.querySelector(s);
+                    if (el) return el;
+                  }
+                  return undefined;
+                }}
                 current={colorBar.current}
                 defaultColor={prefs.markColor}
                 label={intl.formatMessage({ id: colorBar.many ? "stage.menu.placeColor" : "menu.note.color" })}
@@ -1603,6 +1711,8 @@ export function WorkspaceView(props: {
             target={onboarding.hintTarget}
             captureKeys={captureKeys}
             onClose={onboarding.closeHint}
+            // Recording's Try: Screen Capture opens with Recording chosen (as Record Screen… does)
+            onTry={onboarding.hint === "record" ? startRecord : undefined}
             // No more of these: turn beginner mode off, and show where it is in Settings (to turn it back on)
             onBeginnerOff={() => {
               setPrefs({ beginner: false });

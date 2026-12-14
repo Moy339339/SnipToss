@@ -289,9 +289,16 @@ interface Methods {
   setMenus: [SetMenus, void];
   /** Screen Capture (the shell's app/Capture): starts from the button in the window and hides this window first */
   captureStart: [void, void];
+  /** Windows: the same, opened for recording: the overlay only selects the region and offers Start Recording */
+  recordStart: [void, void];
   captureSettings: [void, CaptureSettings];
   setCaptureSettings: [
-    Partial<Omit<CaptureSettings, "hotkeyError" | "hotkeyTypes" | "hotkeyMoved" | "defaultFolder" | "screenAccess">>,
+    Partial<
+      Omit<
+        CaptureSettings,
+        "hotkeyError" | "hotkeyTypes" | "hotkeyMoved" | "defaultFolder" | "screenAccess" | "recordHotkeyError" | "defaultRecordingFolder"
+      >
+    >,
     CaptureSettings,
   ];
   /** When recording a new shortcut the old one is stopped first, otherwise pressing the old key combination would start a capture right away */
@@ -331,6 +338,19 @@ export interface CaptureSettings {
   folder: string;
   defaultFolder: string;
   autostart: boolean;
+  /**
+   * Screen recording (Windows; absent on the Mac, whose shell does not record yet, and the UI then shows none of it).
+   * recordHotkey: the global shortcut that goes straight to recording, "" = none (the default)
+   */
+  recordHotkey?: string;
+  /** Why the recording shortcut could not be registered; null = fine */
+  recordHotkeyError?: string | null;
+  /** A recording includes what the computer plays / the microphone (the recording bar switches them too) */
+  recordSystemSound?: boolean;
+  recordMicrophone?: boolean;
+  /** Where recordings are saved; empty = defaultRecordingFolder (the app's own Screen Recordings folder, appInfo.recordingsDir) */
+  recordingFolder?: string;
+  defaultRecordingFolder?: string;
   /** Mac: whether macOS lets the app record the screen, read when the settings are asked for. Absent on Windows, which needs no permission */
   screenAccess?: boolean;
 }
@@ -366,6 +386,8 @@ export interface AppInfo {
   logDir: string;
   /** The folder where images pasted with Ctrl+V are put: shown in the library as "Pasted images" */
   pastedDir?: string;
+  /** Where screen recordings are saved (shown in the library as "Screen Recordings") */
+  recordingsDir?: string;
   /** The folder the sample picture is put in ("Try a Sample"): shown in the library as "Sample". Absent when the shell cannot add the sample */
   sampleDir?: string;
   /**
@@ -514,6 +536,7 @@ const TIMEOUT: Partial<Record<keyof Methods, number>> = {
   pickFiles: 0,
   pickFolder: 0,
   captureStart: 0,
+  recordStart: 0,
   exportDiagnostics: 0, // waits for the user to choose in the save dialog
   checkUpdates: 30_000, // the shell has its own 15-second timeout
   windowResize: 0,

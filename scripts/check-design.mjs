@@ -16,6 +16,12 @@ const RADIUS_OK = /^(var\(--r-[a-z]+\)|999px|50%|2px|0)$/;
 /** Exceptions with a stated reason: selector -> the one declaration allowed */
 const EXCEPTIONS = [
   { selector: ".annot-badge.is-pin", prop: "border-radius", why: "pin: three corners are 24-high semicircles, the point is 2px" },
+  { selector: ".track-badge.is-pin", prop: "border-radius", why: "the same pin, on the waveform" },
+  {
+    selector: ".track-badge.is-pin.is-flipped",
+    prop: "border-radius",
+    why: "the same pin near the right end of the bar, leaning the other way",
+  },
   { selector: "::-webkit-scrollbar-thumb", prop: "border-radius", why: "scrollbar: looks like the system control" },
   { selector: ".scope-switch .seg", prop: "padding", why: "track padding 2 + 8 = 10: first segment's text lands on content line 20 (S5)" },
 ];
@@ -69,8 +75,12 @@ for (const file of files) {
     if (prop === "opacity" && selector.includes(":disabled") && value !== "var(--disabled)")
       report("disabled state is always var(--disabled) (one treatment for one thing)");
     // Always-visible things don't get an overall opacity (G1: text falls back to grayscale anti-aliasing); fade with color instead.
-    // Allowed: appearing / disappearing (0, 1), disabled, marks that are not at this moment on the canvas
-    else if (prop === "opacity" && !/^(0|1|var\(--disabled\)|var\(--dim\))$/.test(value))
+    // Allowed: appearing / disappearing (0, 1), disabled, marks that are not at this moment on the canvas, a mark fading out during
+    // playback (--fade, alone or on a dim mark)
+    else if (
+      prop === "opacity" &&
+      !/^(0|1|var\(--disabled\)|var\(--dim\)|var\(--fade, 1\)|calc\(var\(--dim\) \* var\(--fade, 1\)\))$/.test(value)
+    )
       report("opacity only uses 0 / 1 / var(--disabled) / var(--dim); to make something fainter, change the color (G1)");
   });
 }

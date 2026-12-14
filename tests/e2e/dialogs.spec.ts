@@ -154,7 +154,7 @@ test("Keyboard shortcuts: six groups with these names, in the order of Settings 
   await focusStage(app);
   await app.page.keyboard.press("F1");
   // Group names carry no bracketed extras ("(works everywhere)", "(when the list has focus)" were removed)
-  await expect(sheet(app).locator(".section-label")).toHaveText(["全局", "截图批注", "批注", "画面", "视频", "素材列表"]);
+  await expect(sheet(app).locator(".section-label")).toHaveText(["全局", "截屏批注", "批注", "画面", "播放", "素材列表"]);
   // A row is just its name: the only bracketed remark left is the one a setting must be on for, on its own line in small text
   await expect(sheet(app).locator(".shortcut-note")).toHaveText(["需在设置中开启"]);
   await expect(sheet(app).locator(".shortcut-row", { has: app.page.locator(".shortcut-note") })).toContainText("按住临时使用对应工具");
@@ -255,7 +255,7 @@ test("Intro: the drop prompt, the formats line, the animation and the buttons (n
   await expect(intro(app).locator(".stage-empty-title")).toHaveText("拖入文件或文件夹，开始批注");
   await expect(intro(app).locator(".welcome-formats")).toHaveAttribute(
     "aria-label",
-    "支持图片（PNG、JPG、WebP、GIF、SVG…）和视频（MP4、MOV、WebM…）",
+    "支持图片（PNG、JPG、WebP、GIF、SVG…）、视频（MP4、MOV、WebM…）和音频（MP3、WAV、M4A…）",
   );
   await expect(intro(app).locator(".welcome-demo")).toBeVisible();
   // The written steps and the small print (where notes are saved, the capture shortcut) are gone: the animation and first-use hints say it
@@ -329,7 +329,7 @@ test("Toast: when \"settings could not be saved\" is queued behind another persi
   await focusStage(app);
   await app.page.keyboard.press("Control+,");
   await app.page.locator(".settings-tab", { hasText: /^批注$/ }).click();
-  const loop = app.page.locator(".set-row", { hasText: "循环播放视频" }).getByRole("switch");
+  const loop = app.page.locator(".set-row", { hasText: "循环播放" }).getByRole("switch");
   await loop.click();
   await loop.click();
   await loop.click();

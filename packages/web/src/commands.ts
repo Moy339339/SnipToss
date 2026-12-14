@@ -105,6 +105,8 @@ const TABLE = [
   c("capture.text", "sc.capture.text", "capture", ["T"]),
   c("capture.point", "tool.point", "capture", ["C"]),
   c("capture.whole", "sc.notes.whole", "capture", ["N"]),
+  // Records the selection as a video instead of marking up the still picture (Windows; the Mac's overlay has no recording yet)
+  c("capture.record", "sc.capture.record", "capture", ["V"], { only: "windows" }),
   c("capture.undo", "sc.notes.undo", "capture", ["Ctrl+Z"]),
   fixed("capture.color", "sc.capture.color", "capture", ["1–8"], digits("", 8)),
   fixed("capture.nudge", "sc.notes.nudge", "capture", ["↑ ↓ ← →"], arrows()),
@@ -174,6 +176,13 @@ const TABLE = [
   c("play.volumeUp", "sc.video.volumeUp", "video", ["ArrowUp"]),
   c("play.volumeDown", "sc.video.volumeDown", "video", ["ArrowDown"]),
   c("play.loop", "sc.video.loop", "video", ["Ctrl+L"]),
+  // The waveform's zoom, as a video editor's timeline has it (= zooms in, - out, \ shows it all): around the playhead when it is in view.
+  // + too: on layouts where = takes Shift (German), the key beside it types +. With the pointer over the waveform Ctrl + wheel zooms
+  // around the pointer (over the picture the same gesture zooms the picture)
+  c("play.waveZoomIn", "menu.play.waveZoomIn", "video", ["="], { alias: ["+"] }),
+  c("play.waveZoomOut", "menu.play.waveZoomOut", "video", ["-"]),
+  c("play.waveAll", "menu.play.waveAll", "video", ["\\"]),
+  fixed("play.waveZoom", "sc.video.waveZoom", "video", ["Ctrl", "key.wheel"]),
   // While writing a note on a video; a bare I / O works too when the caret is not in the text box (Composer.tsx)
   c("play.rangeIn", "sc.video.rangeIn", "video", ["Alt+I"], { alias: ["I"] }),
   c("play.rangeOut", "sc.video.rangeOut", "video", ["Alt+O"], { alias: ["O"] }),

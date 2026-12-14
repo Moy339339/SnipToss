@@ -5,7 +5,7 @@
 
 These are notes the user added to their items with SnipToss. Go through them one by one and act on each according to its category; where a note has a snapshot, look at it first to confirm the position (any marks are drawn on it).
 Categories: “Change” means modify the marked content as described; “Remove” means remove the marked content.
-File and snapshot paths are relative to the project folder (the folder that contains .sniptoss). Each position starts with a rough location in the frame, followed in parentheses by percentages measured from the top-left corner; px values are pixels of the original item, with the origin at the top left; video times are minutes:seconds.milliseconds (hours:minutes:seconds.milliseconds for one hour or longer).
+File and snapshot paths are relative to the project folder (the folder that contains .sniptoss). Each position starts with a rough location in the frame, followed in parentheses by percentages measured from the top-left corner; px values are pixels of the original item, with the origin at the top left; times are minutes:seconds.milliseconds (hours:minutes:seconds.milliseconds for one hour or longer).
 
 ## assets/hero.png  ·  Image 1920×1080 (File not found: it may have been deleted, renamed or moved; locate it before making any change)
 

@@ -29,6 +29,13 @@ export function KindIcon({ kind }: { kind: MaterialKind }) {
           <path d="M6.8 6v4l3.4-2z" />
         </svg>
       );
+    case "audio":
+      // A waveform: five bars of different heights
+      return (
+        <svg {...base}>
+          <path d="M2.5 6.5v3M5.25 4v8M8 2.5v11M10.75 5v6M13.5 6.5v3" />
+        </svg>
+      );
     case "pdf":
       return (
         <svg {...base}>

@@ -108,6 +108,7 @@ sealed class Bridge(CoreWebView2 core, MainWindow window, Action onReady)
                 "window" => window.Command(Str(args, "action")),
                 "windowResize" => Run(() => window.StartResize(Str(args, "edge"))),
                 "captureStart" => Run(() => window.StartCapture(fromButton: true)),
+                "recordStart" => Run(() => window.StartCapture(fromButton: true, record: true)),
                 "captureSettings" => window.CaptureState(),
                 "setCaptureSettings" => window.SetCapture(args),
                 "captureHotkeyPause" => Run(() => window.PauseHotkey(args.GetProperty("pause").GetBoolean())),
@@ -130,9 +131,10 @@ sealed class Bridge(CoreWebView2 core, MainWindow window, Action onReady)
                 "debugCaptureState" => TestHooks.CaptureState(),
                 "debugCaptureResult" => TestHooks.CaptureResult(args),
                 "debugCaptureErrorKey" => TestHooks.CaptureErrorKey(args),
-                "debugHotkey" => TestHooks.Hotkey(window),
+                "debugHotkey" => TestHooks.Hotkey(window, args),
                 "debugWindowShot" => TestHooks.WindowShot(window, args),
                 "debugClipboardPng" => TestHooks.ClipboardPng(args),
+                "debugRecording" => TestHooks.Recording(settings, args),
 #endif
                 _ => throw new InvalidOperationException($"Unsupported method: {method}"),
             };
@@ -480,6 +482,8 @@ sealed class Bridge(CoreWebView2 core, MainWindow window, Action onReady)
         // Where images pasted with Ctrl+V go (shown in the library as "Pasted Images")
         pastedDir = AppPaths.PastedDir,
         sampleDir = AppPaths.SampleDir,
+        // Where screen recordings go (shown in the library as "Screen Recordings")
+        recordingsDir = AppPaths.RecordingsDir,
         // Portable build (a data folder next to the exe): the settings switches that write to the registry (context menu, start at login) are greyed out
         portable = AppPaths.IsPortable,
         // Windows display language: used when the UI setting is "follow system" (docs/adr/0001-i18n.md)
@@ -941,6 +945,7 @@ static class MaterialScanner
         [".webp"] = "image", [".gif"] = "image", [".apng"] = "image", [".bmp"] = "image", [".avif"] = "image", [".ico"] = "image", [".svg"] = "image",
         [".tif"] = "image", [".tiff"] = "image", [".heic"] = "image", [".heif"] = "image",
         [".mp4"] = "video", [".webm"] = "video", [".mov"] = "video", [".m4v"] = "video", [".mkv"] = "video",
+        [".mp3"] = "audio", [".wav"] = "audio", [".m4a"] = "audio", [".flac"] = "audio", [".ogg"] = "audio", [".aac"] = "audio", [".opus"] = "audio",
     };
 
     /// <summary>
@@ -949,7 +954,7 @@ static class MaterialScanner
     /// </summary>
     static readonly HashSet<string> More = new(StringComparer.OrdinalIgnoreCase)
     {
-        ".jfif", ".jpe", ".pjpeg", ".pjp", ".apng", ".ico", ".tif", ".tiff", ".heic", ".heif", ".mkv",
+        ".jfif", ".jpe", ".pjpeg", ".pjp", ".apng", ".ico", ".tif", ".tiff", ".heic", ".heif", ".mkv", ".aac", ".opus",
     };
 
     /// <summary>In the set of listed kinds (Settings.EnabledKinds): the formats in More are listed too</summary>

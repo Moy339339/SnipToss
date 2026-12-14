@@ -16,9 +16,9 @@ test("With an empty list, the middle of the canvas says to drop files in, shows 
   // The formats line: an icon and the main formats for images and for videos, each with an ellipsis; the sentence for screen readers, the
   // full list (with those turned on in Settings) on hover
   const formats = welcome.locator(".welcome-formats");
-  await expect(formats.locator(".welcome-formats-group")).toHaveText(["PNGJPGWebPGIFSVG…", "MP4MOVWebM…"]);
-  await expect(formats).toHaveAttribute("aria-label", "支持图片（PNG、JPG、WebP、GIF、SVG…）和视频（MP4、MOV、WebM…）");
-  await expect(formats).toHaveAttribute("title", /^可批注的格式：图片 PNG、JPG、WebP、GIF、SVG、BMP、AVIF；视频 MP4、WebM、MOV、M4V；更多格式/);
+  await expect(formats.locator(".welcome-formats-group")).toHaveText(["PNGJPGWebPGIFSVG…", "MP4MOVWebM…", "MP3WAVM4A…"]);
+  await expect(formats).toHaveAttribute("aria-label", "支持图片（PNG、JPG、WebP、GIF、SVG…）、视频（MP4、MOV、WebM…）和音频（MP3、WAV、M4A…）");
+  await expect(formats).toHaveAttribute("title", /^可批注的格式：图片 PNG、JPG、WebP、GIF、SVG、BMP、AVIF；视频 MP4、WebM、MOV、M4V；音频 MP3、WAV、M4A、FLAC、OGG；更多格式/);
   await expect(welcome.locator(".welcome-demo .demo")).toBeVisible();
   // No steps written out and no notes on saving or on Screen Capture (the animation shows the loop; each feature's first use brings its own hint)
   await expect(welcome.locator(".welcome-steps")).toHaveCount(0);

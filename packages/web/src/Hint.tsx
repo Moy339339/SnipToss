@@ -6,7 +6,8 @@ import { cssZoom } from "./cssZoom";
 import { Demo, type DemoScene } from "./Demo";
 import { KeepPunctuation } from "./KeepPunctuation";
 import { useKeys } from "./keys";
-import { HINT_TARGETS, placeNear, visibleBox, type HintId, type Side } from "./onboarding";
+import { platform } from "./host";
+import { HINT_TARGETS, isNews, placeNear, visibleBox, type HintId, type Side } from "./onboarding";
 
 /** 8 from the control and 8 from the window edge (scaled with the interface size) */
 const GAP = 8;
@@ -16,22 +17,27 @@ const CARET_INSET = 16;
 
 /**
  * Which side of the control the hint goes on: the copy button is at the very bottom of the notes panel, so above; timestamped comment is
- * in the toolbar, and Capture in the title bar, so below; a drawing's hint goes wherever the canvas leaves room
+ * in the toolbar, and Capture in the title bar, so below; a waveform (a sound file's in the middle of the canvas, a video's on the play bar at the bottom) has room above; a drawing's hint goes wherever the canvas leaves room
  */
 const SIDES: Record<HintId, Side[]> = {
   copy: ["above", "below"],
   video: ["below", "above"],
+  audio: ["above", "below"],
   drawing: ["below", "above"],
   capture: ["below", "above"],
   pin: ["below", "above"],
   // The mark's box runs down and to the right of its badge, and the composer sits on its right: above, else to the left, leaves both in view
   color: ["above", "left", "below"],
+  record: ["below", "above"],
 };
 /** The hints that play an animation of the feature above their words (Demo.tsx) */
 const DEMOS: Partial<Record<HintId, DemoScene>> = {
-  capture: "capture",
+  // Where the shell records the screen, Screen Capture is a screenshot or a recording: the animation acts out both, one after the other
+  capture: platform === "mac" ? "capture" : "screen",
+  record: "record",
   copy: "kinds",
   video: "video",
+  audio: "audio",
   drawing: "drawing",
   pin: "pin",
   color: "color",
@@ -43,10 +49,19 @@ const DEMOS: Partial<Record<HintId, DemoScene>> = {
  * (notes panel collapsed, item switched). The little caret points at the middle of the control. Screen readers announce it (role="status").
  * Whoever has had enough of them turns them all off from any one: "Turn Off Beginner Mode" (onBeginnerOff)
  */
-export function Hint(props: { id: HintId; target?: string; captureKeys?: string; onClose: () => void; onBeginnerOff?: () => void }) {
+export function Hint(props: {
+  id: HintId;
+  target?: string;
+  captureKeys?: string;
+  onClose: () => void;
+  onBeginnerOff?: () => void;
+  /** A new feature's Try button (NEWS in onboarding.ts): what it does after the hint closes */
+  onTry?: () => void;
+}) {
   const intl = useIntl();
   const { text } = useShortcuts();
   const el = useRef<HTMLDivElement>(null);
+  const news = isNews(props.id);
   const close = useEffectEvent(() => props.onClose());
 
   /** Position it; returns false when the control is gone */
@@ -101,21 +116,31 @@ export function Hint(props: { id: HintId; target?: string; captureKeys?: string;
     >
       {DEMOS[props.id] && <Demo scene={DEMOS[props.id]!} />}
       <div className="hint-text">
-        <KeepPunctuation>
-          {intl.formatMessage(
-            { id: props.id === "capture" && !props.captureKeys ? "hint.captureNoKey" : `hint.${props.id}` },
-            // Do not break the shortcut in the middle ("Ctrl Alt" / "A"): non-breaking spaces between key names
-            {
-              app: intl.formatMessage({ id: "brand.name" }),
-              keys: (props.captureKeys ?? "").replaceAll(" ", String.fromCharCode(0xa0)),
-              // The timestamped comment's key, for the hint on videos
-              key: text("note.timed").replaceAll(" ", String.fromCharCode(0xa0)) || "none",
-            },
-          )}
-        </KeepPunctuation>
+        {/* A new feature: a quiet "New" over its name; the sentence below it is in the secondary color, so the name leads */}
+        {news && (
+          <>
+            <div className="hint-new">{intl.formatMessage({ id: "hint.new" })}</div>
+            <div className="hint-title">{intl.formatMessage({ id: `hint.${props.id}.title` })}</div>
+          </>
+        )}
+        <div className={news ? "hint-body" : undefined}>
+          <KeepPunctuation>
+            {intl.formatMessage(
+              { id: props.id === "capture" && !props.captureKeys ? "hint.captureNoKey" : `hint.${props.id}` },
+              // Do not break the shortcut in the middle ("Ctrl Alt" / "A"): non-breaking spaces between key names
+              {
+                app: intl.formatMessage({ id: "brand.name" }),
+                keys: (props.captureKeys ?? "").replaceAll(" ", String.fromCharCode(0xa0)),
+                // The timestamped comment's key, for the hint on videos
+                key: text("note.timed").replaceAll(" ", String.fromCharCode(0xa0)) || "none",
+              },
+            )}
+          </KeepPunctuation>
+        </div>
       </div>
       <div className="hint-actions">
-        {props.onBeginnerOff && (
+        {/* A new feature is not a beginner's tip: no way to turn beginner mode off from it */}
+        {props.onBeginnerOff && !news && (
           <button className="btn btn-ghost btn-small hint-off" onClick={props.onBeginnerOff}>
             {intl.formatMessage({ id: "hint.beginnerOff" })}
           </button>
@@ -123,6 +148,17 @@ export function Hint(props: { id: HintId; target?: string; captureKeys?: string;
         <button className="btn btn-secondary btn-small" onClick={props.onClose}>
           {intl.formatMessage({ id: "app.toast.gotIt" })}
         </button>
+        {news && props.onTry && (
+          <button
+            className="btn btn-primary btn-small"
+            onClick={() => {
+              props.onClose();
+              props.onTry!();
+            }}
+          >
+            {intl.formatMessage({ id: `hint.${props.id}.try` })}
+          </button>
+        )}
       </div>
     </div>,
     document.body,

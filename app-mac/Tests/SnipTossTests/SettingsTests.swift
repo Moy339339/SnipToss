@@ -108,7 +108,7 @@ final class SettingsTests: SnipTestCase {
         let dir = makeTempDir()
         let path = dir + "/settings.json"
         let fresh = Settings.load(from: path).current
-        XCTAssertEqual(fresh.enabledKinds, ["image", "video"])
+        XCTAssertEqual(fresh.enabledKinds, ["image", "video", "audio"])
         XCTAssertEqual(fresh.skipDirs, ["node_modules", "bin", "obj", "dist", "build", "__pycache__", "venv"])
         // A kind the settings do not mention takes its default; More formats adds the "more" kind
         writeText(
@@ -116,7 +116,7 @@ final class SettingsTests: SnipTestCase {
                 + "\"moreFormats\": true, \"skipDirs\": [\"Out\", \"\", 5] } }",
             to: path)
         let chosen = Settings.load(from: path).current
-        XCTAssertEqual(chosen.enabledKinds, ["image", "pdf", "future", "more"])
+        XCTAssertEqual(chosen.enabledKinds, ["image", "audio", "pdf", "future", "more"])
         XCTAssertEqual(chosen.skipDirs, ["out"], "folder names are kept lower case")
     }
 
@@ -373,7 +373,7 @@ final class SettingsTests: SnipTestCase {
         XCTAssertTrue(v.placement.maximized)
         XCTAssertTrue(v.topmost)
         XCTAssertEqual(v.language, "en")
-        XCTAssertEqual(v.enabledKinds, ["image", "more"])
+        XCTAssertEqual(v.enabledKinds, ["image", "audio", "more"])
         XCTAssertEqual(v.capture.hotkey, "Ctrl+Alt+K")
         XCTAssertTrue(v.capture.hotkeyCustom)
         XCTAssertEqual(v.capture.hotkeyWorked, true)

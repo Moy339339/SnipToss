@@ -4,6 +4,41 @@ All notable changes to SnipToss Desktop are listed here: SnipToss for Windows an
 
 The annotation data format has its own version (`"schema": "sniptoss/5"`); its history is in [docs/annotation-format.md](docs/annotation-format.md).
 
+## [1.7.0] — 2026-12-14
+
+This version is for Windows only. SnipToss for Mac stays at 1.6.1 for now; its update check doesn't offer this release.
+
+### Added
+
+- Windows: record a region of the screen and annotate the video. Screen Capture takes a screenshot or a recording: a bar at the top of the screen (Screenshot | Recording) chooses before a region is selected, the first two buttons of the toolbar after, and V switches either way (to Recording only while nothing is drawn yet). In Recording the toolbar offers Start Recording (or Enter): the overlay closes and the region is recorded, with the pointer, at 30 frames a second. A thin frame and a small bar (time, System Sound, Microphone, Pause, Discard, Done) stay next to the region and out of the video. Done, or the shortcut pressed again, opens the video in the main window under "Screen Recordings", ready for notes. The video is an H.264 MP4 with AAC sound, made with the encoders that ship with Windows.
+- Windows: sound in recordings. What the computer plays is recorded by default and the microphone is not; both are switched on the recording bar (also while recording) or in Settings → Screen Capture, and the choice is remembered.
+- Windows: "Record Screen…" goes straight to recording (File menu, the arrow next to Capture, the tray menu, and a shortcut of its own that can be set in Settings → Screen Capture): the overlay only selects the region and offers Start Recording.
+- Windows: Settings → Screen Capture → Screen recording: the recording shortcut, the two sound switches, and where recordings are saved.
+- Video: the play bar shows the waveform of the video's sound in place of the thin line, so pauses, sentences and beats can be seen and clicked. The played part is lit. A click on it jumps there, a drag across it marks a span and opens the note box on it (the picture follows the pointer meanwhile), and the playhead is what is dragged to scrub. A video without sound keeps the line, where a drag scrubs as before. Play → Show Waveform (or Settings → Annotations) turns it off.
+- Video: the annotation tools work on the waveform the way they do on the picture. The pin marks a moment; the rectangle, pen and arrow are drawn as usual and mark the span they cover (the arrow: the moment its head points at), and a stroke can start anywhere, beside the picture or under the waveform. A mark on the sound is a pin or a box on the waveform with the same number, color and note box as a mark on the picture, listed with them in the notes panel (the section is called Canvas marks, Waveform marks or just Marks, after where its marks are); it can be picked to change its color, dragged along, pulled at either end, and double-clicked to edit. Each tool keeps its own cursor over the waveform.
+- Video: Ctrl + mouse wheel zooms in on the waveform around the pointer (= and - zoom around the playhead, \ shows all of it again, also in the Play menu), the wheel alone pans, and a strip under it shows the part in view (drag it, pull its ends, double-click it for all of it). The divider above the waveform pulls it taller; the height is remembered, and a double-click gives the default back. The strip marks where each note and the playhead are, so they stay in sight while zoomed in. Over the waveform a hairline shows the exact moment under the pointer.
+- Sound files can be annotated: MP3, WAV, M4A, FLAC and Ogg (AAC and Opus with More formats on). The waveform is the canvas, with the same marks, zoom and height as on a video: click to jump, drag across it to mark a span and write a note on it. The toolbar keeps the tools that work on a waveform: Select, the pin and the rectangle; T puts a pin at the playhead, and Overall Comment works as on a video. Notes carry their times and no snapshot; Copy as Text and REVIEW.md list them with the times.
+- New features are announced once after an update: a small bubble next to the control, with a short animation of how it works (Windows: screen recording, with a button that starts one). New installs learn them in the tutorial and the first-use hints instead; the Screen Capture hint now mentions recording.
+- Data format: a mark on the sound is a note with `anchor.time` and `anchor.sound` = `true`; a sound file is `material.kind` = `audio` (see docs/annotation-format.md). Copy as Text and REVIEW.md say "On the audio track" after the time of a mark on a video's sound.
+
+### Changed
+
+- Copy as Text: the opening line only says how many notes there are ("There are 4 notes on this video.") instead of "Please act on the 4 notes below". Worded as an order, it suggested the notes were all the AI had to do, so it could set aside its own view of the rest of the item.
+- Screen Capture: the text for AI opens the same way ("There are 3 notes on this screenshot …", or "There is one overall comment on this screenshot:").
+- Settings → Annotations: the "Video" section is now "Video and Audio" ("Loop playback", "Time format"); the shortcut group "Video" is now "Playback".
+- Video: during playback, a mark at a single moment now holds briefly and fades out over its lit second, instead of staying at full strength and then vanishing, which made it look left behind on later frames. Paused on its own frame it is shown in full, as before.
+- Screen Capture is named for the screen rather than for screenshots, now that it also records, in Chinese (Simplified and Traditional), Spanish and Portuguese (Captura) and French (Capture). Other languages already used a neutral word.
+- Rectangle: while it is being dragged out, the preview is a solid frame, as in Screen Capture and once it is placed, instead of a dashed one.
+
+### Fixed
+
+- Video: during playback, marks came on up to a quarter of a second after their moment. They now appear as playback reaches it.
+- The file name above the canvas was squeezed out of sight, with only the item's details left, when the window was too narrow for both beside a video's tools. The name now stays and the details give way.
+- The drawing tools' cursors turned into a plain crosshair close to the bottom or right edge of the window. They now turn around to stay whole there.
+- Windows: a file opened from File Explorer's menu while the app was running was not shown when it was new in a folder already in the library. The folder is now scanned again first.
+- Windows, Screen Capture: after a region was selected the magnifier stayed beside the toolbar until the mouse moved. It now goes when the button is released.
+- Windows, Screen Capture: the toolbar's buttons did not exist for screen readers. They are now announced as buttons, with their names, and can be pressed through UI Automation; buttons that are put away (a toolbar not shown yet) are left out.
+
 ## [1.6.1] — 2026-11-16
 
 ### Changed
@@ -213,6 +248,7 @@ First public release.
 - Portable version: with a `data` folder next to the app, all data stays in it and the registry is never touched.
 - Command-line tool `sniptoss` (list, review, resolve, wontfix); its messages follow the system display language.
 
+[1.7.0]: https://github.com/Moy339339/SnipToss/releases/tag/v1.7.0
 [1.6.1]: https://github.com/Moy339339/SnipToss/releases/tag/v1.6.1
 [1.6.0]: https://github.com/Moy339339/SnipToss/releases/tag/v1.6.0
 [1.5.0]: https://github.com/Moy339339/SnipToss/releases/tag/v1.5.0

@@ -198,6 +198,51 @@ static class Native
     public static extern int D3D11CreateDevice(IntPtr adapter, int driverType, IntPtr software, uint flags, IntPtr featureLevels, uint featureLevelCount,
         uint sdkVersion, out IntPtr device, out int featureLevel, out IntPtr context);
 
+    // ---------- Screen recording (Capture/ScreenRecorder.cs): the pointer drawn into each frame, steady frame timing ----------
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct CURSORINFO
+    {
+        public int cbSize, flags;
+        public IntPtr hCursor;
+        public POINT ptScreenPos;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct ICONINFO
+    {
+        public int fIcon, xHotspot, yHotspot;
+        public IntPtr hbmMask, hbmColor;
+    }
+
+    [DllImport("user32.dll")]
+    public static extern bool GetCursorInfo(ref CURSORINFO info);
+
+    [DllImport("user32.dll")]
+    public static extern bool GetIconInfo(IntPtr icon, out ICONINFO info);
+
+    [DllImport("user32.dll")]
+    public static extern bool DrawIconEx(IntPtr dc, int x, int y, IntPtr icon, int width, int height, uint step, IntPtr flickerFreeBrush, uint flags);
+
+    [DllImport("gdi32.dll")]
+    public static extern bool StretchBlt(IntPtr dst, int x, int y, int w, int h, IntPtr src, int sx, int sy, int sw, int sh, uint rop);
+
+    [DllImport("gdi32.dll")]
+    public static extern int SetStretchBltMode(IntPtr dc, int mode);
+
+    [DllImport("user32.dll")]
+    public static extern bool SetLayeredWindowAttributes(IntPtr hwnd, uint colorKey, byte alpha, uint flags);
+
+    [DllImport("kernel32.dll", EntryPoint = "RtlMoveMemory")]
+    public static extern void CopyMemory(IntPtr dest, IntPtr src, nint length);
+
+    /// <summary>Asks for timer steps of this many milliseconds (waits are otherwise rounded to about 15 ms); undone with <see cref="timeEndPeriod"/></summary>
+    [DllImport("winmm.dll")]
+    public static extern uint timeBeginPeriod(uint milliseconds);
+
+    [DllImport("winmm.dll")]
+    public static extern uint timeEndPeriod(uint milliseconds);
+
     // ---------- Window appearance (dwmapi) ----------
 
     [DllImport("dwmapi.dll")]

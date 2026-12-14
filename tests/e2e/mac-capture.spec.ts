@@ -12,9 +12,9 @@ const asMac = (app: App) =>
 
 async function openCaptureSettings(app: App, mac: boolean) {
   await app.page.keyboard.press(mac ? "Meta+," : "Control+,");
-  await app.page.locator(".settings-tab", { hasText: /^截图批注$/ }).click();
+  await app.page.locator(".settings-tab", { hasText: /^截屏批注$/ }).click();
   // The page is there once the shortcut row is
-  await expect(app.page.locator(".hotkey-input")).toBeVisible();
+  await expect(app.page.locator(".hotkey-input").first()).toBeVisible();
 }
 
 const accessRow = (app: App) => app.page.locator(".set-row").filter({ has: app.page.getByText("屏幕录制权限", { exact: true }) });

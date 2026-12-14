@@ -34,7 +34,7 @@ static class DesktopDuplication
     static readonly Guid IID_ID3D11Texture2D = new("6f15aaf2-d208-4e89-9ab4-489535d34f9c");
 
     /// <summary>A Direct3D device on one adapter. Grabs on displays of the same adapter take turns (lock on it): the device context is not thread-safe</summary>
-    sealed class Gpu(IntPtr device, IntPtr context)
+    internal sealed class Gpu(IntPtr device, IntPtr context)
     {
         public IntPtr Device = device, Context = context;
     }
@@ -286,6 +286,176 @@ static class DesktopDuplication
         }
     }
 
+    // ---------- A duplication kept open, for recording ----------
+
+    /// <summary>What <see cref="Stream.Next"/> found</summary>
+    public enum Frame
+    {
+        /// <summary>The compositor presented since the last call: the region's new picture is in the buffer</summary>
+        New,
+
+        /// <summary>Nothing on the display changed: the buffer is as it was</summary>
+        Same,
+
+        /// <summary>The duplication is gone (the display mode changed, the secure desktop came up, the device was lost): open another, or grab with GDI</summary>
+        Lost,
+    }
+
+    /// <summary>
+    /// Opens a duplication of one display that stays open, and hands over the pixels of one region of it each time the display changes.
+    /// null (why says what happened) where <see cref="TryGrab"/> would return null too, and for a rotated display (the recorder grabs those with GDI)
+    /// </summary>
+    /// <param name="monitor">The display (HMONITOR)</param>
+    /// <param name="region">The region, in the display's own pixels (0, 0 = the display's top-left corner)</param>
+    public static Stream? Open(IntPtr monitor, RECT region, out string? why)
+    {
+        IntPtr factory = 0, adapter = 0, output = 0, output1 = 0, duplication = 0, staging = 0;
+        try
+        {
+            var hr = CreateDXGIFactory1(in IID_IDXGIFactory1, out factory);
+            if (hr < 0) return Refuse($"CreateDXGIFactory1 0x{hr:X8}", out why);
+            if (!FindOutput(factory, monitor, out adapter, out output, out var rotation)) return Refuse("no GPU output drives this display", out why);
+            if (Turns(rotation) != 0) return Refuse($"the display is rotated (rotation {rotation})", out why);
+            if (Luid(adapter) is not { } luid) return Refuse("the adapter has no LUID", out why);
+            if (GpuFor(luid) is null) MakeGpu(adapter, luid);
+            if (GpuFor(luid) is not { } gpu) return Refuse("no Direct3D device", out why);
+            lock (gpu)
+            {
+                if (gpu.Device == 0) return Refuse("Direct3D device was lost", out why);
+                hr = Marshal.QueryInterface(output, in IID_IDXGIOutput1, out output1);
+                if (hr < 0) return Refuse($"IDXGIOutput1 0x{hr:X8}", out why);
+                hr = Slot<DuplicateOutputFn>(output1, 22)(output1, gpu.Device, out duplication); // IDXGIOutput1::DuplicateOutput
+                if (Lost(hr)) Drop(luid, gpu, hr);
+                if (hr < 0) return Refuse($"DuplicateOutput 0x{hr:X8}", out why);
+                var stagingDesc = new TextureDesc
+                {
+                    Width = region.Right - region.Left,
+                    Height = region.Bottom - region.Top,
+                    MipLevels = 1,
+                    ArraySize = 1,
+                    Format = DXGI_FORMAT_B8G8R8A8_UNORM,
+                    SampleCount = 1,
+                    Usage = D3D11_USAGE_STAGING,
+                    CPUAccessFlags = D3D11_CPU_ACCESS_READ,
+                };
+                hr = Slot<CreateTexture2DFn>(gpu.Device, 5)(gpu.Device, in stagingDesc, 0, out staging); // ID3D11Device::CreateTexture2D
+                if (hr < 0) return Refuse($"CreateTexture2D 0x{hr:X8}", out why);
+            }
+            var stream = new Stream(gpu, luid, duplication, staging, region);
+            duplication = staging = 0; // the stream owns them now
+            why = null;
+            return stream;
+        }
+        catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException or SEHException or MarshalDirectiveException)
+        {
+            return Refuse(ex.GetType().Name + ": " + ex.Message, out why);
+        }
+        finally
+        {
+            Release(ref staging);
+            Release(ref duplication);
+            Release(ref output1);
+            Release(ref output);
+            Release(ref adapter);
+            Release(ref factory);
+        }
+    }
+
+    static Stream? Refuse(string reason, out string? why)
+    {
+        why = reason;
+        return null;
+    }
+
+    /// <summary>A duplication of one display kept open (<see cref="Open"/>). One thread uses it; that thread closes it too</summary>
+    public sealed class Stream : IDisposable
+    {
+        readonly Gpu gpu;
+        readonly long luid;
+        readonly RECT region;
+        IntPtr duplication, staging;
+
+        internal Stream(Gpu gpu, long luid, IntPtr duplication, IntPtr staging, RECT region) =>
+            (this.gpu, this.luid, this.duplication, this.staging, this.region) = (gpu, luid, duplication, staging, region);
+
+        /// <summary>Why the last <see cref="Next"/> returned <see cref="Frame.Lost"/> (for the log)</summary>
+        public string? Why { get; private set; }
+
+        /// <summary>The loss is for good (the desktop is in a format this cannot read, as with HDR on): opening another duplication would end the same way</summary>
+        public bool ForGood { get; private set; }
+
+        /// <summary>
+        /// Takes what the compositor has presented since the last call, without waiting: the region's pixels go to <paramref name="dest"/>
+        /// (Bgra32, top row first, <paramref name="stride"/> bytes a row). A change that is only the pointer moving counts as <see cref="Frame.Same"/>:
+        /// the duplicated picture has no pointer in it
+        /// </summary>
+        public Frame Next(IntPtr dest, int stride)
+        {
+            if (duplication == 0) return Frame.Lost;
+            lock (gpu)
+            {
+                if (gpu.Device == 0) return Gone("Direct3D device was lost");
+                var hr = Slot<AcquireNextFrameFn>(duplication, 8)(duplication, 0, out var info, out var resource); // IDXGIOutputDuplication::AcquireNextFrame
+                if (hr == DXGI_ERROR_WAIT_TIMEOUT) return Frame.Same;
+                if (hr < 0)
+                {
+                    if (Lost(hr)) Drop(luid, gpu, hr);
+                    return Gone($"AcquireNextFrame 0x{hr:X8}");
+                }
+                IntPtr texture = 0;
+                try
+                {
+                    if (info.LastPresentTime == 0) return Frame.Same;
+                    hr = Marshal.QueryInterface(resource, in IID_ID3D11Texture2D, out texture);
+                    if (hr < 0) return Gone($"ID3D11Texture2D 0x{hr:X8}");
+                    Slot<TextureGetDescFn>(texture, 10)(texture, out var desc); // ID3D11Texture2D::GetDesc
+                    if (desc.Format is not (DXGI_FORMAT_B8G8R8A8_UNORM or DXGI_FORMAT_B8G8R8A8_UNORM_SRGB))
+                    {
+                        ForGood = true;
+                        return Gone($"desktop format {desc.Format}");
+                    }
+                    if (region.Right > desc.Width || region.Bottom > desc.Height) return Gone($"the display is now {desc.Width}×{desc.Height}");
+                    var box = new Box { Left = (uint)region.Left, Top = (uint)region.Top, Right = (uint)region.Right, Bottom = (uint)region.Bottom, Front = 0, Back = 1 };
+                    Slot<CopySubresourceRegionFn>(gpu.Context, 46)(gpu.Context, staging, 0, 0, 0, 0, texture, 0, in box); // ID3D11DeviceContext::CopySubresourceRegion
+                    hr = Slot<MapFn>(gpu.Context, 14)(gpu.Context, staging, 0, D3D11_MAP_READ, 0, out var mapped); // waits for the copy to finish
+                    if (hr < 0)
+                    {
+                        if (Lost(hr)) Drop(luid, gpu, hr);
+                        return Gone($"Map 0x{hr:X8}");
+                    }
+                    try
+                    {
+                        var (w, h) = (region.Right - region.Left, region.Bottom - region.Top);
+                        for (var y = 0; y < h; y++) CopyMemory(dest + (y * stride), mapped.Data + (y * (int)mapped.RowPitch), w * 4);
+                    }
+                    finally
+                    {
+                        Slot<UnmapFn>(gpu.Context, 15)(gpu.Context, staging, 0); // ID3D11DeviceContext::Unmap
+                    }
+                    return Frame.New;
+                }
+                finally
+                {
+                    DesktopDuplication.Release(ref texture);
+                    if (resource != 0) Marshal.Release(resource);
+                    _ = Slot<ReleaseFrameFn>(duplication, 14)(duplication); // IDXGIOutputDuplication::ReleaseFrame
+                }
+            }
+        }
+
+        Frame Gone(string reason)
+        {
+            Why = reason;
+            return Frame.Lost;
+        }
+
+        public void Dispose()
+        {
+            DesktopDuplication.Release(ref duplication);
+            DesktopDuplication.Release(ref staging);
+        }
+    }
+
     /// <summary>
     /// How many quarter turns clockwise the duplicated image must be turned to stand the way the desktop is shown (DXGI_MODE_ROTATION: 2 = ROTATE90, 3 = ROTATE180, 4 = ROTATE270;
     /// 1 = IDENTITY and 0 = UNSPECIFIED need none). The duplicated image comes in the panel's own orientation, not the desktop's
@@ -371,6 +541,16 @@ static class DesktopDuplication
 
     [UnmanagedFunctionPointer(CallingConvention.StdCall)]
     delegate void CopyResourceFn(IntPtr self, IntPtr destination, IntPtr source);
+
+    [UnmanagedFunctionPointer(CallingConvention.StdCall)]
+    delegate void CopySubresourceRegionFn(IntPtr self, IntPtr destination, uint destSubresource, uint x, uint y, uint z, IntPtr source, uint sourceSubresource, in Box box);
+
+    /// <summary>D3D11_BOX</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    struct Box
+    {
+        public uint Left, Top, Front, Right, Bottom, Back;
+    }
 
     [UnmanagedFunctionPointer(CallingConvention.StdCall)]
     delegate int MapFn(IntPtr self, IntPtr resource, uint subresource, int mapType, uint flags, out MappedSubresource mapped);

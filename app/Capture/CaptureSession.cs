@@ -40,12 +40,43 @@ sealed class CaptureSession
     /// <summary>The overlay's changeable keys as they are in Settings → Keyboard Shortcuts, read when the capture starts</summary>
     internal CaptureKeys Keys { get; }
 
-    CaptureSession(Settings settings, Action? done)
+    /// <summary>
+    /// What this capture makes. A screenshot (false), or a recording: then the overlay only selects the region, its toolbar offers "Start Recording"
+    /// instead of the drawing tools, and what would finish a screenshot (Enter, a double-click in the selection) starts the recording.
+    /// Starts as the entry asked (Record Screen… and the recording shortcut open it recording); the mode bar, the toolbar's first two buttons and V switch it
+    /// </summary>
+    public bool RecordMode { get; private set; }
+
+    CaptureSession(Settings settings, Action? done, bool record = false)
     {
         this.settings = settings;
         this.done = done;
+        RecordMode = record;
         Keys = CaptureKeys.From(settings.Prefs?["keybindings"]);
     }
+
+    /// <summary>Screenshot or recording, for every layer. Recording is refused once something has been drawn (the marks belong to the still picture)</summary>
+    public void SetMode(bool record)
+    {
+        if (closing || RecordMode == record || (record && Owner is { IsLocked: true })) return;
+        RecordMode = record;
+        foreach (var o in overlays) o.ModeChanged();
+    }
+
+    /// <summary>The layer that shows the mode bar: the one the mouse was last on (the bar is shown on one display only)</summary>
+    CaptureOverlay? barHome;
+
+    /// <summary>The mouse moved on this layer: the mode bar moves to its display</summary>
+    public void CursorOn(CaptureOverlay overlay)
+    {
+        if (barHome == overlay) return;
+        var was = barHome;
+        barHome = overlay;
+        was?.PlaceModeBar();
+    }
+
+    /// <summary>This layer shows the mode bar: the mouse was last on it; while the layers are still opening, the one under the mouse (else the first)</summary>
+    public bool ShowsModeBar(CaptureOverlay overlay) => (barHome ?? OverlayUnderCursor() ?? overlays.FirstOrDefault()) == overlay;
 
     static bool warmed;
 
@@ -91,19 +122,21 @@ sealed class CaptureSession
 
     /// <summary>Starts a capture. If one is already running, brings that overlay to the front</summary>
     /// <param name="done">What to do after the overlays close (finished or cancelled), such as bringing back the main window that was hidden</param>
-    public static void Start(Settings settings, Action? done = null)
+    /// <param name="record">Open it for recording (<see cref="RecordMode"/>). A capture that is already open switches to recording when asked to (as V would), and otherwise stays as it is</param>
+    public static void Start(Settings settings, Action? done = null, bool record = false)
     {
         if (Current is { } running)
         {
             // Already capturing (for example the shortcut was pressed during the 180 ms the button entry waits after hiding the window): chain this call's cleanup after the running one's, so it is not lost.
             // It used to be dropped, which left the main window hidden by the button entry hidden for good
             running.done += done;
+            if (record) running.SetMode(true);
             // Bring to the front the overlay being selected on, else the one on the display under the mouse (it used to always be the first display)
             (running.Owner ?? running.OverlayUnderCursor() ?? running.overlays.FirstOrDefault())?.Activate();
             return;
         }
         Toast.CloseError(); // an error notice left from last time: what it said is in the past once another capture starts
-        var session = new CaptureSession(settings, done);
+        var session = new CaptureSession(settings, done, record);
         var clock = System.Diagnostics.Stopwatch.StartNew();
         try
         {
@@ -134,6 +167,9 @@ sealed class CaptureSession
                 if (cursor is { } c && Contains(shot.Bounds, c)) active = overlay;
             }
             (active ?? session.overlays[0]).Activate();
+            // The mode bar goes on the display under the mouse (a layer that was laid out before the others existed may have placed it on itself)
+            session.barHome = active ?? session.overlays[0];
+            foreach (var o in session.overlays) o.PlaceModeBar();
             session.watch = new OverlayWatch(session.overlays);
             // Someone who uses Screen Capture: from the next press on, grab whole frames through Desktop Duplication (this one used GDI if it was not ready yet).
             // Runs at every capture: a display on another GPU, or a device lost since, gets its device again
@@ -206,6 +242,11 @@ sealed class CaptureSession
 
     public void Finish()
     {
+        if (RecordMode)
+        {
+            Record();
+            return;
+        }
         if (Owner is not { HasSelection: true } owner) return;
         var result = owner.Result();
         Close();
@@ -278,7 +319,7 @@ sealed class CaptureSession
     }
 
     /// <summary>The error notice: stays on screen, the path can be clicked open, and the original error text can be selected (<see cref="Toast.ShowError"/>)</summary>
-    static void ShowError(MonitorShot? monitor, string title, string detail, string? path = null, string? error = null)
+    internal static void ShowError(MonitorShot? monitor, string title, string detail, string? path = null, string? error = null)
     {
 #if TEST_HOOKS
         CaptureFakes.Shown.Add(new("error", title, detail, path, error));
@@ -311,6 +352,34 @@ sealed class CaptureSession
 #endif
         // Use the primary display's real scale (it used to be fixed at 1: on a 150% display the notice sat a bit too close to the bottom edge)
         return new MonitorShot(new Int32Rect(b.X, b.Y, b.Width, b.Height), Screens.ScaleAt(b.X, b.Y), BitmapSource.Create(1, 1, 96, 96, PixelFormats.Bgra32, null, new byte[4], 4));
+    }
+
+    /// <summary>A display to put a notice on when there is no screen grab of it at hand: only its position and scale are used</summary>
+    internal static MonitorShot Placeholder(Int32Rect bounds, double scale) =>
+        new(bounds, scale, BitmapSource.Create(1, 1, 96, 96, PixelFormats.Bgra32, null, new byte[4], 4));
+
+    /// <summary>
+    /// Finishing in recording mode (Start Recording, Enter): the capture closes and the selection is recorded as a video (<see cref="RecordingSession"/>).
+    /// What was to happen after the capture (bring back the main window that was hidden for it) waits until the recording has ended
+    /// </summary>
+    public void Record()
+    {
+        if (Owner is not { HasSelection: true } owner) return;
+        var result = owner.Result();
+        var after = done;
+        done = null;
+        Close();
+        var (b, s, sel) = (result.Monitor.Bounds, result.Monitor.Scale, result.Selection);
+        var region = new RECT
+        {
+            Left = b.X + (int)Math.Round(sel.X * s),
+            Top = b.Y + (int)Math.Round(sel.Y * s),
+            Right = b.X + (int)Math.Round((sel.X + sel.Width) * s),
+            Bottom = b.Y + (int)Math.Round((sel.Y + sel.Height) * s),
+        };
+        // Selected once: the first-use hint below the magnifier is not shown any more (as after a finished screenshot)
+        if (!settings.Capture.SelectHintDone) settings.Update(x => x.Capture.SelectHintDone = true);
+        RecordingSession.Start(settings, region, b, s, after);
     }
 
     bool closing;
@@ -537,7 +606,9 @@ sealed class CaptureSession
     internal static string HandoffText(CaptureResult r, List<Mark> notes, string? file, (int w, int h) size, string promptExtra)
     {
         var sb = new StringBuilder();
-        sb.AppendLine(Locale.T(notes.Count > 0 ? "ai.capture.introNumbered" : "ai.capture.introOverall"));
+        // The opening only says how many notes there are (the overall comment has its own line): worded as "act on these notes" it
+        // read as the whole job, and the AI would set aside its own view of the rest of the screenshot
+        sb.AppendLine(notes.Count > 0 ? Locale.T("ai.capture.introNumbered", ("count", notes.Count)) : Locale.T("ai.capture.introOverall"));
         // When some note marks several places: say that the comment applies to every place (same as the main app's Copy as Text, ADR-0009)
         if (r.Marks.Any(m => m.Lead is not null)) sb.AppendLine(Locale.T("ai.manyHint"));
         if (HasDrawings(r)) sb.AppendLine(Locale.T("ai.capture.drawings"));

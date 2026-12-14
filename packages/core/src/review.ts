@@ -4,6 +4,7 @@ import { DATA_DIR, MaterialFileError } from "./store.js";
 import {
   MARK_COLOR_NAMES,
   MARK_COLORS,
+  onSound,
   placeColors,
   shapesOf,
   type Annotation,
@@ -216,6 +217,9 @@ export function describeWhere(a: Annotation, m: Material, t: Translate, bare = f
       return named ? t("ai.where.colored", { color: colorLabel(colors[i]!, t), where }) : where;
     };
     parts.push(t("ai.where.many", { count: shapes.length, list: shapes.map(one).join(t("ai.where.manySeparator")) }));
+  } else if (onSound(a)) {
+    // A mark on the waveform. In a sound file everything is the sound, and the time alone says where
+    if (m.kind !== "audio") parts.push(t("ai.anchor.sound"));
   } else if (!bare) parts.push(t(isFolder(m) ? "ai.anchor.wholeFolder" : time ? "ai.anchor.timed" : "ai.anchor.overall"));
   return parts.join(" · ");
 }
@@ -252,7 +256,7 @@ export type NoteSection = "marked" | "timed" | "overall" | "earlier";
 export const NOTE_SECTIONS: readonly NoteSection[] = ["marked", "timed", "overall", "earlier"];
 /** When no section is given, it is decided by whether the note has a position and a time */
 export const sectionOf = (a: Annotation, section?: NoteSection): NoteSection =>
-  section ?? (shapesOf(a).length ? "marked" : a.anchor.time ? "timed" : "overall");
+  section ?? (shapesOf(a).length || onSound(a) ? "marked" : a.anchor.time ? "timed" : "overall");
 
 /** When some note has several places, the intro says "the comment applies to every place" (Copy as Text, REVIEW.md) */
 const manyHint = (list: readonly Annotation[], t: Translate) => (list.some((a) => shapesOf(a).length > 1) ? [t("ai.manyHint")] : []);
@@ -277,7 +281,7 @@ export interface HandoffOptions {
 
 /**
  * The "category explanation: …" line: only explains the categories used this time; not needed when all are "Change" (without it, a
- * "Question" would also be swept under "please change according to the notes below")
+ * "Question" could be taken as a request to change the item)
  */
 function categoryHint(used: AnnotationCategory[], t: Translate): string[] {
   const set = new Set(used);
@@ -297,6 +301,8 @@ const projectName = (root: string) => trimTrailingSeparators(root).split(/[\\/]/
  * the AI can match things up after a folder move too).
  * The AI is not told to run a command to mark notes "Done" afterwards: this only hands the AI what to change, and the notes stay as a
  * record, not marked off or collapsed. The language follows the UI (t)
+ * The opening sentence only says how many notes there are, not "act on the notes below": an order like that reads as "these notes are
+ * the whole job", and the AI would set aside its own judgment about everything else in the item.
  */
 export function renderHandoff(list: HandoffMaterial[], t: Translate, options: HandoffOptions = {}): string {
   const groups = foldersFirst(list.filter((g) => g.items.length > 0));
@@ -310,7 +316,6 @@ export function renderHandoff(list: HandoffMaterial[], t: Translate, options: Ha
   const only = groups.length === 1 ? groups[0].material : undefined;
   if (done === total) out.push(t("ai.handoff.allDone", { count: total }));
   else if (only && isFolder(only)) out.push(t("ai.handoff.folder", { count: total }));
-  else if (total === 1) out.push(t("ai.handoff.one"));
   else if (only) out.push(t("ai.handoff.material", { count: total, thisKind: t("ai.kind.this", { kind: only.kind }) }));
   else {
     const parts = [
@@ -386,7 +391,7 @@ export function renderHandoff(list: HandoffMaterial[], t: Translate, options: Ha
     let last: NoteSection = "marked";
     for (const { annotation: a, index, section } of ordered) {
       const s = sectionOf(a, section);
-      if (!isFolder(m) && s !== last) out.push(`### ${t(`ai.handoff.section.${s}`)}`, "");
+      if (!isFolder(m) && s !== last) out.push(`### ${t(`ai.handoff.section.${s}`, { kind: m.kind })}`, "");
       last = s;
       const status = a.status === "resolved" ? t("ai.status.resolved") : a.status === "wontfix" ? t("ai.status.wontfix") : "";
       out.push(

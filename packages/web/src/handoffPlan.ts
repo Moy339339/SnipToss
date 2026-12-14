@@ -37,7 +37,8 @@ const sectionOfNote = (n: PlanNote) => n.section ?? sectionOf(n.annotation);
 
 /** The pictures of one group, in the order they are handed over */
 function unitsOf(g: HandoffMaterial, group: number, each: boolean): PlanUnit[] {
-  if (g.material.kind === "folder")
+  // A folder and a sound file have no picture: their notes are handed over as words only
+  if (g.material.kind === "folder" || g.material.kind === "audio")
     return each ? g.items.map((n) => ({ group, kind: "text", notes: [n] })) : [{ group, kind: "text", notes: g.items }];
   const alone = (n: PlanNote): PlanUnit => ({ group, kind: "snapshot", notes: [n] });
   if (g.missing) return g.items.map(alone);

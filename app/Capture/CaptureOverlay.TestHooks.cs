@@ -165,7 +165,7 @@ sealed partial class CaptureOverlay
     {
         testMouse = p;
         var target = TestTarget(p);
-        if (target == surface) state.EndOp();
+        if (target == surface) EndOp();
         else Raise(target, Mouse.MouseUpEvent, MouseButton.Left);
     }
 
@@ -270,6 +270,9 @@ sealed partial class CaptureOverlay
                 : null,
             toolbar = Shown(toolbar),
             subbar = Shown(subbar),
+            // Screenshot or recording (the whole capture), and the bar at the top that switches it while nothing is selected
+            mode = session.RecordMode ? "record" : "shot",
+            modeBar = Shown(modeBar),
             // The color picker: the color it shows now (#rrggbb) and its digits box
             picker = PickerOpen ? new { color = Hex(pickColor), digits = pickerHex.Text, box = Shown(picker), field = Shown(pickerField), hue = Shown(pickerStrip) } : null,
             // The recent custom colors (shared with the main window), newest first

@@ -15,7 +15,7 @@ namespace SnipToss.App;
 sealed class Tray : IDisposable
 {
     readonly WinForms.NotifyIcon icon;
-    readonly WinForms.ToolStripMenuItem captureItem;
+    readonly WinForms.ToolStripMenuItem captureItem, recordItem;
     readonly Icon plain;
     Icon? dotted;
 
@@ -37,6 +37,8 @@ sealed class Tray : IDisposable
         menu.Items.Add(updateLine);
         captureItem = new WinForms.ToolStripMenuItem("", null, (_, _) => window.StartCapture(false, fromTray: true));
         menu.Items.Add(captureItem);
+        recordItem = new WinForms.ToolStripMenuItem("", null, (_, _) => window.StartCapture(false, fromTray: true, record: true));
+        menu.Items.Add(recordItem);
         menu.Items.Add(openItem = new WinForms.ToolStripMenuItem("", null, (_, _) => window.ShowFromTray()));
         menu.Items.Add(new WinForms.ToolStripSeparator());
         menu.Items.Add(exitItem = new WinForms.ToolStripMenuItem("", null, (_, _) => window.Quit()));
@@ -70,6 +72,7 @@ sealed class Tray : IDisposable
         var text = update is { } u ? $"{MainWindow.AppName}\n{Locale.T("shell.tray.updateTip", ("version", Updates.Label(u.Version)))}" : MainWindow.AppName;
         icon.Text = text.Length > 127 ? text[..127] : text;
         captureItem.Text = Locale.T("shell.tray.capture");
+        recordItem.Text = Locale.T("capture.record.menu");
         openItem.Text = Locale.T("shell.tray.open", ("app", MainWindow.AppName));
         exitItem.Text = Locale.T("shell.tray.exit");
         updateItem.Text = update is { } v ? Locale.T("shell.tray.updateDownload", ("version", Updates.Label(v.Version))) : "";
@@ -118,7 +121,11 @@ sealed class Tray : IDisposable
     }
 
     /// <summary>Shows the hotkey that is actually in effect to the right of "Capture Screen" (nothing if it failed to register or isn't set)</summary>
-    void RefreshShortcut() => captureItem.ShortcutKeyDisplayString = window.ActiveHotkey is { } k ? GlobalHotKey.Pretty(k) : "";
+    void RefreshShortcut()
+    {
+        captureItem.ShortcutKeyDisplayString = window.ActiveHotkey is { } k ? GlobalHotKey.Pretty(k) : "";
+        recordItem.ShortcutKeyDisplayString = window.ActiveRecordHotkey is { } r ? GlobalHotKey.Pretty(r) : "";
+    }
 
 #if TEST_HOOKS
     /// <summary>Test entry point (TestHooks): the icon, hover text and menu items</summary>

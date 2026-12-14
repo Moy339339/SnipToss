@@ -34,14 +34,19 @@ const TOOL_ICONS: Record<Tool, ReactNode> = {
   arrow: <ArrowIcon />,
 };
 
+/** The tools a sound file has: the ones that do something on a waveform */
+const WAVE_TOOLS: ReadonlySet<Tool> = new Set<Tool>(["select", "point", "rect"]);
+
 /** The toolbar above the canvas: every action is reachable with the mouse */
 export function StageHeader(props: {
   material?: MaterialEntry;
   dims?: { w: number; h: number };
   tool: Tool;
   canAnnotate: boolean;
-  /** Marks can be drawn on the canvas (when the canvas cannot open, the drawing tools are grayed out but overall comments can still be written) */
-  canDraw: boolean;
+  /** A tool can be picked (when the canvas cannot open, the drawing tools are grayed out but overall comments can still be written) */
+  toolUsable: (t: Tool) => boolean;
+  /** A sound file is open: there is no picture, so only the tools that work on its waveform are shown (select, pin, rectangle) */
+  noPicture?: boolean;
   canUndo: boolean;
   canRedo: boolean;
   leftOpen: boolean;
@@ -82,7 +87,7 @@ export function StageHeader(props: {
               <span className="hdr-name">{name}</span>
               <span className="hdr-meta">
                 {t(`kind.${m.kind}`)}
-                {props.dims && ` · ${props.dims.w}×${props.dims.h}`} · {formatSize(m.size)}
+                {props.dims && props.dims.w > 0 && ` · ${props.dims.w}×${props.dims.h}`} · {formatSize(m.size)}
               </span>
             </>
           ) : (
@@ -92,12 +97,12 @@ export function StageHeader(props: {
       </div>
 
       <div className="hdr-tools" role="toolbar" aria-label={t("header.tools")}>
-        {TOOLS.map((tool) => (
+        {TOOLS.filter((tool) => !props.noPicture || WAVE_TOOLS.has(tool.tool)).map((tool) => (
           <button
             key={tool.tool}
             className={`tool-btn${props.tool === tool.tool ? " is-on" : ""}`}
             onClick={() => props.onTool(tool.tool)}
-            disabled={!props.canDraw && tool.tool !== "select" && tool.tool !== "hand"}
+            disabled={!props.toolUsable(tool.tool)}
             data-tool={tool.tool}
             data-tip={tip(t(`tool.${tool.tool}.tip`), tool.command)}
             aria-label={t(`tool.${tool.tool}`)}

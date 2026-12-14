@@ -2,13 +2,14 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 import type { Annotation, MaterialKind } from "@sniptoss/core";
 import { Ambient } from "./Ambient";
+import type { Tool } from "./annotate";
 import { KeepPunctuation } from "./KeepPunctuation";
 import { call, HostError, logError, materialUrl, platform, type DeniedReason, type MaterialEntry } from "./host";
 import { FolderIcon } from "./icons";
 import { isSvg, needsDecode } from "./library";
 import { hasAlpha, rememberSize, svgNaturalSize, vectorWork, type Size } from "./mediaSize";
 import { NoAccess } from "./NoAccess";
-import { VideoPlayer, type SeekRequest } from "./VideoPlayer";
+import { VideoPlayer, type SeekRequest, type WaveView } from "./VideoPlayer";
 import { ZoomView } from "./ZoomView";
 
 // The item itself in the canvas: an image (zoomed and panned in ZoomView), a video (VideoPlayer), or the explanation when it cannot open. The note layer is passed in by Workspace through layer
@@ -42,6 +43,20 @@ export function Viewer(props: {
   /** A video's constant frame rate read from its header (VideoPlayer; null = none, undefined = not read yet): how times are shown (timeFormat.ts) */
   onFrameRate?: (fps: number | null | undefined) => void;
   layer: (size: { w: number; h: number }, t?: number, playing?: boolean, fps?: number) => React.ReactNode;
+  /** A span of time was dragged out on a sound file's waveform (VideoPlayer): a note is written on it */
+  onRange?: (time: { start: number; end?: number }, box: { left: number; top: number; right: number; bottom: number }) => void;
+  /** A mark on the sound was double-clicked on the waveform (VideoPlayer) */
+  onMarkEdit?: (id: string) => void;
+  /** A mark on the sound was moved or resized on the waveform (VideoPlayer) */
+  onMarkMove?: (id: string, time: { start: number; end?: number }) => void;
+  /** The marking tool's mouse cursor, for the waveform (VideoPlayer) */
+  waveCursor?: string;
+  /** What the tool in use does on a waveform (see VideoPlayer) */
+  waveTool?: Tool;
+  /** How far in the waveform is zoomed, for the menu (VideoPlayer) */
+  onWaveView?: (view: WaveView | undefined) => void;
+  /** The time of the note being written on a video or sound file: shown on the play bar */
+  pending?: { start: number; end?: number; plain?: boolean; sound?: boolean; id?: string; index?: number; color?: string };
   /** The canvas cannot open (reports this URL): the drawing tools must be grayed out */
   onFail: (url: string) => void;
   /** Access to an item that could not be read was granted, and it is being loaded again: the drawing tools come back */
@@ -132,9 +147,19 @@ export function Viewer(props: {
         />
       );
     case "video":
+    case "audio":
       return (
         <VideoPlayer
           src={url}
+          bytes={props.material.size}
+          audio={props.material.kind === "audio"}
+          onRange={props.onRange}
+          waveTool={props.waveTool}
+          waveCursor={props.waveCursor}
+          onMarkMove={props.onMarkMove}
+          onMarkEdit={props.onMarkEdit}
+          onWaveView={props.onWaveView}
+          pending={props.pending}
           annotations={props.annotations}
           seek={props.seek}
           onMedia={props.onMedia}
@@ -275,12 +300,20 @@ function MediaFailed(props: { kind: MaterialKind; code?: number; problem?: Decod
         ? props.code === 4
           ? "stage.mediaError.video.codec"
           : "stage.mediaError.video.broken"
-        : "stage.mediaError.image.body";
+        : props.kind === "audio"
+          ? "stage.mediaError.audio.body"
+          : "stage.mediaError.image.body";
   return (
     <div className="stage-empty" role="alert">
       <KeepPunctuation>
         <div className="stage-empty-title">
-          {t(props.kind === "video" ? "stage.mediaError.video.title" : "stage.mediaError.image.title")}
+          {t(
+            props.kind === "video"
+              ? "stage.mediaError.video.title"
+              : props.kind === "audio"
+                ? "stage.mediaError.audio.title"
+                : "stage.mediaError.image.title",
+          )}
         </div>
         <div className="muted">{t(body, { app: t("brand.name") })}</div>
       </KeepPunctuation>

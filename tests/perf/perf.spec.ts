@@ -284,7 +284,8 @@ test("Dragging the library edge across its whole range with 20 files in the list
   await expect.poll(() => page.evaluate(() => innerWidth)).toBeGreaterThanOrEqual(1500);
   const sidebarWidth = async () => Math.round((await page.locator("aside.sidebar").boundingBox())!.width);
   const storedWidth = () => page.evaluate(() => JSON.parse(localStorage.getItem("sniptoss.panels") ?? "null")?.left?.width ?? null);
-  expect(await sidebarWidth()).toBe(260);
+  // Opened on a narrow screen, the library was fitted to that window; it gets its width back a frame after the window grows
+  await expect.poll(sidebarWidth).toBe(260);
 
   // Record every frame while the mouse goes narrowest, widest, narrowest again, about 2 seconds for each pass (the library re-lays out on every move)
   await page.evaluate(() => {

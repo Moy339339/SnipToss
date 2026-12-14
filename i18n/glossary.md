@@ -72,7 +72,8 @@ Terms used in `i18n/locales/en.json` (docs/adr/0001-i18n.md). New English text f
 | 批注编号 | Note ID | |
 | 截图 (per-note image stored in `.sniptoss`) | snapshot | Created by SnipToss for each note. |
 | 截图 (the result of Screen Capture) | screenshot | Never "snapshot". |
-| 截图批注 | Screen Capture (feature, settings page, overlay title) / Capture (title-bar button) / Capture Screen… (menu, tray verb) | Lower-case "screen capture" in running text. Consistent today. |
+| 截屏批注 (截图批注 before 1.7) | Screen Capture (feature, settings page, overlay title) / Capture (title-bar button) / Capture Screen… (menu, tray verb) | Lower-case "screen capture" in running text. The feature takes screenshots and screen recordings, so its name must not mean "a still image": where a language's usual word does (zh 截图, es "captura de pantalla", fr "capture d’écran", pt-BR "captura de tela"), the feature is named with its neutral capture word instead (截屏批注, zh-TW 螢幕批註 with the verb 擷取, es / pt-BR "Captura", fr "Capture"), as Windows names the Capture widget that holds both. Strings about the picture itself keep the screenshot word. |
+| 截图 / 录屏 (the two modes of Screen Capture) | Screenshot / Recording | One short noun each, as on the mode switch of a system capture tool: de Screenshot / Aufzeichnung, es Imagen / Grabación, fr Image / Enregistrement, it Screenshot / Registrazione, ja 静止画 / 録画, ko 스크린샷 / 녹화, pt-BR Imagem / Gravação, ru Снимок / Запись, zh-TW 截圖 / 錄影. Where the feature name is the bare capture word (es, fr, pt-BR), the still mode avoids "captura" / "capture" so the two don't read alike. |
 | 附加说明 | Extra instructions | |
 | 诊断信息 | diagnostic info | |
 

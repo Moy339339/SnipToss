@@ -209,6 +209,7 @@ const inside = (k: string, folderKey: string) => k.startsWith(folderKey.endsWith
 const KIND_OF_EXT: Record<string, MaterialKind> = Object.fromEntries([
   ..."png jpg jpeg jfif jpe pjpeg pjp webp gif apng bmp avif ico svg tif tiff heic heif".split(" ").map((x) => [x, "image"] as const),
   ...["mp4", "webm", "mov", "m4v", "mkv"].map((x) => [x, "video"] as const),
+  ...["mp3", "wav", "m4a", "flac", "ogg", "aac", "opus"].map((x) => [x, "audio"] as const),
 ]);
 export const kindOfExt = (ext: string): MaterialKind | undefined => KIND_OF_EXT[ext.replace(/^\./, "").toLowerCase()];
 
@@ -462,7 +463,7 @@ export function useLibrary() {
    * are rescanned too (the items were changed externally)
    */
   const refreshEntries = useCallback(
-    async (rescan: "new" | "all" | string[] = "new") => {
+    async (rescan: "new" | "all" | string[] | { holding: string } = "new") => {
       const state = await call("library");
       setEntries(state.entries);
       // Drop the scan results of entries no longer in the library: if the disk changed after removal, they must be rescanned when added back
@@ -475,8 +476,11 @@ export function useLibrary() {
         setScans((prev) => new Map([...prev].filter(([k]) => listed.has(k))));
       }
       const again = new Set(Array.isArray(rescan) ? rescan.map(keyOf) : []);
+      // The entries that hold this path (the path itself, or a folder it is in)
+      const held = typeof rescan === "object" && !Array.isArray(rescan) ? keyOf(rescan.holding) : undefined;
+      const holds = (e: LibraryEntry) => held !== undefined && (held === keyOf(e.path) || inside(held, keyOf(e.path)));
       const need = state.entries
-        .filter((e) => rescan === "all" || again.has(keyOf(e.path)) || !known.has(keyOf(e.path)))
+        .filter((e) => rescan === "all" || again.has(keyOf(e.path)) || holds(e) || !known.has(keyOf(e.path)))
         .map((e) => e.path);
       await scan(need);
       return state;
@@ -602,8 +606,12 @@ export function useLibrary() {
     ),
     /** Rescan all entries (files were added to or deleted from folders) */
     rescan: useCallback(() => refreshEntries("all"), [refreshEntries]),
-    /** The shell changed the list (something new was opened from the context menu): re-read the entries and scan only the new ones */
-    sync: useCallback(() => refreshEntries("new"), [refreshEntries]),
+    /**
+     * The shell changed the list (something new was opened from the context menu, a screen recording was saved): re-read the entries and
+     * scan the new ones. With the item the shell wants shown, the entries that hold it are scanned again too: it may be a new file in a
+     * folder that was already listed, and without the scan it is not in the list to be shown
+     */
+    sync: useCallback((focus?: string | null) => refreshEntries(focus ? { holding: focus } : "new"), [refreshEntries]),
     /**
      * The files of these entries were changed externally: rescan (item URLs carry the modification time, so after the scan the URL
      * changes and the canvas naturally switches to the new one)

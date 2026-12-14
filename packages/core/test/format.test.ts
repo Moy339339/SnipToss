@@ -49,7 +49,16 @@ describe("samples of every version (tests/golden/formats)", () => {
   const names = readdirSync(FORMATS).filter((n) => n.endsWith(".json"));
 
   it("every older version has a sample", () => {
-    expect(names.sort()).toEqual(["pizhu-1.json", "pizhu-2.json", "pizhu-3.json", "sniptoss-4.json", "sniptoss-5.json"]);
+    // sniptoss-5-audio.json: a sound file (kind "audio", from 1.7.0): notes on the sound (a time and sound: true) or about the whole
+    // file, never shapes or a snapshot
+    expect(names.sort()).toEqual([
+      "pizhu-1.json",
+      "pizhu-2.json",
+      "pizhu-3.json",
+      "sniptoss-4.json",
+      "sniptoss-5-audio.json",
+      "sniptoss-5.json",
+    ]);
   });
 
   for (const name of names) {
@@ -73,6 +82,32 @@ describe("material.frame_rate (optional, from 1.3.0)", () => {
   });
   it("a value that is not a number makes the file unreadable, like width / height / duration", () => {
     expect(failure(video("30")).reason).toBe("invalid");
+  });
+});
+
+describe("anchor.sound (optional, from 1.7.0)", () => {
+  const file = (kind: string, anchor: Record<string, unknown>) =>
+    JSON.stringify({
+      schema: SCHEMA,
+      material: { path: `a.${kind === "audio" ? "mp3" : "mp4"}`, kind, duration: 30 },
+      annotations: [{ ...ok, anchor }],
+    });
+  const anchorOf = (kind: string, anchor: Record<string, unknown>) => parseMaterialFile(file(kind, anchor)).annotations[0].anchor;
+
+  it("is kept on a video, read and written back", () => {
+    const anchor = { time: { start: 2, end: 4.5 }, sound: true };
+    expect(JSON.parse(serializeMaterialFile(parseMaterialFile(file("video", anchor)))).annotations[0].anchor).toEqual(anchor);
+  });
+  it("a video note with a time and no sound stays a timestamped comment", () => {
+    expect(anchorOf("video", { time: { start: 2 } })).toEqual({ time: { start: 2 } });
+  });
+  it("in a sound file a note with a time is on the sound, whether it says so or not; one with no time is about the whole file", () => {
+    expect(anchorOf("audio", { time: { start: 2 } })).toEqual({ time: { start: 2 }, sound: true });
+    expect(anchorOf("audio", { time: { start: 2, end: 3 }, sound: true })).toEqual({ time: { start: 2, end: 3 }, sound: true });
+    expect(anchorOf("audio", {})).toEqual({});
+  });
+  it("any value but true is dropped and the file is read as usual", () => {
+    for (const bad of [false, "yes", 1, null, {}]) expect("sound" in anchorOf("video", { time: { start: 2 }, sound: bad })).toBe(false);
   });
 });
 

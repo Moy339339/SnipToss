@@ -1,25 +1,40 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
 import { useIntl } from "react-intl";
-import { fpsLabel, type Annotation } from "@sniptoss/core";
+import { fpsLabel, onSound, type Annotation } from "@sniptoss/core";
 import { Ambient } from "./Ambient";
+import type { Tool } from "./annotate";
 import { logError } from "./host";
 import { useCommands, useShortcuts } from "./commandKeys";
 import { placeStyle } from "./markColors";
-import { usePrefs } from "./prefs";
+import { landing, paintStroke, soundHost, strokeTool, type Landing, type ScreenPt, type SoundHost, type StrokeTool } from "./soundBox";
+import { markFade } from "./markFade";
+import { cssZoom } from "./cssZoom";
+import { DEFAULT_PREFS, usePrefs, WAVE_HEIGHTS } from "./prefs";
 import { scrubber, wantedTime, type Scrubber } from "./scrub";
 import { clock, nextTimeFormat, timeText as noteTime, type TimeFormat } from "./timeFormat";
 import { ContextMenu } from "./Menu";
 import { layoutBadges } from "./trackBadges";
 import { setExactFrameRate, videoHeader } from "./videoHeader";
+import { usePeaks, Waveform } from "./Waveform";
 import { ZoomView } from "./ZoomView";
 
 const RATES = [0.25, 0.5, 1, 1.5, 2];
+/** On a waveform, a press this close to the playhead (screen pixels, either side) takes hold of it */
+const HEAD_GRAB = 6;
+/** How close (screen pixels) to an end of a box on the waveform, or to a pin, the pointer takes hold of it */
+const MARK_GRAB = 5;
 
 /**
  * Where each video last stopped (keyed by URL, valid while the app is open). The player is unmounted entirely when the item changes,
  * so coming back resumes from the last position (otherwise after scrubbing, moving to the next item and returning, it would start over from the beginning)
  */
 const lastTime = new Map<string, number>();
+
+/** How far in a waveform is zoomed: zoomed = less than all of it is in view; closest = as far in as it goes */
+export interface WaveView {
+  zoomed: boolean;
+  closest: boolean;
+}
 
 export interface SeekRequest {
   time: number;
@@ -28,11 +43,36 @@ export interface SeekRequest {
 }
 
 /**
- * A video player with a custom control bar.
+ * A video player with a custom control bar. A sound file is played by it too (`audio`): there is no picture, so the bar itself, drawn
+ * large as the file's waveform, is what the canvas shows.
  * Things that change every frame, such as the playhead and timecode, are set on the DOM directly, not through React state, to avoid re-rendering the whole page during playback.
  */
 export function VideoPlayer(props: {
   src: string;
+  /** The file's size in bytes: how its waveform is read depends on it (audioPeaks.ts) */
+  bytes: number;
+  /** A sound file: no picture and no marks on it; the waveform fills the canvas, and dragging across it marks a span of time */
+  audio?: boolean;
+  /** A span was dragged out on the waveform of a sound file (seconds; box = where it is on screen, for placing the composer next to it) */
+  onRange?: (time: { start: number; end?: number }, box: { left: number; top: number; right: number; bottom: number }) => void;
+  /** A mark on the sound was double-clicked (Select tool): its note is opened for editing */
+  onMarkEdit?: (id: string) => void;
+  /** A mark on the sound was moved or resized on the waveform (Select tool): its new time */
+  onMarkMove?: (id: string, time: { start: number; end?: number }) => void;
+  /** The mouse cursor of the marking tool in use (cursors.ts): on the waveform it is the same one as on the picture */
+  waveCursor?: string;
+  /** How far in the waveform is zoomed, for the menu (undefined: no waveform to zoom) */
+  onWaveView?: (view: WaveView | undefined) => void;
+  /**
+   * What the tool in use does on the waveform (see press): "pin" puts a pin, "box" (rectangle, pen, arrow) draws a box, "hand" scrubs,
+   * "select" (the default) seeks on a click, draws a box on a drag, moves and picks the marks, and scrubs by the playhead
+   */
+  waveTool?: Tool;
+  /**
+   * The time of the note being written: shown on the bar like a note's, without a number. sound: it is a mark on the sound (a pin or a
+   * box on the waveform), drawn as one, with the number it will have and in its color
+   */
+  pending?: { start: number; end?: number; plain?: boolean; sound?: boolean; id?: string; index?: number; color?: string };
   annotations: Annotation[];
   seek?: SeekRequest;
   /** The caller needs the video element (screenshots, reading the current time): told when it is attached / detached, and the caller's ref is the caller's to write (same as Viewer's onMedia) */
@@ -66,6 +106,9 @@ export function VideoPlayer(props: {
   const timeText = useRef<HTMLSpanElement>(null);
   const track = useRef<HTMLDivElement>(null);
   const hoverTip = useRef<HTMLDivElement>(null);
+  /** The hairline under the pointer on a waveform: the exact moment the bubble names */
+  const hair = useRef<HTMLDivElement>(null);
+  const rangeBand = useRef<HTMLDivElement>(null);
   const hud = useRef<HTMLDivElement>(null);
   const hudTimer = useRef<number>(undefined);
   /**
@@ -96,12 +139,32 @@ export function VideoPlayer(props: {
   const [playing, setPlaying] = useState(false);
   const [rate, setRate] = useState(1);
   const [duration, setDuration] = useState(0);
+  /** What the bar shows of the duration: zoom (1 = all of it) and where the part in view starts (0–1 of the duration). Only a waveform zooms */
+  const [view, setView] = useState({ zoom: 1, from: 0 });
+  const viewRef = useRef(view);
+  viewRef.current = view;
+  /** As wide as the whole duration at this zoom: what sits at a time is laid out on it, and the bar shows a window of it */
+  const lane = useRef<HTMLDivElement>(null);
+  const root = useRef<HTMLDivElement>(null);
+  /** Where the playhead was (0–1) the last time it was drawn */
+  const lastPlayed = useRef(0);
   const [size, setSize] = useState<{ w: number; h: number }>();
   const [now, setNow] = useState(0);
   const syncNow = () => video.current && setNow(video.current.currentTime);
+  /** The moments marks come on (shownAt's start - 0.04) and ranges end; paint refreshes `now` when playback crosses one */
+  const markEdges = useRef<number[]>([]);
+  const painted = useRef(0);
+  useEffect(() => {
+    markEdges.current = props.annotations.flatMap(({ anchor: { time } }) =>
+      time ? [time.start - 0.04, ...(time.end !== undefined ? [time.end] : [])] : [],
+    );
+  }, [props.annotations]);
   const { prefs, setPrefs } = usePrefs();
   const intl = useIntl();
   const { tip: keyTip } = useShortcuts();
+  // The sound's waveform takes the bar's place (Settings / Playback menu; a sound file always has it). null = no sound to draw: the plain bar
+  const wave = props.audio || prefs.waveform;
+  const peaks = usePeaks(wave ? props.src : undefined, props.bytes);
 
   // Volume and mute are stored in Settings (kept across videos and restarts). While dragging the slider only the video changes; the value is stored 300ms after the drag stops, so the settings file is not written at every step
   const [volume, setVolume] = useState(prefs.volume);
@@ -126,9 +189,28 @@ export function VideoPlayer(props: {
     if (!v || !v.duration) return;
     const t = wantedTime(v);
     const p = t / v.duration;
-    fill.current!.style.transform = `scaleX(${p})`;
+    if (fill.current) fill.current.style.transform = `scaleX(${p})`;
     head.current!.style.left = `${p * 100}%`;
+    // The played part of the waveform is clipped at this (Waveform.tsx)
+    track.current!.style.setProperty("--played", String(p));
+    const vw = viewRef.current;
+    track.current!.style.setProperty("--played-view", String(Math.min(1, Math.max(0, (p - vw.from) * vw.zoom))));
+    // Zoomed in, the playhead has moved out of what is in view (playback ran past it, a jump went elsewhere): the view turns to it, a
+    // little of what came before it still showing. Only when the playhead moved (zooming and panning away from it leave it where it
+    // is), and not while the user holds the bar or the strip
+    const moved = p !== lastPlayed.current;
+    lastPlayed.current = p;
+    if (moved && vw.zoom > 1 && !drag.current && !strip.current && (p < vw.from || p > vw.from + 1 / vw.zoom))
+      setView((was) => ({ zoom: was.zoom, from: Math.min(Math.max(0, p - 0.1 / was.zoom), 1 - 1 / was.zoom) }));
     timeText.current!.textContent = clock(t, shown.current.format, shown.current.fps, v.duration >= 3600);
+    // Marks lit for a moment during playback (Workspace's shownAt puts data-fade on them) fade out by media time, frame by frame
+    for (const el of v.parentElement?.querySelectorAll<HTMLElement | SVGElement>("[data-fade]") ?? [])
+      el.style.setProperty("--fade", String(markFade(t - Number(el.dataset.fade))));
+    // Playback just crossed the moment a mark comes on: hand the overlay the time now rather than at the next timeupdate (up to 250 ms
+    // later, some 7 frames, which showed the pin late and cut its lit second short)
+    const before = painted.current;
+    painted.current = t;
+    if (!v.paused && t > before && markEdges.current.some((e) => e > before && e <= t)) setNow(v.currentTime);
     // No "buffered up to here" bar: the files are local, so buffering is meaningless, and a lit segment sitting at 0 seconds would look as if some of it had already played
   }, []);
 
@@ -236,7 +318,7 @@ export function VideoPlayer(props: {
   };
 
   useEffect(() => {
-    const el = track.current!;
+    const el = lane.current!;
     const ro = new ResizeObserver(() => setTrackWidth(el.clientWidth));
     ro.observe(el);
     return () => ro.disconnect();
@@ -302,13 +384,23 @@ export function VideoPlayer(props: {
   // The time bubble above the control bar: follows the mouse on hover, drag and click, and the playhead on keyboard jumps. One size larger than the timecode at the bottom left, so it is readable while dragging
   const tipTimer = useRef<number>(undefined);
   /** Put the bubble at t, clamped to the control bar's ends (it does not stick out over the timecode and playback rate). Width and position are in pre-zoom pixels (unaffected by the interface size) */
-  const placeTip = (t: number) => {
+  const placeTip = (t: number, text?: string) => {
     const tip = hoverTip.current!;
     const d = video.current!.duration || 0;
-    tip.textContent = clock(t, shown.current.format, shown.current.fps, d >= 3600);
-    const w = track.current!.clientWidth;
+    tip.textContent = text ?? clock(t, shown.current.format, shown.current.fps, d >= 3600);
+    // On the lane, and kept inside the part of it that is in view
+    const w = lane.current!.clientWidth;
+    const left = viewRef.current.from * w;
     const half = tip.offsetWidth / 2;
-    tip.style.left = `${Math.min(Math.max(d ? (t / d) * w : 0, half), w - half)}px`;
+    const x = d ? (t / d) * w : 0;
+    tip.style.left = `${Math.min(Math.max(x, left + half), left + track.current!.clientWidth - half)}px`;
+    // The hairline is at the moment itself, not kept inside like the bubble
+    if (hair.current) hair.current.style.left = `${x}px`;
+    // The zoom control floats where the bubble comes up at the bar's right end: it steps aside while the bubble is over it (CSS)
+    const control = root.current?.querySelector(".zoom-control")?.getBoundingClientRect();
+    const bubble = tip.getBoundingClientRect();
+    const over = !!control && bubble.right > control.left - 4 && bubble.left < control.right + 4 && bubble.top < control.bottom + 4;
+    if (root.current) root.current.toggleAttribute("data-tip-over", over);
   };
   /** Lit (while dragging); with hold = false it fades out after 1 second. It stays up while the mouse rests on the control bar */
   const showTip = (hold: boolean) => {
@@ -388,50 +480,505 @@ export function VideoPlayer(props: {
     "play.mute": toggleMute,
     "play.volumeUp": () => changeVolume(0.1),
     "play.volumeDown": () => changeVolume(-0.1),
+    // Each press doubles or halves what is in view
+    "play.waveZoomIn": () => zoomKey(2),
+    "play.waveZoomOut": () => zoomKey(0.5),
+    "play.waveAll": () => showAll(),
     // Loop playback lives in Workspace: it can be toggled on images too
   });
 
   // Dragging the progress bar
   const timeAt = (clientX: number) => {
-    const r = track.current!.getBoundingClientRect();
+    const r = lane.current!.getBoundingClientRect();
     return (Math.min(Math.max(0, clientX - r.left), r.width) / r.width) * (video.current!.duration || 0);
   };
-  /** Currently dragging; resume = it was playing before the drag, so continue after release */
-  const drag = useRef<{ resume: boolean }>(undefined);
-  const onPointerDown = (e: React.PointerEvent) => {
+  /**
+   * Currently dragging; resume = it was playing before the drag, so continue after release.
+   * span (on a waveform): where the press was, and once the pointer has moved a few pixels from there, the span of time being dragged out.
+   * The waveform is the sound's track: a drag across it marks a span to write a note on, a click seeks, and the playhead itself is what
+   * is dragged to scrub. Without a waveform (no sound, or switched off) a drag anywhere on the bar scrubs, as it always did
+   */
+  const drag = useRef<{
+    resume: boolean;
+    at: number;
+    /** Where the press was, when a release without movement is a click on what is there */
+    x?: number;
+    /** A click (no drag) picks this mark on the sound */
+    pickOn?: string;
+    /** The Pin tool: the pin lands where the button is released */
+    pin?: boolean;
+    /**
+     * A stroke is being drawn with this tool (soundBox.ts; the Select tool draws a rectangle): its points on screen, from the press
+     * (onBar: on the bar itself, where a click seeks). drawn: the pointer has moved far enough for it to be a stroke; lands: what it
+     * comes to on the waveform now
+     */
+    draw?: { tool: StrokeTool; pts: ScreenPt[]; onBar: boolean; drawn?: boolean; lands?: Landing };
+    /** A mark on the sound is being moved (its body, or a pin) or one end of a box dragged; now = where it is once the pointer has moved */
+    move?: {
+      id: string;
+      part: "start" | "end" | "body";
+      x: number;
+      from: number;
+      start: number;
+      end?: number;
+      now?: { start: number; end?: number };
+    };
+  }>(undefined);
+  /**
+   * Where the pointer was when the composer opened from the waveform. The composer says the time itself and sits right there, so the
+   * time bubble stays away until the pointer moves on (it would show half covered behind the composer)
+   */
+  const quietAt = useRef<number>(undefined);
+  /** The mark on the sound picked by the last click, and when: a second click right after is a double-click */
+  const lastPick = useRef<{ id: string; at: number }>(undefined);
+  const quiet = (x?: number) => {
+    quietAt.current = x;
+    track.current?.classList.toggle("is-quiet", x !== undefined);
+  };
+  /** A drag on the bar marks a span: there is a waveform to drag on, and notes can be written */
+  const canSpan = !!peaks && !!props.onRange;
+  const waveTool = props.waveTool ?? "select";
+  /** The press is on the playhead (within a few screen pixels of it) */
+  const nearHead = (clientX: number) => {
+    const v = video.current!;
+    const r = lane.current!.getBoundingClientRect();
+    return Math.abs(clientX - (r.left + (wantedTime(v) / (v.duration || 1)) * r.width)) <= HEAD_GRAB;
+  };
+  /**
+   * The mark on the sound under the pointer and which part of it: an end of a box (within a few pixels), or its body (a pin is all body).
+   * With the Select tool such a mark is handled like one on the picture: a click picks it, a drag moves it, an end resizes it.
+   * The selected one is found first, so its ends can be reached where marks touch
+   */
+  const soundHit = (clientX: number) => {
+    if (!canSpan || !duration) return undefined;
+    const r = lane.current!.getBoundingClientRect();
+    const x = (t: number) => r.left + (t / duration) * r.width;
+    const list = marks.filter((m) => m.sound).sort((a, b) => Number(b.id === props.selectedId) - Number(a.id === props.selectedId));
+    for (const m of list) {
+      const hit = (part: "start" | "end" | "body") => ({ id: m.id, part, start: m.start, end: m.end });
+      if (m.end === undefined) {
+        if (Math.abs(clientX - x(m.start)) <= MARK_GRAB) return hit("body");
+        continue;
+      }
+      if (Math.abs(clientX - x(m.start)) <= MARK_GRAB) return hit("start");
+      if (Math.abs(clientX - x(m.end)) <= MARK_GRAB) return hit("end");
+      if (clientX > x(m.start) && clientX < x(m.end)) return hit("body");
+    }
+    return undefined;
+  };
+  /** The playhead is on top of an unselected mark (it scrubs); a selected mark is on top of the playhead (after a click on it the playhead is at its start) */
+  const markAt = (clientX: number) => {
+    const hit = soundHit(clientX);
+    return hit && !(nearHead(clientX) && hit.id !== props.selectedId) ? hit : undefined;
+  };
+  /** Draws the mark being moved where it is now (straight on the elements; the notes change only on release). No times: back where React has it */
+  const paintMove = (id: string, time?: { start: number; end?: number }) => {
+    const bar = track.current;
+    if (!bar || !duration) return;
+    const mark = bar.querySelector<HTMLElement>(`.track-mark[data-id="${CSS.escape(id)}"]`);
+    const badge = bar.querySelector<HTMLElement>(`.track-badge[data-id="${CSS.escape(id)}"]`);
+    if (mark && time) {
+      mark.dataset.left ??= mark.style.left;
+      mark.dataset.width ??= mark.style.width;
+      mark.style.left = `${(time.start / duration) * 100}%`;
+      if (time.end !== undefined) mark.style.width = `${((time.end - time.start) / duration) * 100}%`;
+    } else if (mark && mark.dataset.left !== undefined) {
+      mark.style.left = mark.dataset.left;
+      mark.style.width = mark.dataset.width ?? "";
+      delete mark.dataset.left;
+      delete mark.dataset.width;
+    }
+    if (badge && time) {
+      const w = lane.current!.clientWidth;
+      const x = (time.start / duration) * w;
+      badge.dataset.left ??= badge.style.left;
+      badge.style.left = `${badge.classList.contains("is-pin") ? x : Math.min(Math.max(x, 9), Math.max(w - 9, 9))}px`;
+    } else if (badge && badge.dataset.left !== undefined) {
+      badge.style.left = badge.dataset.left;
+      delete badge.dataset.left;
+    }
+  };
+  const paintSpan = (from?: number, to?: number) => {
+    const band = rangeBand.current;
+    if (!band) return;
+    const d = video.current?.duration || 0;
+    band.hidden = from === undefined || to === undefined || !d;
+    if (band.hidden) return;
+    band.style.left = `${(Math.min(from!, to!) / d) * 100}%`;
+    band.style.width = `${(Math.abs(to! - from!) / d) * 100}%`;
+  };
+  /** The time of a point on screen along the bar, rounded to milliseconds */
+  const ms = (t: number) => Math.round(t * 1000) / 1000;
+  /**
+   * A box is over this stretch of the waveform (screen coordinates; soundBox.ts): the stretch is tinted, the bubble gives its two times,
+   * and a video's picture follows the end the pointer is at, so it can be found by eye. Nothing = the box left the waveform
+   */
+  const previewSpan = (span?: Landing, pointerX?: number) => {
+    // The time is in the readout beside the pointer, as the pixels are when drawing on the picture: the bubble on the bar stays away
+    track.current?.classList.toggle("is-drawing", !!span);
+    if (!span) {
+      paintSpan();
+      return undefined;
+    }
+    const [from, to] = [timeAt(span.left), timeAt(span.right)];
+    paintSpan(from, to);
+    const edge = pointerX !== undefined && Math.abs(pointerX - span.left) < Math.abs(pointerX - span.right) ? from : to;
+    const long = (video.current!.duration || 0) >= 3600;
+    if (!props.audio) seekTo(edge, true);
+    // A moment (an arrow's head): its time. A stretch: its two times
+    const text = (s: number) => clock(s, shown.current.format, shown.current.fps, long);
+    return span.right - span.left < 1 ? text(from) : `${text(from)} – ${text(to)}`;
+  };
+  /** A mark goes on this stretch of the waveform: the playhead waits at its start, and the composer opens by it */
+  const commitSpan = (span: Landing) => {
+    const [start, end] = [timeAt(span.left), timeAt(span.right)];
+    paintSpan();
+    track.current?.classList.remove("is-drawing");
+    if (!props.onRange) return;
+    // The note box keeps clear of the whole height of the bar there (the numbers above the waveform too)
+    const bar = track.current!.getBoundingClientRect();
+    video.current!.pause();
+    seekTo(start);
+    quiet(span.right);
+    // A moment (an arrow's head, or too short to be a stretch) is a pin; a stretch is a box
+    const time = end - start < 0.01 ? { start: ms(start) } : { start: ms(start), end: ms(end) };
+    props.onRange(time, { left: span.left, top: bar.top, right: span.right, bottom: bar.bottom });
+  };
+  const waveBand = () => track.current?.querySelector(".wave")?.getBoundingClientRect();
+  // A box that started in a video's canvas area outside the picture is drawn by the annotation layer; what it frames here comes through this
+  useEffect(() => {
+    if (!canSpan) return;
+    const host: SoundHost = { band: waveBand, preview: previewSpan, commit: commitSpan };
+    soundHost.current = host;
+    return () => {
+      if (soundHost.current === host) soundHost.current = undefined;
+    };
+  });
+
+  /**
+   * A press on the bar, or (onBar false) beside the waveform in a sound file's canvas, where a mark can start as well.
+   * On a waveform that can be marked, by tool. Select: on a mark, a click picks it and a drag moves it or pulls an end; on the playhead a
+   * drag scrubs; elsewhere a click seeks and a drag draws a box. Pin: the pin lands where the button is released. Box (rectangle, pen,
+   * arrow): a drag draws a box, a click seeks. Hand: a drag scrubs. With a marking tool a click on a pin or on an end of a box picks that
+   * mark, as a click on a mark on the picture does
+   */
+  const press = (e: React.PointerEvent, onBar: boolean) => {
     // Left button only: right-click is the canvas context menu and middle-click does nothing (otherwise a right-click would seek too)
     if (e.button !== 0) return;
-    e.currentTarget.setPointerCapture(e.pointerId);
+    track.current!.setPointerCapture(e.pointerId);
     const v = video.current!;
-    drag.current = { resume: !v.paused && !v.ended };
+    const t = timeAt(e.clientX);
+    const resume = !v.paused && !v.ended;
+    const marking = canSpan && waveTool !== "hand";
+    const on = marking && onBar ? markAt(e.clientX) : undefined;
+    quiet();
+    if (on && waveTool === "select" && props.onMarkMove) {
+      // On a mark on the sound: nothing happens until the release (a click picks it) or the pointer moves (it is being moved)
+      drag.current = {
+        resume: false,
+        at: e.clientX,
+        move: { id: on.id, part: on.part, x: e.clientX, from: t, start: on.start, end: on.end },
+      };
+      v.pause();
+      return;
+    }
+    const pickOn = on && (on.end === undefined || on.part !== "body") ? on.id : undefined;
+    if (marking && waveTool === "point") drag.current = { resume, at: e.clientX, pin: true, pickOn, x: e.clientX };
+    else if (marking && !(waveTool === "select" && onBar && nearHead(e.clientX)))
+      drag.current = {
+        resume,
+        at: e.clientX,
+        // The Select tool draws a rectangle on a drag, as it does on blank canvas
+        draw: { tool: strokeTool(waveTool) ?? "rect", pts: [[e.clientX, e.clientY]], onBar },
+        pickOn,
+        x: e.clientX,
+      };
+    else drag.current = { resume, at: e.clientX };
+    // Beside the waveform nothing happens yet: a click there plays or pauses, and a box pauses once it is one
+    if (!onBar) return;
     // Pause while dragging: seeking during playback makes it run a few frames forward after every jump, so the moment dragged to is hard to judge, and decoding is split too
     v.pause();
-    const t = timeAt(e.clientX);
     placeTip(t);
     showTip(true);
     seekTo(t, true);
   };
+  const onPointerDown = (e: React.PointerEvent) => press(e, true);
   const endDrag = () => {
     const d = drag.current;
     if (!d) return;
     drag.current = undefined;
+    track.current?.classList.remove("is-near-head");
     scrub.current!.release();
     showTip(false);
+    if (d.move) {
+      const { id, now: moved } = d.move;
+      paintMove(id);
+      // Its row of colors pops up right here: the time bubble stays away until the pointer moves on
+      quiet(d.at);
+      if (!moved) {
+        // A second click on it right after opens its note, as a double-click on a mark on the picture does
+        const again = lastPick.current?.id === id && performance.now() - lastPick.current.at < 400;
+        lastPick.current = again ? undefined : { id, at: performance.now() };
+        return again && props.onMarkEdit ? props.onMarkEdit(id) : pick(id);
+      }
+      if (!props.audio) seekTo(moved.start);
+      props.onMarkMove!(id, moved.end !== undefined ? { start: ms(moved.start), end: ms(moved.end) } : { start: ms(moved.start) });
+      return;
+    }
+    const clicked = d.x !== undefined && Math.abs(d.at - d.x) < 4 && !d.draw?.drawn;
+    if (clicked && d.pickOn) {
+      quiet(d.at);
+      return pick(d.pickOn);
+    }
+    if (d.pin) {
+      // The note is about the moment the pin was put on
+      const bar = track.current!.getBoundingClientRect();
+      const t = timeAt(d.at);
+      const x = Math.min(Math.max(d.at, bar.left), bar.right);
+      seekTo(t);
+      quiet(d.at);
+      props.onRange!({ start: ms(t) }, { left: x, top: bar.top, right: x, bottom: bar.bottom });
+      return;
+    }
+    if (d.draw?.drawn) {
+      const lands = d.draw.lands;
+      paintStroke();
+      track.current?.classList.remove("is-drawing");
+      if (lands) return commitSpan(lands);
+      paintSpan();
+    } else if (d.draw && !d.draw.onBar && waveTool === "select") {
+      // A click beside a sound file's waveform plays or pauses, as a click on a video's picture does
+      return onStageClick();
+    }
     if (d.resume) play(video.current!);
   };
   const onPointerMove = (e: React.PointerEvent) => {
     const t = timeAt(e.clientX);
-    placeTip(t);
-    if (!drag.current) return;
+    const d = drag.current;
+    if (!d?.draw?.drawn) placeTip(t);
+    if (quietAt.current !== undefined && Math.abs(e.clientX - quietAt.current) >= 4) quiet();
+    if (d) d.at = e.clientX;
+    // Over a mark on the sound the cursor says what a drag does there: move it, or pull that end
+    const over = d ? d.move : waveTool === "select" ? markAt(e.clientX) : undefined;
+    if (canSpan) track.current!.dataset.over = over ? (over.part === "body" ? "mark" : "end") : "";
+    // Over the playhead the cursor says it can be dragged (and stays so while it is)
+    if (canSpan)
+      track.current!.classList.toggle("is-near-head", waveTool === "select" && !over && (d ? !d.draw && !d.move : nearHead(e.clientX)));
+    if (!d) return;
     // The left button is no longer down (the release was not received, e.g. the window was switched away mid-drag): treat it as a release and stop following the hovering mouse
     if (!(e.buttons & 1)) return endDrag();
+    if (d.move) {
+      const m = d.move;
+      if (!m.now && Math.abs(e.clientX - m.x) < 4) return;
+      const dt = t - m.from;
+      const len = m.end !== undefined ? m.end - m.start : 0;
+      // A box keeps its length when moved, and at least a tenth of a second when an end is pulled; nothing leaves the file's length
+      const start =
+        m.part === "start"
+          ? Math.min(Math.max(0, m.start + dt), m.end! - 0.1)
+          : m.part === "end"
+            ? m.start
+            : Math.min(Math.max(0, m.start + dt), duration - len);
+      const end =
+        m.end === undefined
+          ? undefined
+          : m.part === "end"
+            ? Math.max(Math.min(duration, m.end + dt), m.start + 0.1)
+            : m.part === "start"
+              ? m.end
+              : start + len;
+      m.now = { start, end };
+      paintMove(m.id, m.now);
+      // The time shown, and on a video the picture, are those of the end being pulled (the start when the whole mark moves)
+      const edge = m.part === "end" ? end! : start;
+      placeTip(edge);
+      showTip(true);
+      if (!props.audio) seekTo(edge, true);
+      return;
+    }
+    if (d.draw) {
+      const w = d.draw;
+      const [x0, y0] = w.pts[0];
+      // A few pixels of slack, so a click with a slightly unsteady hand is still a click
+      if (!w.drawn && Math.hypot(e.clientX - x0, e.clientY - y0) < 4) return;
+      if (!w.drawn) video.current!.pause();
+      w.drawn = true;
+      // The stroke follows the hand as it does on the picture: a rectangle from the press to here, an arrow likewise, a freehand line
+      // through every point of the way. What it comes to on the waveform is the mark
+      const last = w.pts[w.pts.length - 1];
+      if (w.tool !== "pen") w.pts[1] = [e.clientX, e.clientY];
+      else if (Math.hypot(e.clientX - last[0], e.clientY - last[1]) >= 2) w.pts.push([e.clientX, e.clientY]);
+      w.lands = landing(w.tool, w.pts, waveBand());
+      paintStroke(w.tool, w.pts, prefs.markColor, prefs.markWidth, previewSpan(w.lands, e.clientX));
+      return;
+    }
+    if (d.pin) {
+      if (!props.audio) seekTo(t, true);
+      return;
+    }
     seekTo(t, true);
+  };
+
+  // ---------- Zooming in on the waveform, and how tall it is ----------
+  // The bar shows all of the duration, or (zoomed in) the part of it that starts at view.from: everything that sits at a time (marks,
+  // numbers, the playhead, the bubble) is laid out on a lane as wide as the whole duration, which the bar shows a window of; the
+  // waveform itself is drawn for the window only (Waveform). Ctrl + wheel zooms around the pointer, the wheel alone pans, and the strip
+  // under the waveform (shown only while zoomed in) is the window: drag it to pan, pull an end to choose what is in view, double-click
+  // for all of it
+  const zoomable = !!peaks && duration > 0;
+  const windowOf = (v: { zoom: number; from: number }) => ({ zoom: v.zoom, from: Math.min(Math.max(0, v.from), 1 - 1 / v.zoom) });
+  /** How far in it makes sense to go: until one bar is about one slice of the waveform data, and no closer than a second across the bar */
+  const maxZoom = () => {
+    const bars = Math.max(1, (track.current?.clientWidth ?? 0) / 3);
+    return Math.max(1, Math.min((peaks?.amp.length ?? 0) / bars, duration));
+  };
+  /** Zoom by factor keeping the moment at x (0–1 across the bar) where it is */
+  const zoomAround = (factor: number, x: number) =>
+    setView((v) => {
+      const zoom = Math.min(Math.max(1, v.zoom * factor), maxZoom());
+      return windowOf({ zoom, from: v.from + x / v.zoom - x / zoom });
+    });
+  /** Ctrl + wheel: the moment under the pointer stays under it */
+  const zoomAt = (factor: number, clientX: number) => {
+    const r = track.current!.getBoundingClientRect();
+    zoomAround(factor, Math.min(Math.max(0, (clientX - r.left) / r.width), 1));
+  };
+  /** The menu and the keys (= - \): around the playhead while it is in view, else around the middle. Not handled without a waveform */
+  const zoomKey = (factor: number) => {
+    if (!zoomable) return false;
+    const v = viewRef.current;
+    const x = ((video.current!.currentTime || 0) / duration - v.from) * v.zoom;
+    zoomAround(factor, x >= 0 && x <= 1 ? x : 0.5);
+  };
+  const showAll = () => {
+    if (!zoomable || viewRef.current.zoom <= 1) return false;
+    setView({ zoom: 1, from: 0 });
+  };
+  // The menu greys out what cannot be done (no waveform, already all of it, already as close as it goes)
+  // (only when one of them changes: the report sets the parent's state)
+  const { onWaveView } = props;
+  const zoomedIn = zoomable && view.zoom > 1;
+  const closest = zoomable && view.zoom >= maxZoom() - 1e-6;
+  useEffect(() => {
+    onWaveView?.(zoomable ? { zoomed: zoomedIn, closest } : undefined);
+  }, [onWaveView, zoomable, zoomedIn, closest]);
+  useEffect(() => () => onWaveView?.(undefined), [onWaveView]);
+  const wheel = useEffectEvent((e: WheelEvent) => {
+    if (!zoomable) return;
+    if (e.ctrlKey || e.metaKey) {
+      e.preventDefault();
+      zoomAt(Math.exp(-e.deltaY * 0.002), e.clientX);
+    } else if (viewRef.current.zoom > 1) {
+      e.preventDefault();
+      const by = (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) / (track.current!.clientWidth || 1);
+      setView((v) => windowOf({ zoom: v.zoom, from: v.from + by / v.zoom }));
+    }
+  });
+  // Not React's onWheel: that listener is passive, and Ctrl + wheel would zoom the whole page
+  useEffect(() => {
+    const els = [track.current, track.current?.closest<HTMLElement>(".audio-area")].filter((el) => !!el);
+    for (const el of els) el.addEventListener("wheel", wheel, { passive: false });
+    return () => {
+      for (const el of els) el.removeEventListener("wheel", wheel);
+    };
+  }, []);
+  // The played part of the waveform is clipped across what is in view
+  useEffect(() => paint(), [view, paint]);
+  /** The strip under the waveform: the press is on the window (move it), on one of its ends (pull it), or beside it (bring the window there) */
+  const strip = useRef<{ part: "move" | "from" | "to"; x: number; from: number; to: number }>(undefined);
+  const stripDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return;
+    e.stopPropagation();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const r = e.currentTarget.getBoundingClientRect();
+    const px = (e.clientX - r.left) / r.width;
+    const v = viewRef.current;
+    let [from, to] = [v.from, v.from + 1 / v.zoom];
+    const grab = 6 / r.width;
+    const part = Math.abs(px - from) <= grab ? "from" : Math.abs(px - to) <= grab ? "to" : "move";
+    if (part === "move" && (px < from || px > to)) {
+      // Beside the window: it jumps there, centered on the press, and can be dragged on from there
+      const next = windowOf({ zoom: v.zoom, from: px - 0.5 / v.zoom });
+      setView(next);
+      [from, to] = [next.from, next.from + 1 / next.zoom];
+    }
+    strip.current = { part, x: e.clientX, from, to };
+  };
+  const stripMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const s = strip.current;
+    const r = e.currentTarget.getBoundingClientRect();
+    if (!s) {
+      // The cursor says what a press here does
+      const px = (e.clientX - r.left) / r.width;
+      const v = viewRef.current;
+      const end = Math.abs(px - v.from) <= 6 / r.width || Math.abs(px - (v.from + 1 / v.zoom)) <= 6 / r.width;
+      e.currentTarget.dataset.over = end ? "end" : px > v.from && px < v.from + 1 / v.zoom ? "window" : "";
+      return;
+    }
+    if (!(e.buttons & 1)) return void (strip.current = undefined);
+    const by = (e.clientX - s.x) / r.width;
+    const least = 1 / maxZoom();
+    if (s.part === "move") setView(windowOf({ zoom: 1 / (s.to - s.from), from: s.from + by }));
+    else {
+      const from = s.part === "from" ? Math.min(Math.max(0, s.from + by), s.to - least) : s.from;
+      const to = s.part === "to" ? Math.max(Math.min(1, s.to + by), s.from + least) : s.to;
+      setView(windowOf({ zoom: 1 / (to - from), from }));
+    }
+  };
+  /** The waveform's height is pulled by its upper edge; kept in the settings (a video's and a sound file's each on their own) */
+  const tall = useRef<{ y: number; from: number; down: boolean }>(undefined);
+  const heightKey = props.audio ? "audioWaveHeight" : "waveHeight";
+  const waveHeight = prefs[heightKey];
+  const tallDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return;
+    e.stopPropagation();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    // down: the lower edge of a sound file's waveform, which grows downward
+    tall.current = { y: e.clientY, from: waveHeight, down: e.currentTarget.classList.contains("is-lower") };
+    e.currentTarget.classList.add("is-held");
+  };
+  const tallAt = (e: React.PointerEvent) => {
+    const t = tall.current!;
+    // A sound file's waveform is centered in its canvas and grows both ways; a video's grows upward
+    const by = (((t.down ? -1 : 1) * (t.y - e.clientY)) / cssZoom()) * (props.audio ? 2 : 1);
+    const [least, most] = WAVE_HEIGHTS[heightKey];
+    return Math.round(Math.min(Math.max(least, t.from + by), most));
+  };
+  const tallMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!tall.current) return;
+    if (!(e.buttons & 1)) return void (tall.current = undefined);
+    // Straight onto the element while dragging; the settings take it on release
+    root.current?.style.setProperty("--wave-size", `${tallAt(e)}px`);
+  };
+  /**
+   * What is pulled to change the height: a line that shows under the mouse, like the dividers between the panels. Double-click = the
+   * default height
+   */
+  const splitter = (className: string) => (
+    <div
+      key={className}
+      className={className}
+      onPointerDown={tallDown}
+      onPointerMove={tallMove}
+      onPointerUp={tallUp}
+      onLostPointerCapture={tallUp}
+      onDoubleClick={() => setPrefs({ [heightKey]: DEFAULT_PREFS[heightKey] })}
+    />
+  );
+  const tallUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    e.currentTarget.classList.remove("is-held");
+    if (!tall.current) return;
+    const h = tallAt(e);
+    tall.current = undefined;
+    if (h !== waveHeight) setPrefs({ [heightKey]: h });
   };
 
   // Notes beyond the video's duration (the item was trimmed) are not drawn; ones crossing the end are clipped to the end
   const marks = duration
     ? props.annotations
         .filter((a) => (a.status === "open" || a.id === props.selectedId) && a.anchor.time && a.anchor.time.start <= duration)
+        // A mark on the sound that is being edited is drawn once, as the pending one (with its number)
+        .filter((a) => !(props.pending?.sound && a.id === props.pending.id))
         .map((a) => {
           const label = props.labels?.get(a.id);
           const time = noteTime(intl, a.anchor.time!, prefs.timeFormat, exactFps);
@@ -443,6 +990,7 @@ export function VideoPlayer(props: {
             start: a.anchor.time!.start,
             end: a.anchor.time!.end && Math.min(a.anchor.time!.end, duration),
             style: placeStyle(a, 0),
+            sound: onSound(a),
             label,
             line,
             body,
@@ -472,68 +1020,181 @@ export function VideoPlayer(props: {
   const loopLabel = keyTip(intl.formatMessage({ id: "video.loopTitle" }), "play.loop");
   const muteLabel = keyTip(intl.formatMessage({ id: silent ? "video.unmute" : "video.mute" }), "play.mute");
 
-  return (
-    <div className="video-player">
-      <Ambient source={size ? video.current : null} size={size} />
-      <div className="video-area">
-        <ZoomView size={size} onClick={onStageClick} onDoubleClick={onStageDoubleClick} margin={0}>
-          <video
-            ref={(el) => {
-              video.current = el;
-              props.onMedia?.(el);
-            }}
-            className="zoom-media"
-            src={props.src}
-            crossOrigin="anonymous"
-            preload="auto"
-            loop={prefs.loop}
-            onLoadedMetadata={(e) => {
-              e.currentTarget.volume = volume;
-              e.currentTarget.muted = prefs.muted;
-              setDuration(e.currentTarget.duration);
-              const s = { w: e.currentTarget.videoWidth, h: e.currentTarget.videoHeight };
-              setSize(s);
-              props.onSize?.(s);
-              paint();
-            }}
-            onTimeUpdate={syncNow}
-            onPlay={() => setPlaying(true)}
-            onPause={() => {
-              setPlaying(false);
-              paint();
-              syncNow();
-            }}
-            onSeeked={() => {
-              paint();
-              syncNow();
-            }}
-            // The file was replaced in place and reloaded: the browser stops the video without firing pause, so the play button must switch back to "Play" itself
-            onEmptied={() => setPlaying(false)}
-            onProgress={paint}
-            onError={(e) => props.onError?.(e.currentTarget.error?.code)}
-          />
-          {size && props.overlay?.(now, size, playing, fpsNow)}
-        </ZoomView>
-        <div className="hud" ref={hud} />
-      </div>
+  // The element that plays: inside the zoomable canvas for a video; a sound file has nothing to show, and the element is only there to play
+  const media = (
+    <video
+      ref={(el) => {
+        video.current = el;
+        props.onMedia?.(el);
+      }}
+      className={props.audio ? "audio-media" : "zoom-media"}
+      src={props.src}
+      crossOrigin="anonymous"
+      preload="auto"
+      loop={prefs.loop}
+      onLoadedMetadata={(e) => {
+        e.currentTarget.volume = volume;
+        e.currentTarget.muted = prefs.muted;
+        setDuration(e.currentTarget.duration);
+        // A sound file has no picture: its size is 0 × 0, which tells the caller it is up
+        const s = { w: e.currentTarget.videoWidth, h: e.currentTarget.videoHeight };
+        if (!props.audio) setSize(s);
+        props.onSize?.(props.audio ? { w: 0, h: 0 } : s);
+        paint();
+      }}
+      onTimeUpdate={syncNow}
+      onPlay={() => setPlaying(true)}
+      onPause={() => {
+        setPlaying(false);
+        paint();
+        syncNow();
+      }}
+      onSeeked={() => {
+        paint();
+        syncNow();
+      }}
+      // The file was replaced in place and reloaded: the browser stops the video without firing pause, so the play button must switch back to "Play" itself
+      onEmptied={() => setPlaying(false)}
+      onProgress={paint}
+      onError={(e) => props.onError?.(e.currentTarget.error?.code)}
+    />
+  );
+  /** With a marking tool the mouse cursor over the waveform is the tool's own, as over the picture */
+  const drawCursor =
+    canSpan && waveTool !== "select" && waveTool !== "hand" && props.waveCursor
+      ? ({ "--draw-cursor": props.waveCursor } as React.CSSProperties)
+      : undefined;
+  const pending = props.pending && duration && props.pending.start <= duration ? props.pending : undefined;
+  const pendingStyle = pending?.color ? ({ "--mark": pending.color } as React.CSSProperties) : undefined;
+  // The bar: under the picture for a video; for a sound file it is the picture
+  const bar = (
+    <div
+      className={`track${wave ? " is-wave" : ""}${props.audio ? " is-large" : ""}${view.zoom > 1 ? " is-zoomed" : ""}`}
+      ref={track}
+      data-wave={peaks ? "on" : peaks === null ? "none" : wave ? "reading" : undefined}
+      data-span={canSpan ? waveTool : undefined}
+      data-draw={drawCursor ? "" : undefined}
+      style={drawCursor}
 
-      <div className="transport">
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={endDrag}
+      onLostPointerCapture={endDrag}
+      onPointerLeave={() => {
+        if (drag.current) return;
+        track.current?.classList.remove("is-near-head");
+        if (track.current) track.current.dataset.over = "";
+        quiet();
+      }}
+    >
+      {peaks ? (
+        <Waveform peaks={peaks} from={view.from} to={view.from + 1 / view.zoom} />
+      ) : (
+        <div className="track-rail">
+          <div className="track-fill" ref={fill} />
+        </div>
+      )}
+      {/* A sound file: the upper and the lower edge of the waveform are pulled to make it taller or shorter (a video has the divider
+          above its bar for that, see splitter) */}
+      {peaks && props.audio && [false, true].map((lower) => splitter(lower ? "wave-grip is-lower" : "wave-grip"))}
+      {/* What sits at a time: on the lane, which is as wide as the whole duration (wider than the bar when zoomed in) */}
+      <div className="track-lane" ref={lane} style={{ width: `${view.zoom * 100}%`, translate: `${-view.from * 100}% 0` }}>
+        {/* The span being dragged out on a sound file, and the time of the note being written */}
+        <div className="track-span" ref={rangeBand} hidden />
+        {pending && (
+          <div
+            className={`track-mark is-draft is-selected${pending.plain ? " is-plain" : ""}${pending.sound ? " is-sound" : ""}${pending.end === undefined ? " is-moment" : ""}`}
+            style={{
+              left: `${(pending.start / duration) * 100}%`,
+              width: pending.end !== undefined ? `${((Math.min(pending.end, duration) - pending.start) / duration) * 100}%` : undefined,
+              ...pendingStyle,
+            }}
+          />
+        )}
+        {/* A mark on the sound being written already has its number, like a mark being drawn on the picture */}
+        {pending?.sound && pending.index !== undefined && (
+          <span
+            className={`track-badge is-draft is-selected${pinClass(pending.end === undefined, (pending.start / duration) * trackWidth, trackWidth)}`}
+            style={{
+              left: `${pending.end === undefined ? (pending.start / duration) * trackWidth : Math.min(Math.max((pending.start / duration) * trackWidth, 9), Math.max(trackWidth - 9, 9))}px`,
+              ...pendingStyle,
+            }}
+          >
+            {pending.index}
+          </span>
+        )}
+        {/* Each note's span of time lies on the bar (a short tick for a moment) and lets clicks through, so clicking the bar still seeks there */}
+        {marks.map((m) => (
+          <div
+            key={m.id}
+            data-id={m.id}
+            className={`track-mark${m.label?.plain ? " is-plain" : ""}${m.sound ? " is-sound" : ""}${m.end === undefined ? " is-moment" : ""}${m.id === props.selectedId ? " is-selected" : ""}${hoverIds.includes(m.id) ? " is-hover" : ""}`}
+            style={{
+              left: `${(m.start / duration) * 100}%`,
+              width: m.end !== undefined ? `${((m.end - m.start) / duration) * 100}%` : undefined,
+              ...m.style,
+            }}
+          />
+        ))}
+        {/* Above the bar, the same number each note has in the notes panel; numbers that would overlap merge into a stack.
+              A click on a number selects that note and seeks there (not a drag of the bar); a click on a stack lists its notes */}
+        {groups.map((g) =>
+          g.ids.length === 1 ? (
+            <Badge
+              key={g.ids[0]}
+              mark={markById.get(g.ids[0])!}
+              x={g.x}
+              width={trackWidth}
+              duration={duration}
+              selected={g.ids[0] === props.selectedId}
+              onPick={pick}
+              onHover={setHoverIds}
+            />
+          ) : (
+            <span
+              key={g.ids[0]}
+              className={`track-stack${stackMenu?.ids[0] === g.ids[0] ? " is-open" : ""}`}
+              style={{ left: `${g.x}px` }}
+              data-tip={stackTip(g.ids)}
+              role="button"
+              aria-label={intl.formatMessage({ id: "player.stack" }, { count: g.ids.length })}
+              onPointerEnter={() => setHoverIds(g.ids)}
+              onPointerLeave={() => setHoverIds([])}
+              onPointerDown={(e) => {
+                if (e.button !== 0) return;
+                e.stopPropagation();
+                const r = e.currentTarget.getBoundingClientRect();
+                setStackMenu({ x: r.left, y: r.top, ids: g.ids });
+              }}
+            >
+              <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="1.2">
+                <rect x="0.6" y="3.6" width="6.8" height="5.8" rx="1.2" />
+                <path d="M2.6 1.6h5.2a1.6 1.6 0 011.6 1.6v4.2" />
+              </svg>
+              {g.ids.length}
+            </span>
+          ),
+        )}
+        {peaks && <div className="track-hair" ref={hair} />}
+        <div className="track-head" ref={head} />
+        <div className="track-tip" ref={hoverTip} />
+      </div>
+      {/* Zoomed in: the whole duration as a strip, and on it the window that is in view */}
+      {zoomable && view.zoom > 1 && (
         <div
-          className="track"
-          ref={track}
-          onPointerDown={onPointerDown}
-          onPointerMove={onPointerMove}
-          onPointerUp={endDrag}
-          onLostPointerCapture={endDrag}
+          className="track-strip"
+          onPointerDown={stripDown}
+          onPointerMove={stripMove}
+          onPointerUp={() => (strip.current = undefined)}
+          onLostPointerCapture={() => (strip.current = undefined)}
+          onDoubleClick={() => setView({ zoom: 1, from: 0 })}
         >
-          <div className="track-rail">
-            <div className="track-fill" ref={fill} />
-          </div>
-          {/* Each note's span of time lies on the bar (a short tick for a moment) and lets clicks through, so clicking the bar still seeks there */}
+          <div className="track-window" style={{ left: `${view.from * 100}%`, width: `${100 / view.zoom}%` }} />
+          {/* The strip is the whole duration in small: where the notes and the playhead are stays in sight while zoomed in */}
           {marks.map((m) => (
-            <div
+            <i
               key={m.id}
-              className={`track-mark${m.label?.plain ? " is-plain" : ""}${m.end === undefined ? " is-moment" : ""}${m.id === props.selectedId ? " is-selected" : ""}${hoverIds.includes(m.id) ? " is-hover" : ""}`}
+              className={`track-pip${m.label?.plain ? " is-plain" : ""}`}
               style={{
                 left: `${(m.start / duration) * 100}%`,
                 width: m.end !== undefined ? `${((m.end - m.start) / duration) * 100}%` : undefined,
@@ -541,46 +1202,62 @@ export function VideoPlayer(props: {
               }}
             />
           ))}
-          {/* Above the bar, the same number each note has in the notes panel; numbers that would overlap merge into a stack.
-              A click on a number selects that note and seeks there (not a drag of the bar); a click on a stack lists its notes */}
-          {groups.map((g) =>
-            g.ids.length === 1 ? (
-              <Badge
-                key={g.ids[0]}
-                mark={markById.get(g.ids[0])!}
-                x={g.x}
-                selected={g.ids[0] === props.selectedId}
-                onPick={pick}
-                onHover={setHoverIds}
-              />
-            ) : (
-              <span
-                key={g.ids[0]}
-                className={`track-stack${stackMenu?.ids[0] === g.ids[0] ? " is-open" : ""}`}
-                style={{ left: `${g.x}px` }}
-                data-tip={stackTip(g.ids)}
-                role="button"
-                aria-label={intl.formatMessage({ id: "player.stack" }, { count: g.ids.length })}
-                onPointerEnter={() => setHoverIds(g.ids)}
-                onPointerLeave={() => setHoverIds([])}
-                onPointerDown={(e) => {
-                  if (e.button !== 0) return;
-                  e.stopPropagation();
-                  const r = e.currentTarget.getBoundingClientRect();
-                  setStackMenu({ x: r.left, y: r.top, ids: g.ids });
-                }}
-              >
-                <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="1.2">
-                  <rect x="0.6" y="3.6" width="6.8" height="5.8" rx="1.2" />
-                  <path d="M2.6 1.6h5.2a1.6 1.6 0 011.6 1.6v4.2" />
-                </svg>
-                {g.ids.length}
-              </span>
-            ),
-          )}
-          <div className="track-head" ref={head} />
-          <div className="track-tip" ref={hoverTip} />
+          <i className="track-pip is-head" />
         </div>
+      )}
+    </div>
+  );
+
+  return (
+    <div
+      className={`video-player${props.audio ? " is-audio" : ""}`}
+      ref={root}
+      style={{ "--wave-size": `${waveHeight}px` } as React.CSSProperties}
+    >
+      {props.audio ? (
+        // A click beside the waveform plays or pauses, as a click on a video's picture does; the keyboard has Space
+        // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
+        <div
+          className="audio-area"
+          data-draw={drawCursor ? "" : undefined}
+          style={drawCursor}
+          onClick={(e) => e.target === e.currentTarget && onStageClick()}
+          // A mark can start anywhere in the canvas, not only on the waveform (the bar takes its own presses)
+          onPointerDown={(e) => canSpan && waveTool !== "hand" && !track.current?.contains(e.target as Node) && press(e, false)}
+        >
+          {media}
+          {bar}
+          <div className="hud" ref={hud} />
+        </div>
+      ) : (
+        <>
+          <Ambient source={size ? video.current : null} size={size} />
+          <div className="video-area">
+            <ZoomView size={size} onClick={onStageClick} onDoubleClick={onStageDoubleClick} margin={0}>
+              {media}
+              {size && props.overlay?.(now, size, playing, fpsNow)}
+            </ZoomView>
+            <div className="hud" ref={hud} />
+          </div>
+        </>
+      )}
+
+      {/* A stroke on the sound can start in the blank parts of the controls too (beside and under the waveform), and the tool's cursor
+          stays on there; the controls themselves take their own clicks */}
+      {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions */}
+      <div
+        className={`transport${props.audio ? " is-bare" : wave ? " is-wave" : ""}${view.zoom > 1 ? " is-zoomed" : ""}`}
+        data-draw={drawCursor ? "" : undefined}
+        style={drawCursor}
+        onPointerDown={(e) => {
+          const on = e.target as Element;
+          const blank = on === e.currentTarget || on.classList.contains("transport-row") || on.classList.contains("transport-gap");
+          if (blank && drawCursor) press(e, false);
+        }}
+      >
+        {/* The divider between the picture and the bar: pulled up or down, the waveform takes more or less of the window */}
+        {!props.audio && peaks && splitter("wave-splitter")}
+        {!props.audio && bar}
         <div className="transport-row">
           <button className="icon-btn" onClick={toggle} title={playLabel} aria-label={playLabel}>
             {playing ? (
@@ -608,7 +1285,8 @@ export function VideoPlayer(props: {
           ) : (
             <div
               className="timecode"
-              title={prefs.timeFormat === "seconds" ? undefined : intl.formatMessage({ id: "player.timeFormatSeconds" })}
+              // Sound has no frames: its times are always in seconds, and there is nothing to explain
+              title={prefs.timeFormat === "seconds" || props.audio ? undefined : intl.formatMessage({ id: "player.timeFormatSeconds" })}
             >
               <span ref={timeText}>00:00.000</span>
               <span className="muted"> / {clock(duration, "seconds", undefined)}</span>
@@ -691,19 +1369,41 @@ export function VideoPlayer(props: {
   );
 }
 
+/**
+ * A pin on the sound is the same pushpin as on the picture, its tip on the moment (the line down the waveform starts there). Near the
+ * right end of the bar it leans the other way, so it stays inside
+ */
+const pinClass = (pin: boolean, x: number, width: number) => (pin ? (x > width - 26 ? " is-pin is-flipped" : " is-pin") : "");
+
 /** One note's number above the play bar (VideoPlayer): its color and shape as in the notes panel; the mouse on it lights up its span */
 function Badge(props: {
-  mark: { id: string; style?: React.CSSProperties; label?: { index: number; plain: boolean }; line: string; body: string };
+  mark: {
+    id: string;
+    style?: React.CSSProperties;
+    label?: { index: number; plain: boolean };
+    line: string;
+    body: string;
+    sound?: boolean;
+    start: number;
+    end?: number;
+  };
+  /** Where the layout puts the number (centered over the note's start, kept inside the bar) */
   x: number;
+  /** The bar's width and the file's duration: a pin on the sound has its tip exactly on its moment */
+  width: number;
+  duration: number;
   selected?: boolean;
   onPick: (id: string) => void;
   onHover: (ids: readonly string[]) => void;
 }) {
   const { mark: m } = props;
+  const pin = !!m.sound && m.end === undefined;
+  const at = pin ? (m.start / props.duration) * props.width : props.x;
   return (
     <span
-      className={`track-badge${m.label?.plain ? " is-plain" : ""}${props.selected ? " is-selected" : ""}`}
-      style={{ left: `${props.x}px`, ...m.style }}
+      data-id={m.id}
+      className={`track-badge${m.label?.plain ? " is-plain" : ""}${props.selected ? " is-selected" : ""}${pinClass(pin, at, props.width)}`}
+      style={{ left: `${at}px`, ...m.style }}
       data-tip={`${m.line}\n${m.body}`}
       onPointerEnter={() => props.onHover([m.id])}
       onPointerLeave={() => props.onHover([])}

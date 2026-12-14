@@ -17,6 +17,8 @@ import {
 } from "@sniptoss/core";
 import type { Tool } from "./annotate";
 import { toolCursor } from "./cursors";
+import { screenWidth, shapeMarkup } from "./liveShape";
+import { landing, paintStroke, soundHost, strokeTool, type Landing, type ScreenPt } from "./soundBox";
 import { useKeys } from "./keys";
 import { cssZoom } from "./cssZoom";
 import { placeColorOf, placeStyle } from "./markColors";
@@ -51,6 +53,11 @@ export interface ShownAnnotation {
    * anchor (.annot-badge.is-ghost), which the color row and the hint align to and the context menu finds it by
    */
   drawing?: boolean;
+  /**
+   * On a playing video, a mark at a single moment: its moment (seconds), written to data-fade. VideoPlayer fades it out every frame
+   * (markFade.ts) through the --fade variable
+   */
+  fadeFrom?: number;
 }
 
 type Pt = [number, number];
@@ -130,7 +137,11 @@ export function AnnotationLayer(props: {
   const root = useRef<HTMLDivElement>(null);
   const live = useRef<SVGGElement>(null);
   const readout = useRef<HTMLDivElement>(null);
-  const drawing = useRef<{ tool: Tool; start: Pt; points: Pt[] } | undefined>(undefined);
+  /**
+   * screen: the stroke in screen coordinates (the press, then where the hand has been). sound: the stroke started outside the picture
+   * and reaches the waveform under it, so it marks the sound there instead of the picture (soundBox.ts)
+   */
+  const drawing = useRef<{ tool: Tool; start: Pt; points: Pt[]; screen: ScreenPt[]; sound?: Landing } | undefined>(undefined);
   const edit = useRef<Edit | undefined>(undefined);
   const [preview, setPreview] = useState<{ id: string; part: number; shape: Shape }>();
   const previewRef = useRef(preview);
@@ -208,14 +219,46 @@ export function AnnotationLayer(props: {
   const beginDraw = (tool: Tool, x: number, y: number) => {
     drawGuard.at = performance.now();
     const p = drawPoint(tool, x, y);
-    drawing.current = { tool, start: p, points: [p] };
+    // A stroke on the sound left over from a drag whose release never arrived goes first
+    paintStroke();
+    drawing.current = { tool, start: p, points: [p], screen: [[x, y]] };
     renderLive(tool, p, p, [p]);
+  };
+  /**
+   * A stroke may start anywhere, and one that starts outside the picture can go on to the waveform under a video: once it reaches the
+   * waveform it marks the sound. It is then drawn whole, over everything, exactly as it was being drawn, and the player shows what it
+   * comes to on the waveform; on release the mark goes there. A stroke that starts on the picture marks the picture, wherever it goes
+   */
+  const soundFrame = (d: NonNullable<typeof drawing.current>, x: number, y: number) => {
+    const host = soundHost.current;
+    const tool = strokeTool(d.tool);
+    const outside = d.start[0] < 0 || d.start[0] > 1 || d.start[1] < 0 || d.start[1] > 1;
+    const last = d.screen[d.screen.length - 1];
+    // A freehand line keeps every point of the way; a rectangle and an arrow only where the hand is now
+    if (d.tool !== "pen") d.screen[1] = [x, y];
+    else if (Math.hypot(x - last[0], y - last[1]) >= 2) d.screen.push([x, y]);
+    // An arrow points at what its head is on: with the head on the waveform it marks the sound, wherever its tail is
+    const at = tool && host && (outside || tool === "arrow") ? landing(tool, d.screen, host.band()) : undefined;
+    if (!at) {
+      if (d.sound) {
+        paintStroke();
+        host?.preview();
+      }
+      d.sound = undefined;
+      return false;
+    }
+    d.sound = at;
+    if (live.current) live.current.innerHTML = "";
+    hideReadout();
+    paintStroke(tool, d.screen, props.color, props.width, host!.preview(at, x));
+    return true;
   };
   const moveDraw = (x: number, y: number) => {
     const d = drawing.current;
     if (!d) return;
     const p = drawPoint(d.tool, x, y);
     if (d.tool === "pen" && screenDist(d.points[d.points.length - 1], p) >= 2) d.points.push(p);
+    if (soundFrame(d, x, y)) return;
     renderLive(d.tool, d.start, p, d.points);
   };
   const endDraw = (x: number, y: number) => {
@@ -224,6 +267,11 @@ export function AnnotationLayer(props: {
     if (live.current) live.current.innerHTML = "";
     hideReadout();
     if (!d) return;
+    if (soundFrame(d, x, y)) {
+      paintStroke();
+      return soundHost.current!.commit(d.sound!);
+    }
+    paintStroke();
     const p = drawPoint(d.tool, x, y);
     const shape = recorded(d.tool, d.start, p, d.points);
     if (!shape) {
@@ -498,12 +546,13 @@ export function AnnotationLayer(props: {
       style={{ "--mark": props.color } as React.CSSProperties}
     >
       <svg className="annot-svg" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none">
-        {props.shown.flatMap(({ annotation: a, dim }) =>
+        {props.shown.flatMap(({ annotation: a, dim, fadeFrom }) =>
           partsOf(a).map((s, part) => (
             <ShapeView
               key={`${a.id}:${part}`}
               id={a.id}
               part={part}
+              fadeFrom={fadeFrom}
               shape={s}
               w={w}
               h={h}
@@ -533,7 +582,7 @@ export function AnnotationLayer(props: {
         <g ref={live} />
       </svg>
 
-      {props.shown.flatMap(({ annotation: a, index, dim, drawing: noNumber }) =>
+      {props.shown.flatMap(({ annotation: a, index, dim, drawing: noNumber, fadeFrom }) =>
         partsOf(a).map((s, part) => {
           const at = labelPoint(s);
           if (!at) return null;
@@ -553,6 +602,7 @@ export function AnnotationLayer(props: {
               key={`${a.id}:${part}`}
               data-id={a.id}
               data-part={part}
+              data-fade={fadeFrom}
               className={`annot-badge${a.id === props.selectedId ? " is-selected" : ""}${dim ? " is-dim" : ""}${s.type === "point" ? " is-pin" : ""}${props.picked?.id === a.id && props.picked.part === part ? " is-picked" : ""}`}
               style={{ left: `${at[0] * 100}%`, top: `${at[1] * 100}%`, ...placeStyle(a, part) }}
               onPointerDown={editable ? (e) => startEdit(e, a, part, "move") : undefined}
@@ -681,6 +731,8 @@ function ShapeView(props: {
   /** Which place of this note (data-part; for the note being written it goes to data-draft-part) */
   part: number;
   draft?: boolean;
+  /** ShownAnnotation.fadeFrom, written to data-fade */
+  fadeFrom?: number;
   shape: Shape;
   w: number;
   h: number;
@@ -719,7 +771,9 @@ function ShapeView(props: {
       }
     : undefined;
   const cls = `annot-shape${props.selected ? " is-selected" : ""}${props.dim ? " is-dim" : ""}${props.draft ? " is-draft" : ""}`;
-  const data = props.draft ? { "data-draft-part": props.part } : { "data-id": props.id, "data-part": props.part };
+  const data = props.draft
+    ? { "data-draft-part": props.part }
+    : { "data-id": props.id, "data-part": props.part, "data-fade": props.fadeFrom };
   /** The glow (--mark) when selected or hovered follows this note's own color */
   const glow = { "--mark": props.color } as React.CSSProperties;
   switch (s.type) {
@@ -912,36 +966,6 @@ export function markAt(
     const s = hit.id === undefined ? draft?.[hit.part] : a && shapesOf(a)[hit.part];
     return !!s && shapeHit(s, p, r.width, r.height, HIT_WIDTH / 2, hit.id === undefined || hit.id === selectedId);
   });
-}
-
-/** Line width in screen px (see the top of the file: multiplied by --inv-zoom to cancel the canvas zoom) */
-function screenWidth(px: number) {
-  return `calc(${px}px * var(--inv-zoom, 1))`;
-}
-
-/** SVG string for the preview while dragging (drawn the same way as ShapeView) */
-function shapeMarkup(s: Shape, w: number, h: number, color: string, width: number): string {
-  let geo: string;
-  switch (s.type) {
-    case "rect":
-      geo = `<rect x="${s.x * w}" y="${s.y * h}" width="${s.w * w}" height="${s.h * h}"`;
-      break;
-    case "arrow":
-      geo = `<line x1="${s.from[0] * w}" y1="${s.from[1] * h}" x2="${s.to[0] * w}" y2="${s.to[1] * h}"`;
-      break;
-    case "path":
-      geo = `<polyline points="${s.points.map(([x, y]) => `${x * w},${y * h}`).join(" ")}"`;
-      break;
-    default:
-      return "";
-  }
-  // A rectangle is dashed while dragging; the casing follows the same dashes, so every dash has a 1-wide casing around it
-  const dash = s.type === "rect" ? `; stroke-dasharray: ${screenWidth(6)} ${screenWidth(4)}` : "";
-  const line = `fill="none" stroke-linecap="round" stroke-linejoin="round"`;
-  return (
-    `${geo} ${line} style="stroke: var(--casing); stroke-width: ${screenWidth(width + 2)}${dash}"/>` +
-    `${geo} ${line} stroke="${color}" style="stroke-width: ${screenWidth(width)}${dash}"/>`
-  );
 }
 
 /** Where the number goes: top-left of a rectangle, start of an arrow, first point of a freehand stroke, the point itself */

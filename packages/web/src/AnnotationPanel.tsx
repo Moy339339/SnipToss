@@ -142,12 +142,21 @@ export function AnnotationPanel(props: {
    * separated and collapsible). items are those of this item that have a place in the notes panel (passes).
    * The folder-comment group has no sections: its title already says it
    */
-  const sectioned = (key: string, items: Item[]) =>
+  const sectioned = (key: string, items: Item[], kind?: string) =>
     NOTE_SECTIONS.flatMap((s) => {
       const inSection = items.filter((it) => it.section === s);
       if (inSection.length === 0) return [];
       const open = !isCollapsed(key, s);
-      const name = intl.formatMessage({ id: `panel.section.${s}` });
+      // The marks section says where its marks are: a sound file has no picture, so all of them are on the waveform;
+      // on a video they are on the picture, on the waveform (anchor.sound) or some on each
+      const onSound = s === "marked" ? inSection.filter((it) => it.a.anchor.sound).length : 0;
+      const markedId =
+        kind === "audio" || (onSound > 0 && onSound === inSection.length)
+          ? "panel.section.markedAudio"
+          : onSound > 0
+            ? "panel.section.markedBoth"
+            : "panel.section.marked";
+      const name = intl.formatMessage({ id: s === "marked" ? markedId : `panel.section.${s}` });
       return [
         <button
           key={`${key}#${s}`}
@@ -449,7 +458,7 @@ export function AnnotationPanel(props: {
                     )}
                   </div>
                   {isCurrent && draftCard}
-                  {sectioned(g.key, listed)}
+                  {sectioned(g.key, listed, g.material.kind)}
                   {listed.length === 0 && !(isCurrent && draft) && !searching && !(isCurrent && g.items.length === 0 && currentBlocked) && (
                     <div className="group-empty">
                       {intl.formatMessage({
@@ -464,7 +473,7 @@ export function AnnotationPanel(props: {
                 </section>
               );
             })
-          : groups.map((g) => sectioned(g.key, g.items.filter(passes)))}
+          : groups.map((g) => sectioned(g.key, g.items.filter(passes), g.material.kind))}
         {/* Items with nothing to show are simply not listed (no line counting them: the list shows what there is) */}
         {searching && passingCount === 0 && (
           <div className="panel-empty" role="status">

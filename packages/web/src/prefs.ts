@@ -54,6 +54,11 @@ export interface Prefs {
   panelHidden: NoteSection[];
   /** A video starts over after reaching the end (the control bar button, Ctrl+L and the menu's Playback all change it, so it is remembered) */
   loop: boolean;
+  /** A video's play bar is drawn as the waveform of its sound (Waveform.tsx); off = the plain bar. A sound file always shows its waveform */
+  waveform: boolean;
+  /** How tall the waveform is drawn, in pixels: under a video, and as a sound file's canvas (pulled by its upper edge; ranges in WAVE_HEIGHTS) */
+  waveHeight: number;
+  audioWaveHeight: number;
   /** How video times are shown: seconds / timecode / frame numbers (timeFormat.ts; the latter two only for a constant frame rate) */
   timeFormat: TimeFormat;
   /** A video's volume 0–1 and mute: kept across videos and restarts (remembering only mute, and forgetting it on the next video, would be wrong) */
@@ -129,6 +134,9 @@ export const DEFAULT_PREFS: Prefs = {
   panelResolved: false,
   panelHidden: [],
   loop: false,
+  waveform: true,
+  waveHeight: 24,
+  audioWaveHeight: 160,
   timeFormat: "seconds",
   volume: 1,
   muted: false,
@@ -136,7 +144,7 @@ export const DEFAULT_PREFS: Prefs = {
   snapshotMax: 1600,
   snapshotFormat: "png",
   // PDF / PPT cannot be annotated yet: the shell does not scan them and they do not appear in Settings; the two entries stay for when annotation is possible
-  kinds: { image: true, video: true, pdf: false, slides: false },
+  kinds: { image: true, video: true, audio: true, pdf: false, slides: false },
   moreFormats: false,
   skipDirs: ["node_modules", "bin", "obj", "dist", "build", "__pycache__", "venv"],
   initialSelect: "first",
@@ -191,10 +199,15 @@ const CHOICES: Partial<Record<keyof Prefs, readonly unknown[]>> = {
   copyImages: ["merged", "each"],
   copyImagesMax: [10, 20, 0],
 };
+/** How short and how tall the waveform can be pulled (also in RANGES below, which clamps what is read from the settings) */
+export const WAVE_HEIGHTS = { waveHeight: [24, 200], audioWaveHeight: [80, 480] } as const;
+
 /** Ranges of numbers: out-of-range values are clamped (the interface size is written into the CSS zoom, and 0 or a negative value would make the whole interface vanish) */
 const RANGES: Partial<Record<keyof Prefs, [number, number]>> = {
   uiScale: [0.5, 2],
   markWidth: [0.5, 8],
+  waveHeight: [24, 200],
+  audioWaveHeight: [80, 480],
   snapshotMax: [0, 16384],
   volume: [0, 1],
 };

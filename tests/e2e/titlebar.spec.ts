@@ -10,7 +10,7 @@ const capture = (app: App) => app.page.locator(".titlebar-action").first();
 const more = (app: App) => app.page.locator(".titlebar-more");
 const winBtn = (app: App, i: number) => app.page.locator(".win-btns .win-btn").nth(i);
 const menuItem = (app: App, name: string | RegExp) => app.page.getByRole("menuitem", { name });
-const hideItem = (app: App) => app.page.getByRole("menuitemcheckbox", { name: /截图时隐藏本窗口/ });
+const hideItem = (app: App) => app.page.getByRole("menuitemcheckbox", { name: /截屏时隐藏本窗口/ });
 const row = (app: App, name: string) => app.page.locator(".lib-row", { hasText: name });
 const calls = (app: App, method: string) => app.host.calls.filter((c) => c.method === method);
 const sent = (app: App) => calls(app, "window").map((c) => (c.params as { action: string }).action);
@@ -50,7 +50,7 @@ test("Capture: one click asks the shell to start a capture; when the shell repor
   app.host.failMethods.add("captureStart");
   app.allowLogErrors("Screen Capture");
   await capture(app).click();
-  await expect(toast(app)).toContainText("无法启动截图批注：captureStart 失败（测试注入）");
+  await expect(toast(app)).toContainText("无法启动截屏批注：captureStart 失败（测试注入）");
   await expect(toast(app).getByRole("button", { name: "打开日志文件夹" })).toBeVisible();
 });
 
@@ -77,7 +77,7 @@ test("the Capture hover tooltip is only its shortcut (the button already shows i
 }) => {
   await app.open();
   const tip = app.page.locator(".tooltip.is-on");
-  await expect(capture(app)).toHaveAttribute("title", "截图批注（Ctrl Alt A）");
+  await expect(capture(app)).toHaveAttribute("title", "截屏批注（Ctrl Alt A）");
   await capture(app).hover();
   await expect(tip).toHaveText("Ctrl Alt A");
   await expect(tip.locator(".tooltip-key")).toHaveText("Ctrl Alt A");
@@ -85,7 +85,7 @@ test("the Capture hover tooltip is only its shortcut (the button already shows i
   app.host.capture.hideWindow = false;
   app.host.capture.hotkey = "";
   await app.open();
-  await expect(capture(app)).toHaveAttribute("title", "截图批注");
+  await expect(capture(app)).toHaveAttribute("title", "截屏批注");
   await capture(app).hover();
   await app.page.waitForTimeout(800);
   await expect(tip).toHaveCount(0);
@@ -109,8 +109,8 @@ test("while the capture shortcut doesn't work the Capture button carries a dot a
   await app.page.mouse.move(600, 500);
   await app.page.locator(".stage").click({ position: { x: 5, y: 5 } });
   await app.page.keyboard.press("Control+,");
-  await app.page.locator(".settings-tab", { hasText: /^截图批注$/ }).click();
-  await app.page.locator(".hotkey-input").click();
+  await app.page.locator(".settings-tab", { hasText: /^截屏批注$/ }).click();
+  await app.page.locator(".hotkey-input").first().click();
   await app.page.keyboard.press("Control+Alt+KeyK");
   await expect.poll(() => app.host.capture.hotkey).toBe("Ctrl+Alt+K");
   await app.page.keyboard.press("Escape");
@@ -121,7 +121,7 @@ test("while the capture shortcut doesn't work the Capture button carries a dot a
   await expect(tip).toHaveText("Ctrl Alt K");
 });
 
-test("the small arrow opens on click and closes on another click or Esc; screen readers know it is a menu button and whether it is open; the menu holds a toggle, a separator and Settings, aligned to the arrow on the right", async ({ app }) => {
+test("the small arrow opens on click and closes on another click or Esc; screen readers know it is a menu button and whether it is open; the menu holds Record Screen…, the hide toggle and Settings with separators between, aligned to the arrow on the right", async ({ app }) => {
   await app.open();
   const menu = app.page.locator(".menu");
   await expect(more(app)).toHaveAttribute("aria-haspopup", "menu");
@@ -131,10 +131,12 @@ test("the small arrow opens on click and closes on another click or Esc; screen 
   await expect(more(app)).toHaveAttribute("aria-expanded", "true");
   await expect(more(app)).toHaveClass(/is-on/);
   const parts = menu.locator(":scope > *");
-  await expect(parts).toHaveCount(3);
-  await expect(parts.nth(0)).toHaveAttribute("role", "menuitemcheckbox");
+  await expect(parts).toHaveCount(5);
+  await expect(parts.nth(0)).toHaveText("录屏…");
   await expect(parts.nth(1)).toHaveClass(/menu-sep/);
-  await expect(parts.nth(2)).toHaveText("截图批注设置…");
+  await expect(parts.nth(2)).toHaveAttribute("role", "menuitemcheckbox");
+  await expect(parts.nth(3)).toHaveClass(/menu-sep/);
+  await expect(parts.nth(4)).toHaveText("截屏批注设置…");
   const m = await box(menu);
   const b = (await more(app).boundingBox())!;
   expect(m.x + m.width).toBeCloseTo(b.x + b.width, 0);
@@ -165,7 +167,7 @@ test("drop-down keyboard and focus: Tab to the small arrow and press Enter / Spa
   await expect(more(app)).toBeFocused();
   for (const key of ["Enter", "Space"]) {
     await app.page.keyboard.press(key);
-    await expect(hideItem(app)).toBeFocused();
+    await expect(menuItem(app, /^录屏…/)).toBeFocused();
     await app.page.keyboard.press("Escape");
     await expect(app.page.locator(".menu")).toHaveCount(0);
     await expect(more(app)).toBeFocused();
@@ -183,7 +185,7 @@ test("Hide This Window While Capturing in the small arrow menu: one click saves 
   await expect(hideItem(app)).toHaveAttribute("aria-checked", "true");
   await hideItem(app).click();
   await expect.poll(() => app.host.capture.hideWindow).toBe(false);
-  await expect(toast(app)).toContainText("从本窗口启动截图批注时，不再隐藏本窗口");
+  await expect(toast(app)).toContainText("从本窗口启动截屏批注时，不再隐藏本窗口");
   app.host.failMethods.add("setCaptureSettings");
   await more(app).click();
   await hideItem(app).click();

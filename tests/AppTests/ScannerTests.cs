@@ -27,14 +27,15 @@ public class ScannerTests
         MaterialScanner.Scan(root, kinds ?? All, skip ?? NoSkip, stats: stats).Select(f => Path.GetRelativePath(root, f.FullPath).Replace('\\', '/')).Order().ToList();
 
     [Fact]
-    public void Recognised_extensions_eighteen_image_types_five_video_types_case_insensitive()
+    public void Recognised_extensions_eighteen_image_types_five_video_types_seven_sound_types_case_insensitive()
     {
         string[] images = [".png", ".jpg", ".jpeg", ".jfif", ".jpe", ".pjpeg", ".pjp", ".webp", ".gif", ".apng", ".bmp", ".avif", ".ico", ".svg", ".tif", ".tiff", ".heic", ".heif"];
         foreach (var ext in images) Assert.Equal("image", MaterialScanner.KindOf("a" + ext.ToUpperInvariant()));
         foreach (var ext in new[] { ".mp4", ".webm", ".mov", ".m4v", ".mkv" }) Assert.Equal("video", MaterialScanner.KindOf("a" + ext));
-        foreach (var ext in new[] { ".pdf", ".pptx", ".ppt", ".txt", ".psd", ".jxl", ".avi", ".svgz", "" }) Assert.Null(MaterialScanner.KindOf("a" + ext));
+        foreach (var ext in new[] { ".mp3", ".wav", ".m4a", ".flac", ".ogg", ".aac", ".opus" }) Assert.Equal("audio", MaterialScanner.KindOf("a" + ext.ToUpperInvariant()));
+        foreach (var ext in new[] { ".pdf", ".pptx", ".ppt", ".txt", ".psd", ".jxl", ".avi", ".svgz", ".wma", ".mid", "" }) Assert.Null(MaterialScanner.KindOf("a" + ext));
         // all of them open on their own; folders and the context menu leave out More formats unless turned on
-        Assert.Equal(23, MaterialScanner.Extensions.Count());
+        Assert.Equal(30, MaterialScanner.Extensions.Count());
         Assert.Equal(20000, MaterialScanner.Limit);
     }
 
@@ -58,9 +59,11 @@ public class ScannerTests
     }
 
     [Fact]
-    public void Context_menu_types_are_the_twelve_common_ones_or_all_with_more_formats()
+    public void Context_menu_types_are_the_seventeen_common_ones_or_all_with_more_formats()
     {
-        Assert.Equal([".avif", ".bmp", ".gif", ".jpeg", ".jpg", ".m4v", ".mov", ".mp4", ".png", ".svg", ".webm", ".webp"], MaterialScanner.MenuExtensions(false).Order());
+        Assert.Equal(
+            [".avif", ".bmp", ".flac", ".gif", ".jpeg", ".jpg", ".m4a", ".m4v", ".mov", ".mp3", ".mp4", ".ogg", ".png", ".svg", ".wav", ".webm", ".webp"],
+            MaterialScanner.MenuExtensions(false).Order());
         Assert.Equal(MaterialScanner.Extensions.Order(), MaterialScanner.MenuExtensions(true).Order());
     }
 

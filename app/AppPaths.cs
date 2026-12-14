@@ -70,6 +70,12 @@ static class AppPaths
     public static string SampleDir => Path.Combine(LocalDir, "sample");
 
     /// <summary>
+    /// Screen recordings (the capture overlay's Record button) are saved here, like pasted images: the app's own folder, one project in the library,
+    /// shown in the UI as "Screen Recordings"; never cleaned up automatically (they are items with notes, not an archive)
+    /// </summary>
+    public static string RecordingsDir => Path.Combine(LocalDir, "recordings");
+
+    /// <summary>
     /// WebView2 data (localStorage such as the sidebar width, cache). It used to use the default location, pizhu.exe.WebView2 next to the exe,
     /// which broke when the app was installed in a read-only directory; moved here on the rename. The WEBVIEW2_USER_DATA_FOLDER environment variable wins if set
     /// </summary>

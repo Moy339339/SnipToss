@@ -206,12 +206,15 @@ test("the first launch with an empty library shows one dialog (recorded as seen 
   // Nothing of the tutorial is left behind: the tool is Select again, and Undo has nothing on the sample to undo
   await expect(app.page.locator('.hdr-tools .tool-btn[data-tool="select"]')).toHaveClass(/is-on/);
   await expect(app.page.getByRole("button", { name: "撤销", exact: true })).toBeDisabled();
-  // Then, once, next to Capture: the screen can be annotated too (with its shortcut)
+  // Then, once, next to Capture: the screen can be annotated too, as a screenshot or a recording (with its shortcut)
   const captureHint = hint(app, "capture");
   await expect(captureHint).toBeVisible();
   await expect(captureHint).toHaveAttribute("data-side", "below");
-  await expect(captureHint).toContainText(/按 Ctrl\sAlt\sA 截图/);
+  await expect(captureHint).toContainText(/按 Ctrl\sAlt\sA 截图或录屏/);
   expect(seen(app)).toContain("hint.capture");
+  // A new install learns recording here: the bubble that tells upgraded installs about it was recorded as told at the first-run dialog
+  expect(seen(app)).toContain("new.record");
+  await expect(hint(app, "record")).toHaveCount(0);
   // The tutorial showed where Copy is: the hint that says the same is not needed afterwards
   expect(seen(app)).toContain("hint.copy");
   await captureHint.getByRole("button", { name: "知道了" }).click();
@@ -413,6 +416,66 @@ test("a shell that can't add the sample picture (no sampleDir in appInfo) offers
   app.host.nextPickFiles = [join(app.project, "assets", "poster.jpg")];
   await app.page.locator(".welcome").getByRole("button", { name: "添加文件", exact: true }).click();
   await onStep(app, "tool", "选择矩形工具", "1 / 4");
+});
+
+// ---------- New features ----------
+
+test("someone who used an earlier version is told once about screen recording, below Screen Capture, with its animation; beginner mode off doesn't keep it away; Try It opens Screen Capture recording", async ({
+  app,
+}) => {
+  app.host.prefs = { onboarding: seenAllBut("new.record"), beginner: false };
+  await app.open();
+  const news = hint(app, "record");
+  await expect(news).toBeVisible();
+  await expect(news).toHaveAttribute("data-side", "below");
+  await expect(news.locator(".hint-new")).toHaveText("新功能");
+  await expect(news.locator(".hint-title")).toHaveText("录屏");
+  await expect(news).toContainText("切到「录屏」再框出区域，就能录下屏幕。");
+  await expect(news.locator(".demo")).toBeVisible();
+  // Below Screen Capture, without covering it
+  const [h, c] = [(await news.boundingBox())!, (await app.page.locator(".titlebar-split").boundingBox())!];
+  expect(h.y).toBeGreaterThanOrEqual(c.y + c.height);
+  expect(seen(app)).toContain("new.record");
+  // Not a beginner's tip: it has no Turn Off Beginner Mode
+  await expect(news.getByRole("button", { name: "关闭新手模式" })).toHaveCount(0);
+  await news.getByRole("button", { name: "试一下" }).click();
+  await expect(news).toHaveCount(0);
+  await expect.poll(() => calls(app, "recordStart").length).toBe(1);
+
+  // Once only
+  await app.page.reload();
+  await expect(app.page.locator(".lib-row").first()).toBeVisible();
+  await app.page.waitForTimeout(2200);
+  await expect(app.page.locator(".hint")).toHaveCount(0);
+});
+
+test("the new-feature bubble closes with OK like a hint, and doesn't come over the tutorial or another hint", async ({ app }) => {
+  app.host.prefs = { onboarding: seenAllBut("new.record") };
+  await app.open();
+  // Help → Tutorial before the bubble's time: the guide runs, the bubble waits
+  await app.page.locator(".menubar-item", { hasText: "帮助" }).click();
+  await app.page.getByRole("menuitem", { name: "新手教程" }).click();
+  await onStep(app, "tool", "选择矩形工具", "1 / 4");
+  await app.page.waitForTimeout(2200);
+  await expect(hint(app, "record")).toHaveCount(0);
+  await button(app, "跳过").click();
+  // Skipped: the Capture hint is already told; the bubble comes after
+  await expect(hint(app, "record")).toBeVisible();
+  await hint(app, "record").getByRole("button", { name: "知道了" }).click();
+  await expect(app.page.locator(".hint")).toHaveCount(0);
+  expect(calls(app, "recordStart")).toHaveLength(0);
+});
+
+test("where the shell doesn't record (the Mac), the new-feature bubble about recording never comes, and the hint next to Capture keeps its words", async ({ app }) => {
+  await app.page.addInitScript(() => {
+    (window as unknown as { __e2ePlatform: string }).__e2ePlatform = "mac";
+  });
+  app.host.capture.screenAccess = true;
+  app.host.prefs = { onboarding: seenAllBut("new.record") };
+  await app.open();
+  await app.page.waitForTimeout(2500);
+  await expect(app.page.locator(".hint")).toHaveCount(0);
+  expect(seen(app)).not.toContain("new.record");
 });
 
 // ---------- Hints ----------

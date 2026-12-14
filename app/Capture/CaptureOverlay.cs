@@ -24,7 +24,7 @@ sealed partial class CaptureOverlay : Window, IOverlayView, IOverlayHost
 {
     // ---------- Colors and sizes (matching the tokens in packages/web/src/styles.css) ----------
     // Accent is for lines (selection frame, handles, selected text); AccentFill is the solid background under white text and white shapes (--accent-fill: white text passes 4.5:1)
-    static readonly Color Accent = Rgb(0x5b8cff), AccentFill = Rgb(0x386be0), AccentFillHover = Rgb(0x3b6fe8), Surface2 = Rgb(0x232327), Hover = Rgb(0x2a2a2f),
+    internal static readonly Color Accent = Rgb(0x5b8cff), AccentFill = Rgb(0x386be0), AccentFillHover = Rgb(0x3b6fe8), Surface2 = Rgb(0x232327), Hover = Rgb(0x2a2a2f),
         BorderStrong = Rgb(0x3a3a40), Text = Rgb(0xe8e8ea), Text2 = Rgb(0xa9a9b0), Muted = Rgb(0x92929a), Bg = Rgb(0x141416);
 
     readonly CaptureSession session;
@@ -43,6 +43,12 @@ sealed partial class CaptureOverlay : Window, IOverlayView, IOverlayHost
     readonly Border sizeLabel;
     readonly TextBlock sizeText = Txt("", 12, Text);
     readonly Border toolbar;
+    /// <summary>The toolbar's two contents, built once: the drawing tools (screenshot), or cancel and Start Recording (recording); the mode decides which is in it</summary>
+    readonly UIElement shotRow, recordRow;
+    /// <summary>The mode bar at the top of the display while nothing is selected: Screenshot | Recording</summary>
+    readonly Border modeBar;
+    /// <summary>The buttons that choose the mode (on the mode bar and at the start of the toolbar): the chosen one is lit neutrally, the blue stays for the tool in use</summary>
+    readonly HashSet<Border> modeButtons = [];
     readonly Border subbar;
     readonly StackPanel subbarItems = new() { Orientation = Orientation.Horizontal };
     readonly Border magnifier;
@@ -125,10 +131,14 @@ sealed partial class CaptureOverlay : Window, IOverlayView, IOverlayHost
         (textBox, textInput) = BuildTextEditor();
         root.Children.Add(textBox);
 
-        toolbar = Panel(BuildToolbar());
+        shotRow = BuildShotRow();
+        recordRow = BuildRecordRow();
+        toolbar = Panel(session.RecordMode ? recordRow : shotRow);
         subbar = Panel(subbarItems);
+        modeBar = Panel(BuildModeBar());
         root.Children.Add(toolbar);
         root.Children.Add(subbar);
+        root.Children.Add(modeBar);
 
         (noteBox, noteInput) = BuildNoteEditor();
         root.Children.Add(noteBox);
@@ -163,9 +173,9 @@ sealed partial class CaptureOverlay : Window, IOverlayView, IOverlayHost
             if (Down(Snap(e.GetPosition(root)), e.ClickCount)) e.Handled = true;
         };
         surface.MouseMove += (_, e) => MoveTo(e.GetPosition(root), Keyboard.Modifiers.HasFlag(ModifierKeys.Shift));
-        surface.MouseLeftButtonUp += (_, _) => state.EndOp();
+        surface.MouseLeftButtonUp += (_, _) => EndOp();
         surface.MouseRightButtonUp += (_, _) => state.Right();
-        surface.LostMouseCapture += (_, _) => state.EndOp();
+        surface.LostMouseCapture += (_, _) => EndOp();
         // The hint about drawings goes away at the next press anywhere, before the press is handled (tunneling events come first)
         PreviewMouseDown += (_, _) => DismissDrawingHint();
         PreviewKeyDown += (_, e) =>
@@ -243,9 +253,17 @@ sealed partial class CaptureOverlay : Window, IOverlayView, IOverlayHost
         return true;
     }
 
+    /// <summary>Left button released (or the capture lost): the magnifier goes with the drag that needed it, instead of staying beside the toolbar until the mouse moves</summary>
+    void EndOp()
+    {
+        state.EndOp();
+        if (!state.MagnifierVisible) magnifier.Visibility = Visibility.Collapsed;
+    }
+
     /// <summary>Mouse move (raw = DIPs in this layer, not yet clamped to the screen or snapped)</summary>
     void MoveTo(Point raw, bool shift)
     {
+        session.CursorOn(this); // the mode bar follows the mouse to this display
         var p = state.MoveTo(raw, shift);
         ShowMagnifier(p, state.MagnifierVisible);
     }
@@ -684,9 +702,61 @@ sealed partial class CaptureOverlay : Window, IOverlayView, IOverlayHost
 
     // ---------- Toolbar ----------
 
-    UIElement BuildToolbar()
+    /// <summary>The name of a mode and the key that switches modes (Settings → Keyboard Shortcuts)</summary>
+    string ModeTip(bool record) => state.Keys.Tip(Locale.T(record ? "capture.mode.record" : "capture.mode.shot"), "capture.record");
+
+    /// <summary>The start of both toolbars: the two modes as icons (the mode bar's words are gone once a region is selected), then a separator</summary>
+    void AddModeButtons(StackPanel row)
+    {
+        foreach (var record in new[] { false, true })
+        {
+            var b = IconButton(record ? "mode-record" : "mode-shot", record ? Icons.Record : Icons.Capture, ModeTip(record), () => state.SetMode(record), () => session.RecordMode == record,
+                record ? () => state.CanRecord : null);
+            if (record) b.Margin = new Thickness(2, 0, 0, 0);
+            b.BorderThickness = new Thickness(1); // the outline of the chosen one (Paint), kept transparent on the other so nothing shifts
+            modeButtons.Add(b);
+            row.Children.Add(b);
+        }
+        row.Children.Add(Separator());
+    }
+
+    /// <summary>The mode bar: at the top of the display while choosing what to capture, the two modes with their names (the first place someone meets recording)</summary>
+    UIElement BuildModeBar()
     {
         var row = new StackPanel { Orientation = Orientation.Horizontal };
+        foreach (var record in new[] { false, true })
+        {
+            var icon = IconCanvas(record ? Icons.Record : Icons.Capture);
+            icon.Margin = new Thickness(0, 0, 6, 0);
+            icon.VerticalAlignment = VerticalAlignment.Center;
+            var content = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            content.Children.Add(icon);
+            content.Children.Add(Txt(Locale.T(record ? "capture.mode.record" : "capture.mode.shot"), 14, Text2));
+            var tip = ModeTip(record);
+            var b = Named(new ToolButton { Height = 32, Padding = new Thickness(9, 0, 11, 0), BorderThickness = new Thickness(1), Margin = new Thickness(record ? 2 : 0, 0, 0, 0), CornerRadius = new CornerRadius(6), Child = content, Background = Brushes.Transparent, ToolTip = Tip(tip) },
+                record ? "bar-record" : "bar-shot", Locale.T(record ? "capture.mode.record" : "capture.mode.shot"));
+            Wire(b, () => state.SetMode(record));
+            toolButtons.Add((b, () => session.RecordMode == record, false, null));
+            modeButtons.Add(b);
+            row.Children.Add(b);
+        }
+        return row;
+    }
+
+    /// <summary>Recording mode: nothing to draw with, only the modes, cancel and the button that starts (Enter does the same)</summary>
+    UIElement BuildRecordRow()
+    {
+        var row = new StackPanel { Orientation = Orientation.Horizontal };
+        AddModeButtons(row);
+        row.Children.Add(IconButton("cancel", Icons.Close, Locale.T("capture.tool.cancel"), session.RequestCancel, () => false));
+        row.Children.Add(PrimaryButton("start", Icons.Dot, filled: true, Locale.T("capture.record.start"), session.Finish));
+        return row;
+    }
+
+    UIElement BuildShotRow()
+    {
+        var row = new StackPanel { Orientation = Orientation.Horizontal };
+        AddModeButtons(row);
         void Tool_(Tool t, string tip, params string[] icon) => row.Children.Add(IconButton(t.ToString().ToLowerInvariant(), icon, tip, () => state.ChooseTool(t), () => state.Tool == t));
         // The name and the key the command has now (Settings → Keyboard Shortcuts)
         string tip(string name, string command) => state.Keys.Tip(Locale.T($"capture.toolName.{name}"), command);
@@ -703,6 +773,7 @@ sealed partial class CaptureOverlay : Window, IOverlayView, IOverlayHost
         row.Children.Add(IconButton("undo", Icons.Undo, tip("undo", "capture.undo"), state.Undo, () => false));
         // Deletes the mark picked by a click (grayed out until one is picked); same as Delete / Backspace
         row.Children.Add(IconButton("delete", Icons.Trash, Locale.T("capture.tool.delete"), state.DeletePicked, () => false, () => state.Picked is not null));
+        row.Children.Add(Separator());
         row.Children.Add(IconButton("cancel", Icons.Close, Locale.T("capture.tool.cancel"), session.RequestCancel, () => false));
         row.Children.Add(DoneButton());
         return row;
@@ -718,22 +789,7 @@ sealed partial class CaptureOverlay : Window, IOverlayView, IOverlayHost
 
     Border IconButton(string id, string[] icon, string tip, Action click, Func<bool> on, Func<bool>? enabled = null)
     {
-        var canvas = new Canvas { Width = 16, Height = 16 };
-        foreach (var d in icon)
-        {
-            var filled = d.StartsWith('F');
-            canvas.Children.Add(new Path
-            {
-                Data = Geometry.Parse(filled ? d[1..] : d),
-                Stroke = filled ? null : Solid(Text2),
-                Fill = filled ? Solid(Text2) : null,
-                StrokeThickness = 1.3,
-                StrokeStartLineCap = PenLineCap.Round,
-                StrokeEndLineCap = PenLineCap.Round,
-                StrokeLineJoin = PenLineJoin.Round,
-            });
-        }
-        var b = Named(new Border { Width = 32, Height = 32, CornerRadius = new CornerRadius(6), Child = canvas, Background = Brushes.Transparent, ToolTip = Tip(tip) }, id, tip);
+        var b = Named(new ToolButton { Width = 32, Height = 32, CornerRadius = new CornerRadius(6), Child = IconCanvas(icon), Background = Brushes.Transparent, ToolTip = Tip(tip), Usable = enabled }, id, tip);
         // A grayed-out button is only drawn faded (Paint): its tooltip still says what it is for, and a click does nothing
         Wire(b, () =>
         {
@@ -743,13 +799,41 @@ sealed partial class CaptureOverlay : Window, IOverlayView, IOverlayHost
         return b;
     }
 
-    Border DoneButton()
+    /// <summary>A 16 × 16 icon from path data (Icons): strokes in the secondary text color, which Paint changes with the button's state</summary>
+    static Canvas IconCanvas(string[] icon)
+    {
+        var canvas = new Canvas { Width = 16, Height = 16 };
+        foreach (var d in icon)
+        {
+            // A leading L = filled in the recording red, whatever the button's state (the dot that says "record")
+            var live = d.StartsWith('L');
+            var filled = live || d.StartsWith('F');
+            canvas.Children.Add(new Path
+            {
+                Data = Geometry.Parse(filled ? d[1..] : d),
+                Stroke = filled ? null : Solid(Text2),
+                Fill = live ? Solid(RecordingSession.Live) : filled ? Solid(Text2) : null,
+                Tag = live ? "fixed" : null,
+                StrokeThickness = 1.3,
+                StrokeStartLineCap = PenLineCap.Round,
+                StrokeEndLineCap = PenLineCap.Round,
+                StrokeLineJoin = PenLineJoin.Round,
+            });
+        }
+        return canvas;
+    }
+
+    Border DoneButton() => PrimaryButton("done", Icons.Check[0], filled: false, Locale.T("capture.done"), session.Finish);
+
+    /// <summary>The toolbar's one blue button with a label: Done, or Start Recording in recording mode. Enter does the same</summary>
+    Border PrimaryButton(string id, string icon, bool filled, string label, Action click)
     {
         var row = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
         row.Children.Add(new Path
         {
-            Data = Geometry.Parse(Icons.Check[0]),
-            Stroke = Brushes.White,
+            Data = Geometry.Parse(icon),
+            Stroke = filled ? null : Brushes.White,
+            Fill = filled ? Brushes.White : null,
             StrokeThickness = 1.6,
             StrokeStartLineCap = PenLineCap.Round,
             StrokeEndLineCap = PenLineCap.Round,
@@ -758,25 +842,28 @@ sealed partial class CaptureOverlay : Window, IOverlayView, IOverlayHost
             Height = 16,
             Margin = new Thickness(0, 0, 6, 0),
         });
-        var label = Locale.T("capture.done");
         row.Children.Add(Txt(label, 14, Colors.White)); // regular weight at the body size, same as the main UI's 32-high primary button
         // The button says what it does; its tooltip only gives the key (as in the main UI, where a labelled button's tooltip is just its shortcut)
-        var b = Named(new Border { Height = 32, Padding = new Thickness(10, 0, 12, 0), Margin = new Thickness(4, 0, 0, 0), CornerRadius = new CornerRadius(6), Child = row, Background = Solid(AccentFill), ToolTip = Tip(Locale.T("capture.doneTip")) }, "done", label);
-        Wire(b, session.Finish);
+        var b = Named(new ToolButton { Height = 32, Padding = new Thickness(10, 0, 12, 0), Margin = new Thickness(4, 0, 0, 0), CornerRadius = new CornerRadius(6), Child = row, Background = Solid(AccentFill), ToolTip = Tip(Locale.T("capture.doneTip")) }, id, label);
+        Wire(b, click);
         toolButtons.Add((b, () => false, true, null));
         return b;
     }
 
-    void Wire(Border b, Action click)
+    void Wire(ToolButton b, Action click)
     {
+        b.Press = () =>
+        {
+            ClosePicker(); // any toolbar action puts the color picker away first
+            click();
+        };
         b.MouseEnter += (_, _) => Paint();
         b.MouseLeave += (_, _) => Paint();
         b.MouseLeftButtonDown += (_, e) => e.Handled = true;
         b.MouseLeftButtonUp += (_, e) =>
         {
             e.Handled = true;
-            ClosePicker(); // any toolbar action puts the color picker away first
-            click();
+            b.Press();
         };
     }
 
@@ -794,14 +881,28 @@ sealed partial class CaptureOverlay : Window, IOverlayView, IOverlayHost
             var usable = enabled?.Invoke() != false;
             var hover = usable && b.IsMouseOver;
             b.Opacity = usable ? 1 : 0.35;
-            b.Background = isOn ? Solid(AccentFill) : hover ? Solid(Hover) : Brushes.Transparent;
-            if (b.Child is Canvas c)
+            // The chosen mode is lit like the chosen cell of a segmented control (a lighter ground and an outline), not in the blue of the tool in use
+            var mode = modeButtons.Contains(b);
+            b.Background = isOn ? Solid(mode ? Hover : AccentFill) : hover ? Solid(Hover) : Brushes.Transparent;
+            if (mode)
+            {
+                b.BorderBrush = isOn ? Solid(BorderStrong) : Brushes.Transparent;
+                AutomationProperties.SetItemStatus(b, isOn ? "on" : "off"); // which mode is chosen, for screen readers (as the recording bar's sound switches)
+            }
+            var ink = Solid(isOn ? (mode ? Text : Colors.White) : hover ? Text : Text2);
+            // An icon button holds its icon; a mode on the mode bar holds an icon and its name
+            var parts = b.Child is not Canvas && b.Child is System.Windows.Controls.Panel p ? p.Children.OfType<UIElement>() : [b.Child];
+            foreach (var part in parts)
+            {
+                if (part is TextBlock words) words.Foreground = ink;
+                if (part is not Canvas c) continue;
                 foreach (var path in c.Children.OfType<Path>())
                 {
-                    var ink = Solid(isOn ? Colors.White : hover ? Text : Text2);
+                    if (path.Tag is not null) continue; // keeps its own color
                     if (path.Stroke is not null) path.Stroke = ink;
                     if (path.Fill is not null) path.Fill = ink;
                 }
+            }
         }
     }
 
@@ -1057,7 +1158,31 @@ sealed partial class CaptureOverlay : Window, IOverlayView, IOverlayHost
         }
 
         PlaceToolbar();
+        PlaceModeBar();
         if (state.NoteOpen) PlaceNote();
+    }
+
+    /// <summary>The mode bar: centered at the top of the display the mouse is on, while nothing is selected anywhere</summary>
+    public void PlaceModeBar()
+    {
+        if (!state.ModeBarVisible || !session.ShowsModeBar(this))
+        {
+            modeBar.Visibility = Visibility.Collapsed;
+            return;
+        }
+        Paint();
+        modeBar.Visibility = Visibility.Visible;
+        modeBar.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        Canvas.SetLeft(modeBar, Math.Round(full.Left + (full.Width - modeBar.DesiredSize.Width) / 2));
+        Canvas.SetTop(modeBar, full.Top + 16);
+    }
+
+    /// <summary>The session switched between screenshot and recording: the toolbar takes the other row, and the state machine puts down what recording cannot use</summary>
+    public void ModeChanged()
+    {
+        ClosePicker();
+        toolbar.Child = session.RecordMode ? recordRow : shotRow;
+        state.ModeChanged(); // refreshes the layer
     }
 
     void PlaceToolbar()
@@ -1140,6 +1265,10 @@ sealed partial class CaptureOverlay : Window, IOverlayView, IOverlayHost
 
     void IOverlayHost.Finish() => session.Finish();
 
+    bool IOverlayHost.RecordMode => session.RecordMode;
+
+    void IOverlayHost.SetMode(bool record) => session.SetMode(record);
+
     // ---------- Handed to the session: what compositing the image needs ----------
 
     public CaptureResult Result()
@@ -1159,18 +1288,18 @@ sealed partial class CaptureOverlay : Window, IOverlayView, IOverlayHost
 
     // ---------- Helpers ----------
 
-    static Color Rgb(int rgb) => Color.FromRgb((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb);
+    internal static Color Rgb(int rgb) => Color.FromRgb((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb);
 
     static string Hex(Color c) => $"{c.R:x2}{c.G:x2}{c.B:x2}";
 
-    static SolidColorBrush Solid(Color c)
+    internal static SolidColorBrush Solid(Color c)
     {
         var b = new SolidColorBrush(c);
         b.Freeze();
         return b;
     }
 
-    static TextBlock Txt(string text, double size, Color color) =>
+    internal static TextBlock Txt(string text, double size, Color color) =>
         new() { Text = text, FontSize = size, Foreground = Solid(color), FontFamily = MarkPainter.Font, VerticalAlignment = VerticalAlignment.Center };
 
     static Rect Inflate(Rect r, double d)
@@ -1193,9 +1322,9 @@ sealed partial class CaptureOverlay : Window, IOverlayView, IOverlayHost
         Visibility = Visibility.Collapsed,
     };
 
-    static Rectangle Separator() => new() { Width = 1, Height = 16, Fill = Solid(BorderStrong), Margin = new Thickness(4, 0, 4, 0), VerticalAlignment = VerticalAlignment.Center };
+    internal static Rectangle Separator() => new() { Width = 1, Height = 16, Fill = Solid(BorderStrong), Margin = new Thickness(4, 0, 4, 0), VerticalAlignment = VerticalAlignment.Center };
 
-    static ToolTip Tip(string text) => new()
+    internal static ToolTip Tip(string text) => new()
     {
         Content = text,
         Background = Solid(Surface2),
@@ -1253,7 +1382,7 @@ sealed class MarksView(OverlayStateMachine state, Func<ImageSource> pixelated, R
 /// <summary>What the overlay hands to the session</summary>
 sealed record CaptureResult(MonitorShot Monitor, Rect Selection, List<Mark> Marks, string Overall, string OverallCategory, ImageSource? Pixelated, Rect Full);
 
-/// <summary>Toolbar icons (16×16, 1.3 stroke width, the same set as packages/web/src/icons.tsx). A leading F = filled</summary>
+/// <summary>Toolbar icons (16×16, 1.3 stroke width, the same set as packages/web/src/icons.tsx). A leading F = filled; a leading L = filled in the recording red</summary>
 static class Icons
 {
     public static readonly string[] Rect = ["M4 3.5 H12 A1.5 1.5 0 0 1 13.5 5 V11 A1.5 1.5 0 0 1 12 12.5 H4 A1.5 1.5 0 0 1 2.5 11 V5 A1.5 1.5 0 0 1 4 3.5 Z"];
@@ -1268,4 +1397,19 @@ static class Icons
     public static readonly string[] Trash = ["M3 4.5 H13 M6.5 4.5 V3 H9.5 V4.5 M4.5 4.5 L5.1 12.7 A1 1 0 0 0 6.1 13.5 H9.9 A1 1 0 0 0 10.9 12.7 L11.5 4.5"];
     public static readonly string[] Close = ["M4.5 4.5 L11.5 11.5 M11.5 4.5 L4.5 11.5"];
     public static readonly string[] Check = ["M3 8.5 L6.2 11.5 L13 4.5"];
+    public static readonly string[] Record = ["M2.5 8 A5.5 5.5 0 1 0 13.5 8 A5.5 5.5 0 1 0 2.5 8 Z", "LM5.6 8 A2.4 2.4 0 1 0 10.4 8 A2.4 2.4 0 1 0 5.6 8 Z"];
+    /// <summary>Screenshot mode: the corners of a region with lines of a note in it (the main window's Screen Capture button shows the same)</summary>
+    public static readonly string[] Capture =
+    [
+        "M2.5 5.5 V3.5 A1 1 0 0 1 3.5 2.5 H5.5 M10.5 2.5 H12.5 A1 1 0 0 1 13.5 3.5 V5.5 M13.5 10.5 V12.5 A1 1 0 0 1 12.5 13.5 H10.5 M5.5 13.5 H3.5 A1 1 0 0 1 2.5 12.5 V10.5",
+        "M5.5 6.5 H10.5 M5.5 9.5 H8.5",
+    ];
+    /// <summary>The filled dot on Start Recording</summary>
+    public const string Dot = "M4 8 A4 4 0 1 0 12 8 A4 4 0 1 0 4 8 Z";
+    public static readonly string[] Pause = ["M5.5 3.5 V12.5 M10.5 3.5 V12.5"];
+    public static readonly string[] Resume = ["M5 3.5 L12.5 8 L5 12.5 Z"];
+    public static readonly string[] Speaker = ["M2.5 6.5 H5 L8.5 3.5 V12.5 L5 9.5 H2.5 Z", "M10.8 6 A3 3 0 0 1 10.8 10", "M12.6 4.3 A5.5 5.5 0 0 1 12.6 11.7"];
+    public static readonly string[] SpeakerOff = ["M2.5 6.5 H5 L8.5 3.5 V12.5 L5 9.5 H2.5 Z", "M11 6.3 L14 9.7 M14 6.3 L11 9.7"];
+    public static readonly string[] Microphone = ["M8 2 A2 2 0 0 1 10 4 V8 A2 2 0 0 1 6 8 V4 A2 2 0 0 1 8 2 Z", "M4 7.5 A4 4 0 0 0 12 7.5", "M8 11.5 V14 M6 14 H10"];
+    public static readonly string[] MicrophoneOff = ["M8 2 A2 2 0 0 1 10 4 V8 A2 2 0 0 1 6 8 V4 A2 2 0 0 1 8 2 Z", "M4 7.5 A4 4 0 0 0 12 7.5", "M8 11.5 V14 M6 14 H10", "M3 2.5 L13 13.5"];
 }

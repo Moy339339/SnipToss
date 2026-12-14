@@ -24,6 +24,7 @@ sealed class CaptureKeys
         ("capture.text", ["T"]),
         ("capture.point", ["C"]),
         ("capture.whole", ["N"]),
+        ("capture.record", ["V"]),
         ("capture.undo", ["Ctrl+Z"]),
     ];
 

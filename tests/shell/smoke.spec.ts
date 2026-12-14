@@ -128,6 +128,65 @@ test("Video: really plays through the virtual host (the range requests that seek
   expect(await shell.page.evaluate(() => document.querySelector("video")!.currentTime)).toBeCloseTo(1.5, 1);
 });
 
+test("Sound: the shell lists sound files, the waveform is read through the virtual host (ranges of the file, decoded in the page) for a video's sound track and for every sound format, and a note on a dragged span reaches the disk", async ({
+  shell,
+}) => {
+  const formats = join(ROOT, "tests", "e2e", "fixtures", "formats");
+  const names = ["talk.mp4", "voice.mp3", "voice.ogg", "voice.wav", "voice.m4a"];
+  mkdirSync(join(shell.project, "sound"), { recursive: true });
+  for (const name of names) copyFileSync(join(formats, name), join(shell.project, "sound", name));
+  await shell.launch();
+  const page = shell.page;
+  const row = (name: string) => page.locator(".lib-row", { hasText: name });
+  // The folder may be listed collapsed
+  await expect(page.locator(".lib-row", { hasText: "sound" }).first()).toBeVisible();
+  if (!(await row(names[0]).count())) await page.locator(".lib-row", { hasText: "sound" }).first().click();
+  for (const name of names) {
+    await row(name).click();
+    await expect(page).toHaveTitle(name);
+    await expect(page.locator('.track[data-wave="on"] .wave[data-read="all"]'), name).toBeVisible();
+    // A second of silence, then a second of tone: the bars are low on the left and tall on the right
+    const [quiet, loud] = await page.locator(".wave-all").evaluate((c) => {
+      const canvas = c as HTMLCanvasElement;
+      const ink = (a: number, b: number) => {
+        const w = Math.floor(canvas.width * (b - a));
+        const data = canvas.getContext("2d")!.getImageData(Math.floor(canvas.width * a), 0, w, canvas.height).data;
+        let n = 0;
+        for (let i = 3; i < data.length; i += 4) if (data[i] > 0) n++;
+        return n / (w * canvas.height);
+      };
+      return [ink(0.1, 0.4), ink(0.6, 0.9)];
+    });
+    expect(quiet, name).toBeLessThan(0.1);
+    expect(loud, name).toBeGreaterThan(0.3);
+  }
+  // voice.m4a is on the canvas: drag over the middle of its waveform and write the note
+  const box = (await page.locator(".wave").boundingBox())!;
+  const y = box.y + box.height / 2;
+  await page.mouse.move(box.x + box.width * 0.25, y);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.5, y, { steps: 5 });
+  await page.mouse.move(box.x + box.width * 0.75, y, { steps: 5 });
+  await page.mouse.up();
+  await page.locator(".composer-text").fill("slow this line down");
+  await page.locator(".composer-text").press("Enter");
+  await expect(page.locator(".composer")).toHaveCount(0);
+  const file = join(shell.project, ".sniptoss", "annotations", "sound__voice.m4a.json");
+  await expect.poll(() => existsSync(file)).toBe(true);
+  const notes = JSON.parse(readFileSync(file, "utf8")) as {
+    material: { kind: string; duration: number; width?: number };
+    annotations: { body: string; anchor: { time: { start: number; end: number }; shapes?: unknown }; snapshot?: string }[];
+  };
+  expect(notes.material.kind).toBe("audio");
+  expect(notes.material.duration).toBeGreaterThan(1.9);
+  expect(notes.material.width).toBeUndefined();
+  expect(notes.annotations).toHaveLength(1);
+  expect(notes.annotations[0].anchor.time.start).toBeCloseTo(0.5, 1);
+  expect(notes.annotations[0].anchor.time.end).toBeCloseTo(1.5, 1);
+  expect(notes.annotations[0].anchor.shapes).toBeUndefined();
+  expect(notes.annotations[0].snapshot).toBeUndefined();
+});
+
 test("Single instance: opening another file hands it to the open window, which adds it to the library and jumps to it; the second process exits by itself", async ({
   shell,
 }) => {

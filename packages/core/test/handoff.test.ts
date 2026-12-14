@@ -31,7 +31,7 @@ describe("renderHandoff", () => {
         { annotation: note("ee11ff", "整体节奏偏慢", { anchor: {} }), index: 1 },
       ]),
     ]);
-    expect(text).toContain("请按以下 3 条批注处理这个视频。");
+    expect(text).toContain("这个视频有 3 条批注。");
     expect(text).toContain("文件均位于项目文件夹「export」（当前路径：F:\\EP003\\export）。");
     expect(text).toContain("下文的文件和截图路径均相对于项目文件夹，文件路径后的括号内为完整路径；如项目文件夹已移动，按相对路径查找。");
     expect(text).toContain("文件：片头/第1条.mp4（完整路径：F:\\EP003\\export\\片头\\第1条.mp4）");
@@ -103,7 +103,7 @@ describe("renderHandoff", () => {
     const text = renderHandoff([video("E:\\a", "sub/x.mp4", [{ annotation: note("aaaaaa", "改色"), index: 2 }])], {
       extra: "改完重新导出一版",
     });
-    expect(text.startsWith("请按以下批注处理素材。")).toBe(true);
+    expect(text.startsWith("这个视频有 1 条批注。")).toBe(true);
     expect(text).toContain("E:\\a\\sub\\x.mp4");
     expect(text).not.toContain("请先查看截图");
     expect(text.endsWith("\n\n改完重新导出一版")).toBe(true);
@@ -115,7 +115,7 @@ describe("renderHandoff", () => {
       video("E:\\a", "2.mp4", []),
       video("E:\\b\\", "3.mp4", [{ annotation: note("bbbbbb", "三"), index: 1 }]),
     ]);
-    expect(text).toContain("（2 个素材，共 2 条）");
+    expect(text).toContain("共 2 条批注，分属 2 个素材。");
     expect(text).not.toContain("2.mp4");
     expect(text).toContain("- 「a」：E:\\a\n- 「b」：E:\\b\n");
     expect(text).toContain("文件：项目「a」中的 1.mp4（完整路径：E:\\a\\1.mp4）");
@@ -140,7 +140,7 @@ describe("renderHandoff", () => {
         { annotation: note("cccccc", "三", { status: "wontfix" }), index: 3 },
       ]),
     ]);
-    expect(mixed).toContain("请按以下 3 条批注处理这个视频。");
+    expect(mixed).toContain("这个视频有 3 条批注。");
     expect(mixed).toContain("其中 2 条已处理（标有「已处理」），仅供对照；除非用户另有说明，无需重新修改。");
     expect(mixed).toContain("1. 修改");
     expect(mixed).toContain("2.（已处理：已改） 修改");
@@ -148,7 +148,7 @@ describe("renderHandoff", () => {
 
     const allDone = renderHandoff([video(root, "1.mp4", [{ annotation: note("bbbbbb", "二", { status: "resolved" }), index: 2 }])]);
     expect(allDone.startsWith("以下批注已处理")).toBe(true);
-    expect(allDone).not.toContain("请按以下");
+    expect(allDone).not.toContain("这个视频有");
   });
 
   it("category explanation: covers only the categories used, says a question needs an answer rather than a change to the item, and is omitted when every note is Change", () => {
@@ -200,6 +200,46 @@ describe("renderHandoff", () => {
     expect(renderReview([{ material: m, annotations: [at] }])).toContain("### [t00001] 修改 · 00:02.104 · 时间点意见");
   });
 
+  it("a mark on a video's sound (a pin or a box on the waveform): numbered with the marks on the picture, and the line says it is on the audio track", () => {
+    const m = video("E:\\a", "1.mp4", []).material;
+    const pin = note("p00001", "", { anchor: { time: { start: 2.104 }, sound: true } });
+    const box = note("b00001", "", { anchor: { time: { start: 1, end: 3.5 }, sound: true } });
+    expect([pin, box].map((a) => core.sectionOf(a))).toEqual(["marked", "marked"]);
+    expect(describeWhere(pin, m)).toBe("00:02.104 · 标在音轨上");
+    expect(describeWhere(box, m)).toBe("00:01.000–00:03.500 · 标在音轨上");
+    expect(core.describeWhere(box, m, en)).toBe("00:01.000–00:03.500 · On the audio track");
+    expect(renderReview([{ material: m, annotations: [box] }])).toContain("### [b00001] 修改 · 00:01.000–00:03.500 · 标在音轨上");
+    // sound without a time means nothing: it is an overall comment
+    expect(core.sectionOf(note("w00001", "", { anchor: { sound: true } }))).toBe("overall");
+  });
+
+  it("a sound file: the heading gives its kind and duration (no size), the notes their times only (everything there is the sound); nothing about snapshots", () => {
+    const sound: HandoffMaterial = {
+      material: { path: "配音/旁白.mp3", kind: "audio", sha256: "0", duration: 28.319 },
+      root: "E:\\a",
+      items: [
+        { annotation: note("s00001", "这一句太快", { anchor: { time: { start: 11.894, end: 16.425 }, sound: true } }), index: 1 },
+        { annotation: note("s00002", "这里停顿长一些", { anchor: { time: { start: 21.3 }, sound: true } }), index: 2 },
+        { annotation: note("s00003", "整体音量再大一些", { anchor: {} }), index: 1 },
+      ],
+    };
+    const text = renderHandoff([sound]);
+    expect(text.split("\n")[0]).toBe("这段音频有 3 条批注。");
+    expect(text).toContain("## 旁白.mp3  ·  音频 · 00:28.319\n");
+    // Marks come first and need no heading, as on a picture
+    expect(text).toContain(
+      "旁白.mp3）\n\n1. 修改 · 00:11.894–00:16.425\n这一句太快\n\n2. 修改 · 00:21.300\n这里停顿长一些\n\n### 整体意见",
+    );
+    expect(text).not.toContain("时间点意见");
+    expect(text).toContain("### 整体意见（针对整个文件，不指定位置）\n\n1. 修改\n整体音量再大一些");
+    expect(text).not.toContain("snapshots/");
+    expect(text).not.toContain("标在音轨上");
+    expect(core.renderHandoff([sound], en).split("\n")[0]).toBe("There are 3 notes on this audio file.");
+    const review = renderReview([{ material: sound.material, annotations: sound.items.map((x) => x.annotation) }]);
+    expect(review).toContain("## 配音/旁白.mp3  ·  音频 · 00:28.319");
+    expect(review).toContain("### [s00001] 修改 · 00:11.894–00:16.425\n");
+  });
+
   it("whole-folder comments are not split into sections (the group heading already says it is the whole folder)", () => {
     const text = renderHandoff([
       {
@@ -244,7 +284,7 @@ describe("renderHandoff", () => {
           { annotation: note("bbbbbb", "二"), index: 2 },
         ]),
       ]),
-    ).toContain("请按以下 2 条批注处理这张图片。");
+    ).toContain("这张图片有 2 条批注。");
   });
 
   it("folder comments: the opening sentence varies with one folder (and how many notes), several folders, and folders plus items; folders come before items", () => {
@@ -253,19 +293,17 @@ describe("renderHandoff", () => {
       root: "E:\\a",
       items: ids.map((id, i) => ({ annotation: note(id, `${path} 的意见 ${i + 1}`, { anchor: {} }), index: i + 1 })),
     });
-    expect(renderHandoff([folder("assets", "aaaaaa")]).startsWith("请按以下批注处理这个文件夹内的素材。")).toBe(true);
+    expect(renderHandoff([folder("assets", "aaaaaa")]).startsWith("这个文件夹有 1 条批注。")).toBe(true);
     const two = renderHandoff([folder("assets", "aaaaaa", "bbbbbb")]);
-    expect(two.startsWith("请按以下 2 条批注处理这个文件夹内的素材。")).toBe(true);
+    expect(two.startsWith("这个文件夹有 2 条批注。")).toBe(true);
     expect(two).toContain("标为「整个文件夹」的批注适用于该文件夹内的全部素材（含子文件夹），而非其中某一个文件。");
     expect(two).toContain("文件夹：assets/（完整路径：E:\\a\\assets）");
-    expect(renderHandoff([folder("assets", "aaaaaa"), folder("video", "bbbbbb")])).toContain(
-      "请按以下批注处理素材（2 个文件夹，共 2 条）。",
-    );
+    expect(renderHandoff([folder("assets", "aaaaaa"), folder("video", "bbbbbb")])).toContain("共 2 条批注，分属 2 个文件夹。");
     const mixed = renderHandoff([
       video("E:\\a", "video/1.mp4", [{ annotation: note("cccccc", "改色"), index: 1 }]),
       folder("assets", "aaaaaa"),
     ]);
-    expect(mixed).toContain("请按以下批注处理素材（1 个文件夹、1 个素材，共 2 条）。");
+    expect(mixed).toContain("共 2 条批注，分属 1 个文件夹、1 个素材。");
     expect(mixed.indexOf("## 整个文件夹 assets")).toBeLessThan(mixed.indexOf("## 1.mp4"));
   });
 });

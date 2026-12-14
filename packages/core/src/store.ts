@@ -122,6 +122,8 @@ export function parseMaterialFile(text: string, name = "annotations.json"): Mate
   const file = data as MaterialFile;
   if (newer) return file;
   for (const a of file.annotations) upgradeAnchor(a.anchor as Anchor & { shape?: Shape });
+  // In a sound file a note with a time is a mark on the waveform: there is nothing else there for it to be about
+  if (file.material.kind === "audio") for (const a of file.annotations) if (a.anchor.time && !a.anchor.shapes) a.anchor.sound = true;
   return { ...file, schema: SCHEMA };
 }
 

@@ -60,6 +60,12 @@
     0.5
   ); /* the 1px dark edge under lines laid over the canvas and around badges: orange stays distinguishable on red, magenta and yellow (S10) */
   --checker: #dcdcdc; /* the checkerboard behind transparent images, alternating with white squares (like image editing software) */
+  --wave: rgba(
+    255,
+    255,
+    255,
+    0.3
+  ); /* the bars of a waveform not played yet: twice the rail's weight, since thin bars carry less than a solid line */
 
   /* ---------- Type (S2: five levels, line heights in whole pixels; font weights only 400 / 600) ---------- */
   /* Latin text uses Segoe UI Variable; CJK fonts follow the interface language (the :lang rules below, ADR-0001 item 11): the same Han character has different glyphs in Simplified, Traditional and Japanese,
@@ -1394,16 +1400,21 @@ kbd {
   gap: 4px;
   min-width: 0;
 }
+/* One line high and wrapping: when the name and the details do not both fit, the details wrap out of sight and the name keeps the row
+   (cut with an ellipsis only when it alone is too long). Without this the details kept their width and the name was squeezed to nothing */
 .hdr-file {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 8px;
+  gap: 0 8px;
   flex: 1;
   min-width: 0;
+  max-height: 1lh;
   padding: 0 4px;
   overflow: hidden;
 }
 .hdr-name {
+  max-width: 100%;
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
@@ -2016,6 +2027,19 @@ kbd {
   color: var(--text-2);
   box-shadow: inset 0 0 0 1px var(--border-strong);
 }
+/* A pin on the sound: the same pushpin as on the picture, its tip on the moment, where the line down the waveform starts */
+.track-badge.is-pin {
+  min-width: var(--h-sm);
+  height: var(--h-sm);
+  border-radius: 12px 12px 12px 2px;
+  font-size: var(--fs-mark);
+  line-height: var(--h-sm);
+  translate: 0 0;
+}
+.track-badge.is-pin.is-flipped {
+  border-radius: 12px 12px 2px 12px;
+  translate: -100% 0;
+}
 .track-badge.is-selected {
   z-index: 2;
   box-shadow:
@@ -2073,6 +2097,368 @@ kbd {
 .track:has(.track-badge:hover, .track-stack:hover) .track-tip {
   opacity: 0;
 }
+/* The composer has just opened from the waveform, right where the pointer is: it says the time itself, and the bubble would show behind it */
+.track.is-quiet .track-tip {
+  opacity: 0;
+}
+/* The bubble says where a click would seek to. Over a mark on the sound a click picks the mark, and over the lines that resize the
+   waveform or the zoom strip it does something else again: no bubble there (while a mark is dragged the bubble is lit, .is-on, and
+   gives its time) */
+.track:is([data-over="mark"], [data-over="end"]) .track-tip:not(.is-on),
+.track:has(.wave-grip:hover, .track-strip:hover) .track-tip:not(.is-on) {
+  opacity: 0;
+}
+/* On a waveform a hairline under the pointer shows the exact moment the bubble names: where a click lands. Not while a stroke is
+   drawn (the stroke shows it), nor over the playhead (the playhead is that line) */
+.track-hair {
+  position: absolute;
+  bottom: var(--wave-bottom);
+  width: 1px;
+  height: var(--wave-h);
+  background: color-mix(in srgb, var(--text) 56%, transparent);
+  opacity: 0;
+  pointer-events: none;
+}
+.track[data-wave="on"]:hover .track-hair {
+  opacity: 1;
+}
+.track:has(.track-badge:hover, .track-stack:hover, .wave-grip:hover, .track-strip:hover) .track-hair,
+.track[data-wave]:is(.is-quiet, .is-drawing, .is-near-head, [data-over="mark"], [data-over="end"]) .track-hair {
+  opacity: 0;
+}
+/* The bubble comes up where the zoom control floats above the bar's right end: the control steps aside while the bubble is over it */
+.video-area .zoom-control {
+  transition: opacity var(--dur-fast) var(--ease);
+}
+.video-player[data-tip-over]:has(.track:hover, .track-tip.is-on) .zoom-control {
+  opacity: 0;
+  pointer-events: none;
+}
+/* The sound's waveform in place of the rail (Waveform.tsx): thin bars in a quiet neutral, the played part in the accent color. The bar's
+   row grows by the difference in height and everything else stays where it was: the numbers above, a note's span now a tinted band over
+   the bars, the playhead a line through them. A video without sound keeps the rail, centered where the waveform would be */
+.track.is-wave {
+  /* --wave-size: the height the user pulled the waveform to (set by the player). --strip: room under it for the zoom strip */
+  --wave-h: var(--wave-size, var(--h-sm));
+  --wave-bottom: calc(4px + var(--strip, 0px));
+  height: calc(var(--h-xs) + var(--wave-h) + 12px + var(--strip, 0px));
+}
+.transport.is-wave {
+  height: calc(var(--h-transport) + var(--wave-size, var(--h-sm)) - 8px + var(--strip, 0px));
+}
+.transport.is-zoomed,
+.track.is-zoomed {
+  --strip: 12px;
+}
+/* Zoomed in, the lane is wider than the bar: what is outside the part in view is cut off at the bar's ends */
+.track.is-zoomed {
+  overflow-x: clip;
+}
+/* What sits at a time is laid out on the lane (VideoPlayer). It takes no mouse itself: the bar under it does */
+.track-lane {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  pointer-events: none;
+}
+/* How much of the window the waveform takes is pulled by a line, as the panels are by theirs: under a video, the divider between the
+   picture and the bar; in a sound file, the upper and the lower edge of the waveform. The line shows under the mouse and while held */
+.wave-splitter,
+.wave-grip {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  height: 8px;
+  cursor: ns-resize;
+  touch-action: none;
+}
+.wave-splitter {
+  top: -4px;
+}
+.wave-grip {
+  bottom: calc(var(--wave-bottom) + var(--wave-h) - 4px);
+}
+.wave-grip.is-lower {
+  bottom: calc(var(--wave-bottom) - 4px);
+}
+.wave-splitter::after,
+.wave-grip::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 3px;
+  height: 2px;
+  background: var(--accent);
+  opacity: 0;
+  transition: opacity var(--dur-fast) var(--ease);
+}
+.wave-splitter:hover::after,
+.wave-splitter.is-held::after,
+.wave-grip:hover::after,
+.wave-grip.is-held::after {
+  opacity: 1;
+}
+/* The zoom strip: the whole duration in small, and on it the window that is in view (drag it, pull its ends) */
+.track-strip {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 2px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  cursor: pointer;
+}
+.track-strip[data-over="end"] {
+  cursor: ew-resize;
+}
+.track-strip[data-over="window"] {
+  cursor: grab;
+}
+.track-strip[data-over="window"]:active {
+  cursor: grabbing;
+}
+/* The window is see-through: the notes and the playhead marked on the strip show inside it as well as beside it */
+.track-window {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  min-width: 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.3);
+  pointer-events: none;
+  transition: background-color var(--dur-fast) var(--ease);
+}
+.track-strip:hover .track-window {
+  background: rgba(255, 255, 255, 0.44);
+}
+/* On the strip, in small: each note where it is and the playhead. A note is a tick in its color where it starts, its span a faint run
+   after it: a filled span read as the strip's own progress */
+.track-pip {
+  --pip: var(--mark);
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  min-width: 2px;
+  background: color-mix(in srgb, var(--pip) 36%, transparent);
+  box-shadow: inset 2px 0 0 var(--pip);
+  pointer-events: none;
+}
+.track-pip.is-plain {
+  --pip: var(--text-2);
+}
+.track-pip.is-head {
+  left: calc(var(--played, 0) * 100%);
+  top: -2px;
+  bottom: -2px;
+  margin-left: -1px;
+  background: #fff;
+  box-shadow: none;
+}
+.wave {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: var(--wave-bottom);
+  height: var(--wave-h);
+  pointer-events: none;
+}
+.wave canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.wave-all {
+  color: var(--wave);
+}
+.wave-lit {
+  color: var(--accent);
+}
+/* --played-view (0–1 across what is in view) is set on the bar every frame by the player: only this clip moves while playing */
+.wave-played {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(0 calc((1 - var(--played-view, 0)) * 100%) 0 0);
+}
+.track.is-wave .track-rail {
+  bottom: calc(var(--wave-bottom) + var(--wave-h) / 2);
+}
+.track.is-wave .track-head {
+  bottom: calc(var(--wave-bottom) + var(--wave-h) / 2);
+}
+.track.is-wave[data-wave="on"] .track-head {
+  bottom: calc(var(--wave-bottom) - 2px);
+  width: 2px;
+  height: calc(var(--wave-h) + 4px);
+  margin: 0 0 0 -1px;
+  border-radius: 0;
+  scale: 1;
+}
+/* Without a waveform (none in the file, or still being read) the spans stay on the rail as before */
+.track.is-wave .track-mark {
+  bottom: calc(var(--wave-bottom) + var(--wave-h) / 2);
+}
+.track.is-wave[data-wave="on"] .track-mark,
+.track-span {
+  position: absolute;
+  bottom: var(--wave-bottom);
+  height: var(--wave-h);
+  translate: none;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--mark) 22%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mark) 64%, transparent);
+  pointer-events: none;
+}
+.track.is-wave[data-wave="on"] .track-mark.is-moment {
+  width: 2px;
+  background: var(--mark);
+  box-shadow: none;
+}
+.track.is-wave[data-wave="on"] .track-mark.is-plain {
+  background: color-mix(in srgb, var(--text-2) 18%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text-2) 56%, transparent);
+}
+.track.is-wave[data-wave="on"] .track-mark.is-plain.is-moment {
+  background: var(--text-2);
+  box-shadow: none;
+}
+.track.is-wave[data-wave="on"] .track-mark.is-selected,
+.track.is-wave[data-wave="on"] .track-mark.is-hover {
+  background: color-mix(in srgb, var(--mark) 38%, transparent);
+}
+.track.is-wave[data-wave="on"] .track-mark.is-plain.is-selected,
+.track.is-wave[data-wave="on"] .track-mark.is-plain.is-hover {
+  background: color-mix(in srgb, var(--text) 26%, transparent);
+}
+.track.is-wave[data-wave="on"] .track-mark.is-moment.is-selected,
+.track.is-wave[data-wave="on"] .track-mark.is-moment.is-hover {
+  background: var(--mark);
+}
+.track.is-wave[data-wave="on"] .track-mark.is-plain.is-moment.is-selected,
+.track.is-wave[data-wave="on"] .track-mark.is-plain.is-moment.is-hover {
+  background: var(--text);
+}
+/* A mark on the sound, put on the waveform with the pin or the rectangle: a mark like one on the picture, so it is drawn as one, a line
+   or a frame in the full mark color (a note on the picture only tints the stretch of time it is shown for). The box being dragged out
+   is already that frame */
+.track.is-wave[data-wave="on"] .track-mark.is-sound {
+  background: none;
+  box-shadow:
+    0 0 0 1px var(--casing),
+    inset 0 0 0 2px var(--mark),
+    inset 0 0 0 3px var(--casing);
+}
+/* The stretch of the waveform the box being dragged frames right now: where the mark will land. The box itself follows the hand
+   (soundBox.ts) */
+.track-span {
+  min-width: 2px;
+  background: color-mix(in srgb, var(--mark) 22%, transparent);
+  box-shadow: none;
+}
+/* The stroke being drawn (soundBox.ts): over everything, and it takes no mouse */
+.sound-stroke-live {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  width: var(--vw);
+  height: var(--vh);
+  overflow: visible;
+  pointer-events: none;
+}
+/* Its readout beside the pointer: the one drawing on the picture has (.annot-readout), placed on the window */
+.sound-readout {
+  position: fixed;
+  z-index: 50;
+}
+/* While a stroke is drawn the readout gives the time: the bubble on the bar stays away */
+.track.is-drawing .track-tip {
+  opacity: 0;
+}
+/* The controls under the waveform keep their own cursor (the tool's cursor is inherited from the row they are in) */
+:where(.transport[data-draw] .transport-row > :not(.transport-gap)) {
+  cursor: default;
+}
+.track.is-wave[data-wave="on"] .track-mark.is-sound.is-moment {
+  background: var(--mark);
+  box-shadow: none;
+}
+.track.is-wave[data-wave="on"] .track-mark.is-sound:not(.is-moment).is-selected,
+.track.is-wave[data-wave="on"] .track-mark.is-sound:not(.is-moment).is-hover {
+  background: color-mix(in srgb, var(--mark) 12%, transparent);
+}
+/* The selected box has a handle on each end, like a rectangle on the picture: the ends can be pulled */
+.track.is-wave[data-wave="on"] .track-mark.is-sound:not(.is-moment).is-selected::before,
+.track.is-wave[data-wave="on"] .track-mark.is-sound:not(.is-moment).is-selected::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 1px;
+  width: 8px;
+  height: 8px;
+  translate: -50% -50%;
+  border-radius: 2px;
+  background: #fff;
+  border: 1.5px solid var(--mark);
+  box-shadow: var(--shadow-on-media);
+}
+.track.is-wave[data-wave="on"] .track-mark.is-sound:not(.is-moment).is-selected::after {
+  left: calc(100% - 1px);
+}
+
+/* A sound file: the waveform is what the canvas shows, at the height a person reads a waveform at; under it only the row of controls.
+   A click seeks, a drag marks a span to write a note on */
+.audio-area {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  align-content: center;
+}
+.audio-media {
+  display: none;
+}
+.track.is-large {
+  --wave-h: var(--wave-size, 160px);
+  --wave-bottom: var(--strip, 0px);
+  margin: 0;
+}
+/* A waveform a span can be dragged out on (a video's as well as a sound file's): the cursor of selecting, and over the playhead,
+   which is what scrubs here, the cursor of dragging sideways, with the line a little heavier */
+.track[data-span] {
+  cursor: text;
+}
+.track[data-span].is-near-head {
+  cursor: ew-resize;
+}
+/* Over a mark on the sound (Select tool): its body moves it, an end of a box is pulled */
+.track[data-span][data-over="mark"] {
+  cursor: move;
+}
+.track[data-span][data-over="end"] {
+  cursor: ew-resize;
+}
+/* With a marking tool a press anywhere on it writes a note (a click: at that moment, a drag: on that span); the hand scrubs */
+.track[data-draw],
+.audio-area[data-draw],
+.transport[data-draw] {
+  /* The tool's own cursor, the same as over the picture (cursors.ts): the pin, or the pointer with the tool's badge */
+  cursor: var(--draw-cursor, crosshair);
+}
+.track[data-span="hand"] {
+  cursor: grab;
+}
+.track.is-wave[data-wave="on"].is-near-head .track-head {
+  width: 4px;
+  margin-left: -2px;
+}
+.transport.is-bare {
+  height: var(--h-lg);
+}
+
 /* Volume: a thin track like the control bar's (the lit part = the volume), with the round knob enlarging on hover */
 .volume-slider {
   flex: none;

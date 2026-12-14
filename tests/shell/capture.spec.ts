@@ -139,7 +139,7 @@ async function open(
     toastFails: !!o.toastFails,
   });
   if (o.via === "button") await shell.callHost("captureStart");
-  else if (o.via === "tray") await shell.callHost("debugTrayAct", { action: "截图批注" });
+  else if (o.via === "tray") await shell.callHost("debugTrayAct", { action: "截屏批注" });
   else await shell.ask("debugHotkey");
   if (o.fail || monitors.length === 0) return;
   await waitFor("the capture overlay to appear", async () => {
@@ -196,7 +196,7 @@ if ([T.H]::RegisterHotKey([IntPtr]::Zero, 77, ${mods}, ${vk})) { [void][T.H]::Un
 
 // ---------- 1. Entry points and the global hotkey ----------
 
-test("Hotkey: one overlay per monitor, the one under the cursor gets the keyboard, the main window stays; pressing again opens no second set and brings the layer being selected to the front", async ({
+test("Hotkey: one overlay per monitor, the one under the cursor gets the keyboard, the main window stays; pressing again opens no second set and brings the layer being selected to the front", { tag: "@foreground" }, async ({
   shell,
 }) => {
   await shell.launch();
@@ -217,7 +217,7 @@ test("Hotkey: one overlay per monitor, the one under the cursor gets the keyboar
   await closed(shell);
 });
 
-test("Pressing the hotkey while nothing is selected: the layer brought to the front is the one on the monitor under the mouse", async ({ shell }) => {
+test("Pressing the hotkey while nothing is selected: the layer brought to the front is the one on the monitor under the mouse", { tag: "@foreground" }, async ({ shell }) => {
   await shell.launch();
   await open(shell, { monitors: TWO, cursor: [OFF + 100, OFF + 100] });
   expect((await state(shell)).overlays.map((o) => o.active)).toEqual([true, false]);
@@ -266,7 +266,7 @@ test("The capture overlay can't open (the screen grab fails): the reason is show
   await open(shell, { fail: true, via: "button" });
   await waitFor("the error to be shown", async () => (await result(shell)).shown.length > 0);
   const r = await result(shell);
-  expect(r.shown[0]).toMatchObject({ kind: "error", title: "无法启动截图批注", error: "Test hook: screen capture failed" });
+  expect(r.shown[0]).toMatchObject({ kind: "error", title: "无法启动截屏批注", error: "Test hook: screen capture failed" });
   await waitFor("the main window to come back", () => shell.windowShown());
   await closed(shell);
   expect(shell.log().some((l) => l.includes("Screen Capture could not open"))).toBe(true);
@@ -370,7 +370,7 @@ test("The selection snaps to physical pixels: at 125%, dragging to fractional DI
   for (const v of [s.sel!.x, s.sel!.y, s.sel!.width, s.sel!.height]) expect(Math.abs(v * 1.25 - Math.round(v * 1.25))).toBeLessThan(1e-6);
 });
 
-test("Multiple monitors: a selection lives on one monitor; pressing on another hands over to it while nothing is drawn, and does nothing once something is drawn (the keyboard returns to the drawn layer)", async ({
+test("Multiple monitors: a selection lives on one monitor; pressing on another hands over to it while nothing is drawn, and does nothing once something is drawn (the keyboard returns to the drawn layer)", { tag: "@foreground" }, async ({
   shell,
 }) => {
   await shell.launch();
@@ -492,7 +492,8 @@ test("Magnifier and size label: hover shows coordinates and color, dragging show
   o = await run(shell, [{ op: "up" }]);
   expect(o.sizeLabel!.text).toBe("400 × 300");
   expect(o.sizeLabel!.box.y + o.sizeLabel!.box.height).toBe(194);
-  // Once a selection is made, moving the mouse hides the magnifier
+  // Once a selection is made the magnifier is gone, without waiting for the mouse to move (it used to stay beside the toolbar), and moving doesn't bring it back
+  expect(o.magnifier).toBeNull();
   o = await run(shell, [{ op: "move", x: 300, y: 300 }]);
   expect(o.magnifier).toBeNull();
   // A selection against the top edge of the screen: the label goes inside the box
@@ -629,6 +630,8 @@ test("Toolbar: right-aligned under the selection, above it when there's no room 
   expect(o.toolbar!.x + o.toolbar!.width).toBe(600);
   expect(o.toolbar!.y).toBe(508);
   expect(o.buttons.filter((b) => !b.id.startsWith("size") && !b.id.startsWith("color")).map((b) => [b.id, b.name])).toEqual([
+    ["mode-shot", "截图（V）"],
+    ["mode-record", "录屏（V）"],
     ["rect", "矩形（R）"],
     ["ellipse", "椭圆（O）"],
     ["arrow", "箭头（A）"],
@@ -639,7 +642,7 @@ test("Toolbar: right-aligned under the selection, above it when there's no room 
     ["overall", "整体意见（N）"],
     ["undo", "撤销（Ctrl Z）"],
     ["delete", "删除标记（Delete）"],
-    ["cancel", "取消截图（Esc）"],
+    ["cancel", "取消截屏（Esc）"],
     ["done", "完成"],
   ]);
   // Against the bottom of the screen: placed above
@@ -1562,7 +1565,7 @@ test("Tool keys R O A B M T C N: need a selection first; Ctrl combinations don't
   expect(o.open).toBe(true);
 });
 
-test("Right-click: discards the note box, finishes the text box, re-selects when nothing is drawn (other monitors too), cancels with no selection, and does nothing after drawing", async ({
+test("Right-click: discards the note box, finishes the text box, re-selects when nothing is drawn (other monitors too), cancels with no selection, and does nothing after drawing", { tag: "@foreground" }, async ({
   shell,
 }) => {
   await shell.launch();
@@ -1755,7 +1758,7 @@ test("With \"Include notes in the image\" off: no notes area in the image, and t
   expect(r.clipboard!.formats).toEqual(["Bitmap", "PNG", "UnicodeText"]);
   expect(r.clipboard!.text).toBe(
     [
-      "请按这张截图上的批注处理（「疑问」只需回答）。图上的序号与下列批注一一对应，坐标为截图中的像素位置（左上角为 0, 0）：",
+      "这张截图上有 3 条批注（「疑问」只需回答）。图上的序号与下列批注一一对应，坐标为截图中的像素位置（左上角为 0, 0）：",
       "1. 修改 · 区域 画面左上（横 13%–38%、纵 17%–33%），x=75 y=75 宽=150 高=75 px：改成蓝色",
       "2. 删除 · 箭头 从画面中央（横 50%、纵 67%）指向画面右侧居中（横 75%、纵 50%），从 (300, 300) 到 (450, 225) px：删掉",
       "3. 疑问 · 位置 画面右下（横 88%、纵 83%），x=525 y=375 px：这是什么",
@@ -1782,7 +1785,7 @@ test("Only an overall comment with notes left out of the image: the toast says o
   await run(shell, [{ op: "key", key: "N" }, { op: "type", text: "整体偏暗" }, { op: "key", key: "Enter" }, { op: "key", key: "Enter" }]);
   const r = await result(shell);
   expect(r.shown[0].title).toBe("截图\n已复制到剪贴板");
-  expect(r.clipboard!.text!.split("\r\n")).toEqual(["请参照这张截图，按以下整体意见处理：", "整体意见 · 修改：整体偏暗", "", `截图文件：${r.saved}（400×300）`]);
+  expect(r.clipboard!.text!.split("\r\n")).toEqual(["这张截图有一条整体意见：", "整体意见 · 修改：整体偏暗", "", `截图文件：${r.saved}（400×300）`]);
 });
 
 test("UI language is English: the capture overlay's buttons and note box, the text for AI and the finish toast are all English (ADR-0001)", async ({
@@ -1802,7 +1805,7 @@ test("UI language is English: the capture overlay's buttons and note box, the te
   await run(shell, [{ op: "type", text: "make it blue" }, { op: "key", key: "Enter" }, { op: "key", key: "Enter" }]);
   const r = await result(shell);
   expect(r.clipboard!.text!.split("\r\n")).toEqual([
-    "Please act on the notes on this screenshot (a Question only needs an answer). The numbers on the image correspond one-to-one to the notes below; coordinates are pixel positions in the screenshot ((0, 0) is the top left):",
+    "There is 1 note on this screenshot (a Question only needs an answer). The numbers on the image correspond one-to-one to the notes below; coordinates are pixel positions in the screenshot ((0, 0) is the top left):",
     expect.stringMatching(/^1\. Change · Region: [a-z ]+ of the frame \(x \d+%–\d+%, y \d+%–\d+%\), x=\d+ y=\d+ w=\d+ h=\d+ px: make it blue$/),
     "",
     `Screenshot file: ${r.saved} (400×300)`,
@@ -1875,7 +1878,7 @@ test("Saving to the archive fails (the folder can't be created): the clipboard s
     {
       kind: "error",
       title: "已复制截图和整体意见，但截图文件未能保存",
-      detail: "批注未附在图片中（「在图片中附加批注」已关闭），Codex、Claude Code 粘贴时仅接收图片，批注可能丢失。可在「设置\u00a0→ 截图批注\u00a0→ 截图保存位置」中更改文件夹。", // the spaces before the arrows are non-breaking spaces (written in the message, so that "→" doesn't wrap to the start of the next line)
+      detail: "批注未附在图片中（「在图片中附加批注」已关闭），Codex、Claude Code 粘贴时仅接收图片，批注可能丢失。可在「设置\u00a0→ 截屏批注\u00a0→ 截图保存位置」中更改文件夹。", // the spaces before the arrows are non-breaking spaces (written in the message, so that "→" doesn't wrap to the start of the next line)
       path: null,
       error: expect.any(String),
     },

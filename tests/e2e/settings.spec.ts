@@ -26,7 +26,7 @@ test("Restore Defaults asks for confirmation first and says exactly what it cove
   await app.page.getByRole("button", { name: "恢复默认" }).click();
   const dialog = app.page.getByRole("alertdialog");
   await expect(dialog).toContainText("恢复默认设置？");
-  await expect(dialog).toContainText("截图批注、快捷键、托盘与开机启动、系统集成、素材列表和窗口位置不变");
+  await expect(dialog).toContainText("截屏批注、快捷键、托盘与开机启动、系统集成、素材列表和窗口位置不变");
   await app.page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
   await expect(app.page.locator(".settings")).toBeVisible();
@@ -44,17 +44,17 @@ test("Restore Defaults asks for confirmation first and says exactly what it cove
 test("when the Screen Capture page fails to load it explains why and can retry (the whole page used to be blank)", async ({ app }) => {
   app.host.failMethods.add("captureSettings");
   await app.open();
-  await openSettings(app, "截图批注");
+  await openSettings(app, "截屏批注");
   await expect(app.page.locator(".settings-body .error")).toContainText("无法读取此页设置");
   app.host.failMethods.delete("captureSettings");
   await app.page.locator(".settings-body").getByRole("button", { name: "重试" }).click();
-  await expect(app.page.locator(".hotkey-input")).toBeVisible();
+  await expect(app.page.locator(".hotkey-input").first()).toBeVisible();
 });
 
 test("recording the capture shortcut: Shift plus a letter alone is rejected and the box says why; Ctrl+Alt+arrow key can be recorded", async ({ app }) => {
   await app.open();
-  await openSettings(app, "截图批注");
-  const input = app.page.locator(".hotkey-input");
+  await openSettings(app, "截屏批注");
+  const input = app.page.locator(".hotkey-input").first();
   await input.click();
   await app.page.keyboard.press("Shift+KeyA");
   await expect(input).toContainText("不能只用 Shift");
@@ -102,10 +102,10 @@ test("when the capture shortcut that worked at the last launch can't be set at s
 }) => {
   app.host.capture.hotkeyError = "Ctrl Alt A 已经被别的程序占用了，换一个吧";
   await app.open();
-  await expect(toast(app)).toContainText("截图快捷键未能注册：Ctrl Alt A 已经被别的程序占用了，换一个吧");
+  await expect(toast(app)).toContainText("截屏快捷键未能注册：Ctrl Alt A 已经被别的程序占用了，换一个吧");
   await expect(app.page.locator(".titlebar-action").first()).toHaveClass(/has-problem/);
   await toast(app).getByRole("button", { name: "打开设置" }).click();
-  await expect(app.page.locator(".settings-tab.is-on")).toHaveText("截图批注");
+  await expect(app.page.locator(".settings-tab.is-on")).toHaveText("截屏批注");
   // Said once per launch: reloading the page (a new drive) doesn't say it again, and the dot stays
   await app.page.reload();
   await expect(app.page.locator(".lib-row").first()).toBeVisible();
@@ -139,11 +139,11 @@ test("when the default capture shortcut types a character in the keyboard layout
   app.host.capture.hotkey = "Shift+PrintScreen";
   app.host.capture.hotkeyMoved = { from: "Ctrl+Alt+A", to: "Shift+PrintScreen", typed: "ą" };
   await app.open();
-  await expect(toast(app)).toContainText("截图快捷键已改为 Shift PrintScreen：Ctrl Alt A 在本机的键盘布局中用于输入「ą」");
+  await expect(toast(app)).toContainText("截屏快捷键已改为 Shift PrintScreen：Ctrl Alt A 在本机的键盘布局中用于输入「ą」");
   await expect(app.page.locator(".titlebar-action").first()).toHaveAttribute("title", /Shift PrintScreen/);
   await expect(app.page.locator(".titlebar-action").first()).not.toHaveClass(/has-problem/);
   await toast(app).getByRole("button", { name: "打开设置" }).click();
-  await expect(app.page.locator(".settings-tab.is-on")).toHaveText("截图批注");
+  await expect(app.page.locator(".settings-tab.is-on")).toHaveText("截屏批注");
   // The replacement doesn't type anything: the settings page shows the usual description and no warning
   const keyRow = app.page.locator(".set-row", { hasText: "快捷键" }).first();
   await expect(keyRow).toContainText("按 Backspace 清除。");
@@ -164,19 +164,19 @@ test("when the fallback shortcuts are all taken too, a notice says the capture s
   app.host.capture.hotkey = "";
   app.host.capture.hotkeyMoved = { from: "Ctrl+Alt+A", to: "", typed: "ą" };
   await app.open();
-  await expect(toast(app)).toContainText("截图快捷键已停用：Ctrl Alt A 在本机的键盘布局中用于输入「ą」");
+  await expect(toast(app)).toContainText("截屏快捷键已停用：Ctrl Alt A 在本机的键盘布局中用于输入「ą」");
 });
 
 test("a shortcut recorded by the user that types a character (AltGr) is used anyway, and the settings page says which character it will block; choosing another shortcut removes the warning", async ({ app }) => {
   app.host.typingKeys = { "Ctrl+Alt+E": "ę" };
   await app.open();
-  await openSettings(app, "截图批注");
-  const input = app.page.locator(".hotkey-input");
+  await openSettings(app, "截屏批注");
+  const input = app.page.locator(".hotkey-input").first();
   const row = app.page.locator(".set-row", { has: input });
   await input.click();
   await app.page.keyboard.press("Control+Alt+KeyE");
   await expect.poll(() => app.host.capture.hotkey).toBe("Ctrl+Alt+E");
-  await expect(row.locator(".text-warn")).toHaveText("Ctrl Alt E 在本机的键盘布局中用于输入「ę」，用作截图快捷键后将无法输入该字符。");
+  await expect(row.locator(".text-warn")).toHaveText("Ctrl Alt E 在本机的键盘布局中用于输入「ę」，用作截屏快捷键后将无法输入该字符。");
   await input.click();
   await app.page.keyboard.press("Control+Alt+ArrowUp");
   await expect.poll(() => app.host.capture.hotkey).toBe("Ctrl+Alt+Up");

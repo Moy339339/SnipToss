@@ -34,11 +34,11 @@ export function IntroDialog(props: {
 }
 
 /** The main formats under the welcome title, the most common first (all of them are in library.ts KIND_OF_EXT; the full list is the tooltip) */
-const MAIN_FORMATS = { image: ["PNG", "JPG", "WebP", "GIF", "SVG"], video: ["MP4", "MOV", "WebM"] } as const;
+const MAIN_FORMATS = { image: ["PNG", "JPG", "WebP", "GIF", "SVG"], video: ["MP4", "MOV", "WebM"], audio: ["MP3", "WAV", "M4A"] } as const;
 
 /**
  * What the canvas shows when the library is empty: one line on what to do here (drop files or folders in) and a faint one on what can be
- * dropped (images and videos, their main formats), the whole loop acted out
+ * dropped (images, videos and sound files, their main formats), the whole loop acted out
  * (Demo.tsx: drag in → mark → write → copy → paste to the AI → the picture comes back changed) and the three ways to start. No steps
  * written out, no notes on where things are saved or how to capture the screen: the animation shows the loop, and the first use of each
  * feature brings its own hint. What the app is for is said once, on the first launch (FirstRun.tsx).
@@ -53,11 +53,11 @@ export function Welcome(props: { onAddFiles: () => void; onAddFolder: () => void
     <KeepPunctuation>
       <div className="welcome">
         <div className="stage-empty-title">{t("welcome.drop")}</div>
-        {/* What can be dropped in, so nothing unsupported is dragged in by mistake: an image and a video icon, each with its main formats
+        {/* What can be dropped in, so nothing unsupported is dragged in by mistake: an icon for images, videos and sound files, each with its main formats
             and an ellipsis (no words or brackets: the icons say which is which, and format names read the same in every language); the full list (with
             those turned on in Settings) on hover, the sentence for screen readers */}
         <div className="welcome-formats" role="note" aria-label={t("welcome.formats")} title={t("library.note.othersTitle")}>
-          {(["image", "video"] as const).map((kind) => (
+          {(["image", "video", "audio"] as const).map((kind) => (
             <span key={kind} className="welcome-formats-group" aria-hidden="true">
               <KindIcon kind={kind} />
               {MAIN_FORMATS[kind].map((format) => (

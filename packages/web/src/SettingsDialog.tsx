@@ -619,6 +619,9 @@ function Annotate() {
         <Row label={t("settings.annotate.loop")}>
           <Switch on={prefs.loop} onChange={(v) => setPrefs({ loop: v })} />
         </Row>
+        <Row label={t("settings.annotate.waveform")}>
+          <Switch on={prefs.waveform} onChange={(v) => setPrefs({ waveform: v })} />
+        </Row>
         <Row label={t("settings.annotate.timeFormat")} desc={t("settings.annotate.timeFormatDesc")}>
           <Choice
             value={prefs.timeFormat}
@@ -709,6 +712,15 @@ function Capture(props: { onNotify: (t: string) => void; onRecording: (on: boole
     );
   if (!c) return null;
   const folder = c.folder || c.defaultFolder;
+  const recordings = c.recordingFolder || c.defaultRecordingFolder || "";
+  const pickRecordingFolder = async () => {
+    try {
+      const path = await call("pickFolder", { title: t("settings.capture.pickRecordingFolder") });
+      if (path) await save({ recordingFolder: path });
+    } catch (e) {
+      props.onNotify((e as Error).message);
+    }
+  };
   const openAccess = async () => {
     try {
       await call("openScreenAccessSettings");
@@ -763,6 +775,48 @@ function Capture(props: { onNotify: (t: string) => void; onRecording: (on: boole
           </div>
         </Row>
       </Section>
+      {/* Screen recording: only where the shell records (Windows; the Mac shell sends none of these) */}
+      {platform !== "mac" && c.recordSystemSound !== undefined && (
+        <Section title={t("settings.capture.recording")}>
+          <Row
+            label={t("settings.capture.recordHotkey")}
+            desc={
+              c.recordHotkeyError ? (
+                <span className="text-danger">
+                  <KeepPunctuation>{c.recordHotkeyError}</KeepPunctuation>
+                </span>
+              ) : (
+                t("settings.capture.recordHotkeyDesc")
+              )
+            }
+          >
+            <HotkeyInput value={c.recordHotkey ?? ""} onChange={(v) => void save({ recordHotkey: v })} onRecording={props.onRecording} />
+          </Row>
+          <Row label={t("settings.capture.recordSystem")} desc={t("settings.capture.recordSystemDesc")}>
+            <Switch on={c.recordSystemSound} onChange={(v) => void save({ recordSystemSound: v })} />
+          </Row>
+          <Row label={t("settings.capture.recordMic")}>
+            <Switch on={!!c.recordMicrophone} onChange={(v) => void save({ recordMicrophone: v })} />
+          </Row>
+          <Row
+            label={t("settings.capture.recordingFolder")}
+            desc={
+              <>
+                <code>{recordings}</code>
+                {c.recordingFolder ? "" : t("settings.capture.recordingFolderDefault")}
+              </>
+            }
+          >
+            <div className="set-actions">
+              <Button onClick={() => void pickRecordingFolder()}>{t("settings.capture.change")}</Button>
+              {c.recordingFolder && <Button onClick={() => void save({ recordingFolder: "" })}>{t("settings.capture.reset")}</Button>}
+              <Button onClick={() => void reveal(recordings, t("settings.capture.recordingFolderMissing"), props.onNotify)}>
+                {t("settings.open")}
+              </Button>
+            </div>
+          </Row>
+        </Section>
+      )}
     </>
   );
 }
@@ -1021,6 +1075,7 @@ function Advanced(props: { onNotify: (t: string) => void; onReset: () => void })
   const kinds: { kind: MaterialKind; ext: string }[] = [
     { kind: "image", ext: "png jpg webp gif svg bmp avif" },
     { kind: "video", ext: "mp4 webm mov m4v" },
+    { kind: "audio", ext: "mp3 wav m4a flac ogg" },
   ];
   // Compare by name (case-insensitive, like the shell's scan): ones with a path can never match, so they are rejected; names differing only in case count as duplicates
   const addDir = () => {
@@ -1056,7 +1111,10 @@ function Advanced(props: { onNotify: (t: string) => void; onReset: () => void })
             <Switch on={prefs.kinds[k.kind]} onChange={(v) => setPrefs({ kinds: { ...prefs.kinds, [k.kind]: v } })} />
           </Row>
         ))}
-        <Row label={t("settings.advanced.kind.more")} desc={t("settings.advanced.kind.moreDesc", { exts: "tiff heic ico apng jfif mkv" })}>
+        <Row
+          label={t("settings.advanced.kind.more")}
+          desc={t("settings.advanced.kind.moreDesc", { exts: "tiff heic ico apng jfif mkv aac opus" })}
+        >
           <Switch on={prefs.moreFormats} onChange={(v) => setPrefs({ moreFormats: v })} />
         </Row>
         <Row label={t("settings.advanced.skip")} desc={t("settings.skipDirs.desc")} wide>

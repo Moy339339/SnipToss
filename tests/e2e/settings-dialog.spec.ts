@@ -63,11 +63,11 @@ test("keyboard focus: it moves into the dialog on opening, Tab / Shift+Tab never
 test("clicking Open Settings in a toast while Settings is already open switches to the Screen Capture page", async ({ app }) => {
   app.host.capture.hotkeyError = "Ctrl Alt A 已被其他程序占用，请更换快捷键";
   await app.open();
-  await expect(toast(app)).toContainText("截图快捷键未能注册");
+  await expect(toast(app)).toContainText("截屏快捷键未能注册");
   await openSettings(app);
   await expect(onTab(app)).toHaveText("常规");
   await toast(app).getByRole("button", { name: "打开设置" }).click();
-  await expect(onTab(app)).toHaveText("截图批注");
+  await expect(onTab(app)).toHaveText("截屏批注");
 });
 
 // ---------- Saving settings ----------
@@ -75,7 +75,7 @@ test("clicking Open Settings in a toast while Settings is already open switches 
 test("the settings file only records items that were changed: untouched ones aren't written (if a later version changes a default, people who never touched it follow the new one)", async ({ app }) => {
   await app.open();
   await openSettings(app, "批注");
-  const loop = setRow(app, "循环播放视频").getByRole("switch");
+  const loop = setRow(app, "循环播放").getByRole("switch");
   await loop.click();
   await expect.poll(() => app.host.prefs?.loop).toBe(true);
   // The reference time for what counts as New in the library (not a setting; recorded the first time a project is seen) and the item just changed
@@ -88,7 +88,7 @@ test("a setting change that wasn't saved (the shell can't write the settings fil
   await app.open();
   app.host.failMethods.add("setPrefs");
   await openSettings(app, "批注");
-  await setRow(app, "循环播放视频").getByRole("switch").click();
+  await setRow(app, "循环播放").getByRole("switch").click();
   await expect(toast(app)).toContainText("设置未能保存");
   // Changing another item still fails to save: the same toast, without queueing up a pile of them
   await setRow(app, "在画面上显示已处理的批注").getByRole("switch").click();
@@ -159,22 +159,22 @@ test("the \"capture shortcut was changed to …\" notice is shown only once per 
   app.host.capture.hotkey = "Shift+PrintScreen";
   app.host.capture.hotkeyMoved = { from: "Ctrl+Alt+A", to: "Shift+PrintScreen", typed: "ą" };
   await app.open();
-  await expect(toast(app)).toContainText("截图快捷键已改为 Shift PrintScreen");
+  await expect(toast(app)).toContainText("截屏快捷键已改为 Shift PrintScreen");
   const reads = () => app.host.calls.filter((c) => c.method === "captureSettings").length;
   const before = reads();
   await app.page.reload();
   await expect(row(app, "project")).toBeVisible();
   await expect.poll(reads).toBeGreaterThan(before);
   await app.page.waitForTimeout(300);
-  await expect(toast(app).filter({ hasText: "截图快捷键已改为" })).toHaveCount(0);
+  await expect(toast(app).filter({ hasText: "截屏快捷键已改为" })).toHaveCount(0);
 });
 
 test("recording the capture shortcut: arrow keys, Home and Insert with only Shift are rejected (they would stop Shift+← from selecting text and Shift+Insert from pasting in every program); Shift+F8 can be recorded", async ({
   app,
 }) => {
   await app.open();
-  await openSettings(app, "截图批注");
-  const input = app.page.locator(".hotkey-input");
+  await openSettings(app, "截屏批注");
+  const input = app.page.locator(".hotkey-input").first();
   await input.click();
   for (const key of ["Shift+ArrowLeft", "Shift+Home", "Shift+Insert", "Shift+PageDown"]) {
     await app.page.keyboard.press(key);
@@ -213,14 +213,14 @@ test("when the About and Advanced pages can't read the app info, they explain wh
 test("screenshot save location Change…: when opening the picker fails it says why", async ({ app }) => {
   await app.open();
   app.host.failMethods.add("pickFolder");
-  await openSettings(app, "截图批注");
+  await openSettings(app, "截屏批注");
   await setRow(app, "截图保存位置").getByRole("button", { name: "更改…" }).click();
   await expect(toast(app)).toContainText("pickFolder 失败（测试注入）");
 });
 
 test("when Show in File Explorer / Open fails, it says the folder doesn't exist yet if that is the case and reports other causes as they are (it used to always say it didn't exist yet)", async ({ app }) => {
   await app.open();
-  await openSettings(app, "截图批注");
+  await openSettings(app, "截屏批注");
   // The default screenshot folder hasn't been created because no screenshot was taken yet
   await setRow(app, "截图保存位置").getByRole("button", { name: "打开" }).click();
   await expect(toast(app)).toContainText("截图文件夹尚未创建");
@@ -331,8 +331,8 @@ test("every way of opening Settings lands on General: Ctrl+,, the toolbar gear a
 test("opening with a target page: the arrow next to Capture in the title bar → Capture Settings…, and Help → Ways to Copy Notes and About", async ({ app }) => {
   await app.open();
   await app.page.locator(".titlebar-more").click();
-  await app.page.getByRole("menuitem", { name: /^截图批注设置…/ }).click();
-  await expect(onTab(app)).toHaveText("截图批注");
+  await app.page.getByRole("menuitem", { name: /^截屏批注设置…/ }).click();
+  await expect(onTab(app)).toHaveText("截屏批注");
   await app.page.keyboard.press("Escape");
   for (const [item, tab] of [
     ["复制批注的方式", "复制批注"],
@@ -404,7 +404,7 @@ test("nine tabs: clicking a tab shows its page and lights the current tab; switc
 }) => {
   await app.open();
   await openSettings(app);
-  const tabs = ["常规", "外观", "批注", "截图批注", "复制批注", "系统集成", "快捷键", "高级", "关于"];
+  const tabs = ["常规", "外观", "批注", "截屏批注", "复制批注", "系统集成", "快捷键", "高级", "关于"];
   await expect(app.page.locator(".settings-tab")).toHaveText(tabs);
   for (const tab of tabs) {
     await app.page.locator(".settings-tab", { hasText: new RegExp(`^${tab}$`) }).click();
@@ -615,8 +615,8 @@ test("Annotations page toggles: loop playback and Ctrl+L are the same setting; p
   await expect.poll(() => app.host.prefs?.loop).toBe(true);
   await openSettings(app, "批注");
   const sw = (label: string) => setRow(app, label).getByRole("switch");
-  await expect(sw("循环播放视频")).toHaveAttribute("aria-checked", "true");
-  await sw("循环播放视频").click();
+  await expect(sw("循环播放")).toHaveAttribute("aria-checked", "true");
+  await sw("循环播放").click();
   await expect.poll(() => app.page.locator("video").evaluate((v: HTMLVideoElement) => v.loop)).toBe(false);
   await sw("选择批注工具时暂停视频").click();
   await sw("在画面上显示已处理的批注").click();
@@ -719,7 +719,7 @@ test("opening Settings with the window at its minimum size and Interface size 12
 test("capture shortcut: shows the current keys; an unset shortcut reads Not set; when the shell fails to register it, the description turns into red text", async ({ app }) => {
   app.host.capture.hotkeyError = "Ctrl Alt A 已被其他程序占用，请更换快捷键";
   await app.open();
-  await openSettings(app, "截图批注");
+  await openSettings(app, "截屏批注");
   const keyRow = setRow(app, "快捷键");
   await expect(keyRow.locator(".hotkey-input kbd")).toHaveText(["Ctrl", "Alt", "A"]);
   await expect(keyRow.locator(".text-danger")).toHaveText("Ctrl Alt A 已被其他程序占用，请更换快捷键");
@@ -729,7 +729,7 @@ test("capture shortcut: shows the current keys; an unset shortcut reads Not set;
   await expect(app.page.locator(".titlebar-action").first()).toHaveAttribute("title", "Ctrl Alt A 已被其他程序占用，请更换快捷键");
   app.host.capture.hotkey = "";
   app.host.capture.hotkeyError = null;
-  await openSettings(app, "截图批注");
+  await openSettings(app, "截屏批注");
   await expect(keyRow.locator(".hotkey-input")).toHaveText("未设置");
   // Back to the usual one-line description, no red text
   await expect(keyRow).toContainText("按 Backspace 清除。");
@@ -738,8 +738,8 @@ test("capture shortcut: shows the current keys; an unset shortcut reads Not set;
 
 test("recording the capture shortcut: the old one is paused while recording and restored afterwards; the title bar tooltip and the menu follow the new one; Esc only cancels recording and Backspace clears it", async ({ app }) => {
   await app.open();
-  await openSettings(app, "截图批注");
-  const input = app.page.locator(".hotkey-input");
+  await openSettings(app, "截屏批注");
+  const input = app.page.locator(".hotkey-input").first();
   await input.click();
   await expect(input).toHaveText("请按下组合键");
   await expect.poll(() => app.host.hotkeyPaused).toBe(true);
@@ -761,10 +761,10 @@ test("recording the capture shortcut: the old one is paused while recording and 
   await expect(settings(app)).toHaveCount(0);
   await expect(app.page.locator(".titlebar-action").first()).toHaveAttribute("title", /Ctrl Alt K/);
   await app.page.locator(".menubar-item", { hasText: /^文件/ }).click();
-  await expect(app.page.getByRole("menuitem", { name: /^截图批注…/ })).toContainText("Ctrl Alt K");
+  await expect(app.page.getByRole("menuitem", { name: /^截屏批注…/ })).toContainText("Ctrl Alt K");
   await app.page.keyboard.press("Escape");
   // Backspace clears it
-  await openSettings(app, "截图批注");
+  await openSettings(app, "截屏批注");
   await input.click();
   await app.page.keyboard.press("Backspace");
   await expect.poll(() => app.host.capture.hotkey).toBe("");
@@ -774,8 +774,8 @@ test("recording the capture shortcut: the old one is paused while recording and 
 test("recording a capture shortcut that another program holds: it isn't switched, the description gives the reason, and the previous one stays", async ({ app }) => {
   app.host.hotkeyTaken.add("Ctrl+Alt+K");
   await app.open();
-  await openSettings(app, "截图批注");
-  const input = app.page.locator(".hotkey-input");
+  await openSettings(app, "截屏批注");
+  const input = app.page.locator(".hotkey-input").first();
   await input.click();
   await app.page.keyboard.press("Control+Alt+KeyK");
   await expect(setRow(app, "快捷键").locator(".text-danger")).toHaveText("Ctrl Alt K 已被其他程序占用，请更换快捷键");
@@ -785,19 +785,19 @@ test("recording a capture shortcut that another program holds: it isn't switched
 
 test("Screen Capture page toggles: hide the window first when launched from this window (kept in sync with the title bar arrow menu) and attach notes to the image", async ({ app }) => {
   await app.open();
-  await openSettings(app, "截图批注");
+  await openSettings(app, "截屏批注");
   await setRow(app, "从本窗口启动时先隐藏窗口").getByRole("switch").click();
   await expect.poll(() => app.host.capture.hideWindow).toBe(false);
   await setRow(app, "在图片中附加批注").getByRole("switch").click();
   await expect.poll(() => app.host.capture.notesInImage).toBe(false);
   await app.page.keyboard.press("Escape");
   await app.page.locator(".titlebar-more").click();
-  await expect(app.page.getByRole("menuitemcheckbox", { name: /截图时隐藏本窗口/ })).toHaveAttribute("aria-checked", "false");
+  await expect(app.page.getByRole("menuitemcheckbox", { name: /截屏时隐藏本窗口/ })).toHaveAttribute("aria-checked", "false");
 });
 
 test("screenshot save location: the default states that screenshots are kept for 30 days; Change… switches when a folder is picked and not when cancelled; Reset goes back; Open opens it", async ({ app }) => {
   await app.open();
-  await openSettings(app, "截图批注");
+  await openSettings(app, "截屏批注");
   const folderRow = setRow(app, "截图保存位置");
   const def = join(app.temp, "captures");
   await expect(folderRow).toContainText(`${def}（默认位置，保留 30 天）`);
@@ -1057,4 +1057,57 @@ test("The page title stays above the content while it scrolls (the content never
   await app.page.locator(".settings-tab", { hasText: /^高级$/ }).click();
   await expect(head.locator("h2")).toHaveText("高级");
   expect(await body.evaluate((el) => el.scrollTop)).toBe(0);
+});
+
+test("Screen recording settings: the shortcut is recorded and cleared like the capture one, sound switches are sent to the shell, the folder can be changed and reset; none of it where the shell does not record", async ({
+  app,
+}) => {
+  await app.open();
+  await openSettings(app, "截屏批注");
+  await expect(setRow(app, "录屏快捷键")).toContainText("框选区域后开始录制，录制时再按一次结束。按 Backspace 清除。");
+  // Sound: system sound on and the microphone off to begin with
+  const system = setRow(app, "录制系统声音").getByRole("switch");
+  const mic = setRow(app, "录制麦克风").getByRole("switch");
+  await expect(system).toHaveAttribute("aria-checked", "true");
+  await expect(mic).toHaveAttribute("aria-checked", "false");
+  await system.click();
+  await expect.poll(() => app.host.capture.recordSystemSound).toBe(false);
+  await mic.click();
+  await expect.poll(() => app.host.capture.recordMicrophone).toBe(true);
+  // The folder: the app's own by default
+  const folderRow = setRow(app, "录屏保存位置");
+  await expect(folderRow).toContainText(`${join(app.temp, "recordings")}（默认位置）`);
+  await expect(folderRow.getByRole("button", { name: "恢复默认" })).toHaveCount(0);
+  const mine = join(app.project, "video");
+  app.host.nextPickFolder = mine;
+  await folderRow.getByRole("button", { name: "更改…" }).click();
+  await expect.poll(() => app.host.capture.recordingFolder).toBe(mine);
+  expect(app.host.calls.findLast((c) => c.method === "pickFolder")?.params).toEqual({ title: "选择录屏保存位置" });
+  await expect(folderRow.locator("code")).toHaveText(mine);
+  await folderRow.getByRole("button", { name: "打开" }).click();
+  await expect.poll(() => app.host.revealed.at(-1)).toBe(mine);
+  await folderRow.getByRole("button", { name: "恢复默认" }).click();
+  await expect.poll(() => app.host.capture.recordingFolder).toBe("");
+  // The shortcut: none to begin with; recorded in its box, and one another program holds is not saved (the row says why)
+  const input = setRow(app, "录屏快捷键").locator(".hotkey-input");
+  await expect(input).toHaveText("未设置");
+  app.host.hotkeyTaken.add("Ctrl+Alt+K");
+  await input.click();
+  await app.page.keyboard.press("Control+Alt+KeyK");
+  await expect(setRow(app, "录屏快捷键").locator(".text-danger")).toHaveText("Ctrl Alt K 已被其他程序占用，请更换快捷键");
+  expect(app.host.capture.recordHotkey).toBe("");
+  await input.click();
+  await app.page.keyboard.press("Control+Alt+KeyR");
+  await expect.poll(() => app.host.capture.recordHotkey).toBe("Ctrl+Alt+R");
+  await expect(input.locator("kbd")).toHaveText(["Ctrl", "Alt", "R"]);
+  // The capture shortcut above it is untouched
+  expect(app.host.capture.hotkey).toBe("Ctrl+Alt+A");
+});
+test("The Mac shell sends no recording settings: the Screen Capture page has no Screen recording section", async ({ app }) => {
+  app.host.capture.screenAccess = true;
+  await app.open();
+  await openSettings(app, "截屏批注");
+  await expect(setRow(app, "截图保存位置")).toBeVisible();
+  await expect(app.page.locator(".settings-body", { hasText: "录屏保存位置" })).toHaveCount(0);
+  await expect(app.page.getByText("录制系统声音")).toHaveCount(0);
 });

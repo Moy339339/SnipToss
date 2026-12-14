@@ -12,10 +12,10 @@ public class ShellIntegrationTests
     const string Exe = @"C:\Program Files\SnipToss\SnipToss.exe";
 
     [Fact]
-    public void Registers_folders_the_folder_background_and_the_twelve_common_types_not_more_formats_or_PDF_PPT()
+    public void Registers_folders_the_folder_background_and_the_seventeen_common_types_not_more_formats_or_PDF_PPT()
     {
         var keys = ShellIntegration.Entries(Exe, more: false).Select(e => e.Key).ToList();
-        Assert.Equal(14, keys.Count);
+        Assert.Equal(19, keys.Count);
         Assert.Contains(@"Software\Classes\Directory\shell\SnipToss", keys);
         Assert.Contains(@"Software\Classes\Directory\Background\shell\SnipToss", keys);
         foreach (var ext in MaterialScanner.MenuExtensions(false)) Assert.Contains($@"Software\Classes\SystemFileAssociations\{ext}\shell\SnipToss", keys);
@@ -23,10 +23,10 @@ public class ShellIntegrationTests
     }
 
     [Fact]
-    public void With_more_formats_registers_all_twenty_three_types()
+    public void With_more_formats_registers_all_thirty_types()
     {
         var keys = ShellIntegration.Entries(Exe, more: true).Select(e => e.Key).ToList();
-        Assert.Equal(25, keys.Count);
+        Assert.Equal(32, keys.Count);
         foreach (var ext in MaterialScanner.Extensions) Assert.Contains($@"Software\Classes\SystemFileAssociations\{ext}\shell\SnipToss", keys);
     }
 

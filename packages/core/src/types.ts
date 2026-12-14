@@ -10,7 +10,7 @@ export const SCHEMA = "sniptoss/5";
  */
 export const READABLE_SCHEMAS: readonly string[] = ["pizhu/1", "pizhu/2", "pizhu/3", "sniptoss/4", SCHEMA];
 
-export type MaterialKind = "image" | "video" | "pdf" | "slides";
+export type MaterialKind = "image" | "video" | "audio" | "pdf" | "slides";
 /** What a notes file is about: one item, or a whole folder (pizhu/3, a "whole-folder comment" covering every item inside) */
 export type TargetKind = MaterialKind | "folder";
 export type AnnotationStatus = "open" | "resolved" | "wontfix";
@@ -76,10 +76,19 @@ export interface Anchor {
    * Omitted = about the whole image / page / time range; it is never an empty array once read
    */
   shapes?: Shape[];
+  /**
+   * The note is a mark on the sound (from 1.7.0): a pin at time.start, or a box over time.start–time.end, put on the waveform of a video
+   * or a sound file. It has a time and no shapes. It is a mark like one on the picture (numbered with them, drawn in the mark color); a
+   * reader that does not know the field sees a timestamped comment, which is what it was before
+   */
+  sound?: true;
 }
 
 /** The places one note marks (empty for a note without a position) */
 export const shapesOf = (a: { anchor: Anchor }): readonly Shape[] => a.anchor.shapes ?? [];
+
+/** The note is a mark on the sound: a pin or a box on the waveform (anchor.sound) */
+export const onSound = (a: { anchor: Anchor }): boolean => !!a.anchor.sound && !!a.anchor.time && !shapesOf(a).length;
 
 export interface Reply {
   author: string;

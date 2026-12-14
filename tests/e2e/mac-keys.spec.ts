@@ -69,8 +69,8 @@ test("on the Mac the capture shortcut is recorded with Control, Command, Option 
   app.host.capture.hotkey = "Control+Ctrl+Alt+A";
   await app.open();
   await app.page.keyboard.press("Meta+,");
-  await app.page.locator(".settings-tab", { hasText: /^截图批注$/ }).click();
-  const input = app.page.locator(".hotkey-input");
+  await app.page.locator(".settings-tab", { hasText: /^截屏批注$/ }).click();
+  const input = app.page.locator(".hotkey-input").first();
   // The default on the Mac, ⌃⌥⌘A, with one keycap for each part
   await expect(input.locator("kbd")).toHaveText(["⌃", "⌥", "⌘", "A"]);
   // The description is one sentence on clearing it (the note that other apps lose the same shortcut was dropped from the page)
@@ -92,8 +92,8 @@ test("on the Mac the capture shortcut is recorded with Control, Command, Option 
 test("on Windows the capture shortcut still records Ctrl+Alt+K (Control is Ctrl, the Win key is Win) and nothing says Command", async ({ app }) => {
   await app.open();
   await app.page.keyboard.press("Control+,");
-  await app.page.locator(".settings-tab", { hasText: /^截图批注$/ }).click();
-  const input = app.page.locator(".hotkey-input");
+  await app.page.locator(".settings-tab", { hasText: /^截屏批注$/ }).click();
+  const input = app.page.locator(".hotkey-input").first();
   await input.click();
   await app.page.keyboard.press("Control+Alt+KeyK");
   await expect.poll(() => app.host.capture.hotkey).toBe("Ctrl+Alt+K");
@@ -107,7 +107,7 @@ test("the shortcut list follows the platform: the capture row shows the shell's 
   const row = (text: string) => rows.filter({ hasText: text });
   await app.open();
   await app.page.keyboard.press("F1");
-  await expect(row("开始截图批注").locator("kbd")).toHaveText(["Ctrl", "Alt", "A"]);
+  await expect(row("开始截屏批注").locator("kbd")).toHaveText(["Ctrl", "Alt", "A"]);
   await expect(row("打开菜单")).toHaveCount(1);
   await expect(row("打开当前行的菜单")).toHaveCount(1);
 
@@ -115,7 +115,7 @@ test("the shortcut list follows the platform: the capture row shows the shell's 
   await asMac(app);
   await app.page.reload();
   await app.page.keyboard.press("F1");
-  await expect(row("开始截图批注").locator("kbd")).toHaveText(["⌃", "⌥", "⌘", "A"]);
+  await expect(row("开始截屏批注").locator("kbd")).toHaveText(["⌃", "⌥", "⌘", "A"]);
   await expect(row("打开菜单")).toHaveCount(0);
   await expect(row("打开当前行的菜单")).toHaveCount(0);
 });

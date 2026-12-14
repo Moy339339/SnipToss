@@ -49,7 +49,7 @@ test("When the shell asks for a settings page (openSettings), that page opens; a
       section,
     );
   await emit("capture");
-  await expect(app.page.locator(".settings-tab.is-on")).toHaveText("截图批注");
+  await expect(app.page.locator(".settings-tab.is-on")).toHaveText("截屏批注");
   await app.page.keyboard.press("Escape");
   await emit("nope");
   await expect(app.page.locator(".settings-tab.is-on")).toHaveText("常规");

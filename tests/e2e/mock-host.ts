@@ -16,6 +16,7 @@ const KINDS: Record<string, string> = {
   ".webp": "image", ".gif": "image", ".apng": "image", ".bmp": "image", ".avif": "image", ".ico": "image", ".svg": "image",
   ".tif": "image", ".tiff": "image", ".heic": "image", ".heif": "image",
   ".mp4": "video", ".webm": "video", ".mov": "video", ".m4v": "video", ".mkv": "video",
+  ".mp3": "audio", ".wav": "audio", ".m4a": "audio", ".flac": "audio", ".ogg": "audio", ".aac": "audio", ".opus": "audio",
 };
 /** Same as MaterialScanner.NotYet: files that look like items but can't be annotated yet are only counted when scanning (PDF and PPT are here too) */
 const NOT_YET = new Set(
@@ -25,7 +26,7 @@ const NOT_YET = new Set(
   ).split(" "),
 );
 /** Same as MaterialScanner.More: folders list these only when Settings → Advanced → More formats is on */
-const MORE = new Set([".jfif", ".jpe", ".pjpeg", ".pjp", ".apng", ".ico", ".tif", ".tiff", ".heic", ".heif", ".mkv"]);
+const MORE = new Set([".jfif", ".jpe", ".pjpeg", ".pjp", ".apng", ".ico", ".tif", ".tiff", ".heic", ".heif", ".mkv", ".aac", ".opus"]);
 /** Same as DecodedImages.Needs: formats the UI can't display, which the shell converts to PNG */
 const DECODED = new Set([".tif", ".tiff", ".heic", ".heif"]);
 /**
@@ -33,8 +34,8 @@ const DECODED = new Set([".tif", ".tiff", ".heic", ".heif"]);
  * (fixtures/formats/decoded/<file name>.png, whose size is the size of the original image). A file with no pre-converted PNG is treated as corrupt
  */
 const DECODED_DIR = fileURLToPath(new URL("./fixtures/formats/decoded/", import.meta.url));
-/** Names of the first-run dialog, the guide and the hints (onboarding.ts in packages/web): all seen */
-export const ONBOARDED = ["welcome", "tour", "hint.copy", "hint.video", "hint.drawing", "hint.capture", "hint.pin", "hint.color"];
+/** Names of the first-run dialog, the guide, the hints and the new features (onboarding.ts in packages/web): all seen */
+export const ONBOARDED = ["welcome", "tour", "hint.copy", "hint.video", "hint.audio", "hint.drawing", "hint.capture", "hint.pin", "hint.color", "new.record"];
 /** The tutorial's picture, shipped with the UI (packages/web/public/sample, ui/sample in the app) */
 const SAMPLE = fileURLToPath(new URL("../../packages/web/public/sample/landing-page.jpg", import.meta.url));
 const DEFAULT_SKIP = ["node_modules", "bin", "obj", "dist", "build", "__pycache__", "venv"];
@@ -216,9 +217,17 @@ export class MockHost {
     notesInImage: true,
     folder: "",
     autostart: false,
+    /** Screen recording (the Windows shell; left out of the reply when the test plays the Mac shell, which sets screenAccess) */
+    recordHotkey: "",
+    recordHotkeyError: null as string | null,
+    recordSystemSound: true,
+    recordMicrophone: false,
+    recordingFolder: "",
     /** The Mac shell sends whether macOS lets it record the screen; the Windows shell leaves it out */
     screenAccess: undefined as boolean | undefined,
   };
+  /** How many times the page asked to go straight to recording (File → Record Screen…, the arrow next to Capture) */
+  recordStarts = 0;
   /** How many times the page asked the Mac shell to open System Settings at the screen recording permission */
   screenAccessOpened = 0;
   /** Simulated system clipboard (Ctrl+V pastes items): files copied in File Explorer, or an image (PNG bytes); neither = nothing addable on the clipboard */
@@ -232,6 +241,10 @@ export class MockHost {
   /** Same as AppPaths.SampleDir: the tutorial's sample picture is put here (appInfo.sampleDir) */
   get sampleDir() {
     return path.join(this.opts.tempDir, "sample");
+  }
+  /** Same as AppPaths.RecordingsDir: screen recordings are saved here (appInfo.recordingsDir) */
+  get recordingsDir() {
+    return path.join(this.opts.tempDir, "recordings");
   }
   /**
    * Test only: these shortcuts are held by another program (same as GlobalHotKey.Set failing to register: not saved, hotkeyError returned, the old one stays).
@@ -563,6 +576,7 @@ export class MockHost {
           logDir: path.join(this.opts.tempDir, "logs"),
           pastedDir: this.pastedDir,
           sampleDir: this.sampleDir,
+          recordingsDir: this.recordingsDir,
           portable: false,
           built: new Date().toISOString(),
           dotnet: "e2e",
@@ -625,6 +639,9 @@ export class MockHost {
       case "windowResize":
       case "captureStart":
         return null;
+      case "recordStart":
+        this.recordStarts++;
+        return null;
       case "log":
         this.logs.push({ level: String(a.level), message: String(a.message) });
         return null;
@@ -654,8 +671,13 @@ export class MockHost {
       case "setCaptureSettings": {
         // Same as MainWindow.SetCapture: the shortcut is registered first and only saved if that works (and then counts as working, HotkeyWorked)
         this.launch();
-        const { hotkey, ...rest } = a as { hotkey?: string } & Record<string, unknown>;
+        const { hotkey, recordHotkey, ...rest } = a as { hotkey?: string; recordHotkey?: string } & Record<string, unknown>;
         Object.assign(this.capture, rest);
+        // The recording shortcut the same way: one another program holds is not saved and the reason is returned
+        if (typeof recordHotkey === "string") {
+          if (this.hotkeyTaken.has(recordHotkey)) this.capture.recordHotkeyError = takenError(recordHotkey);
+          else Object.assign(this.capture, { recordHotkey, recordHotkeyError: null });
+        }
         if (typeof hotkey === "string") {
           if (this.hotkeyTaken.has(hotkey)) this.capture.hotkeyError = takenError(hotkey);
           else {
@@ -685,8 +707,15 @@ export class MockHost {
     const lost = this.hotkeyLost;
     this.capture.hotkeyMoved = null;
     this.hotkeyLost = false;
+    const { recordHotkey, recordHotkeyError, recordSystemSound, recordMicrophone, recordingFolder, ...rest } = this.capture;
+    // The Mac shell does not record: it sends none of the recording settings
+    const recording =
+      this.capture.screenAccess === undefined
+        ? { recordHotkey, recordHotkeyError, recordSystemSound, recordMicrophone, recordingFolder, defaultRecordingFolder: this.recordingsDir }
+        : {};
     return {
-      ...this.capture,
+      ...rest,
+      ...recording,
       hotkeyMoved: moved,
       hotkeyLost: lost,
       hotkeyTypes: this.typingKeys[this.capture.hotkey] ?? "",

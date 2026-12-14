@@ -38,14 +38,14 @@ test("a lone Alt press with a menu open closes the menu and does not enter the m
   await app.open();
   const bar = app.page.locator(".menubar");
   await app.page.locator(".menubar button", { hasText: "文件" }).click();
-  await expect(menuItem(app, /^截图批注/)).toBeVisible();
+  await expect(menuItem(app, /^截屏批注/)).toBeVisible();
   await app.page.keyboard.press("Alt");
   await expect(app.page.locator(".menubar-menu")).toHaveCount(0);
   await expect(bar).not.toHaveClass(/is-armed/);
   await focusStage(app);
   await app.page.keyboard.press("Alt");
   await app.page.keyboard.press("ArrowDown");
-  await expect(menuItem(app, /^截图批注/)).toBeFocused();
+  await expect(menuItem(app, /^截屏批注/)).toBeFocused();
   await app.page.keyboard.press("Alt");
   await expect(app.page.locator(".menubar-menu")).toHaveCount(0);
   await expect(bar).not.toHaveClass(/is-armed/);
@@ -451,14 +451,14 @@ test("Window menu: Maximize ↔ Restore; Full Screen is checked and Maximize is 
 test("File menu: Screen Capture is handed to the shell and a failure explains why; Show in File Explorer / Open Notes Folder pass the matching path", async ({ app }) => {
   await app.open();
   await openMenu(app, "文件");
-  await expect(menuItem(app, /^截图批注…/).locator(".menu-hint")).toHaveText("Ctrl Alt A");
-  await menuItem(app, /^截图批注…/).click();
+  await expect(menuItem(app, /^截屏批注…/).locator(".menu-hint")).toHaveText("Ctrl Alt A");
+  await menuItem(app, /^截屏批注…/).click();
   await expect.poll(() => app.host.calls.some((c) => c.method === "captureStart")).toBe(true);
   app.allowLogErrors("Screen Capture");
   app.host.failMethods.add("captureStart");
   await openMenu(app, "文件");
-  await menuItem(app, /^截图批注…/).click();
-  await expect(toast(app)).toContainText("无法启动截图批注：captureStart 失败（测试注入）");
+  await menuItem(app, /^截屏批注…/).click();
+  await expect(toast(app)).toContainText("无法启动截屏批注：captureStart 失败（测试注入）");
   await openMenu(app, "文件");
   await menuItem(app, "在资源管理器中显示当前素材").click();
   await expect.poll(() => app.host.revealed.at(-1)).toBe(join(app.project, "assets", "hero.png"));
@@ -473,8 +473,8 @@ test("File menu: no shortcut is shown on the right when the capture shortcut is 
   await app.page.goto("https://app.sniptoss.example/index.html");
   await expect(app.page.locator(".menubar")).toBeVisible();
   await openMenu(app, "文件");
-  await expect(menuItem(app, /^截图批注…/)).toBeEnabled();
-  await expect(menuItem(app, /^截图批注…/).locator(".menu-hint")).toHaveCount(0);
+  await expect(menuItem(app, /^截屏批注…/)).toBeEnabled();
+  await expect(menuItem(app, /^截屏批注…/).locator(".menu-hint")).toHaveCount(0);
   for (const name of [/^查找素材/, "在资源管理器中显示当前素材", /^打开批注文件夹/, /^刷新素材列表/, /^清空列表/])
     await expect(menuItem(app, name)).toBeDisabled();
   for (const name of [/^添加文件…/, /^添加文件夹…/, /^从剪贴板添加/, /^设置…/, "退出"]) await expect(menuItem(app, name)).toBeEnabled();
@@ -822,3 +822,31 @@ test("mnemonic letters are hidden normally, shown on a lone Alt press or when a 
   await expect(key).toBeHidden();
 });
 
+test("Record Screen…: File menu and the arrow next to Capture both ask the shell to go straight to recording, and show the recording shortcut once one is set; absent where the shell does not record", async ({
+  app,
+}) => {
+  await app.open();
+  await openMenu(app, "文件");
+  await expect(menuItem(app, /^录屏…/).locator(".menu-hint")).toHaveCount(0);
+  await menuItem(app, /^录屏…/).click();
+  await expect.poll(() => app.host.recordStarts).toBe(1);
+  await app.page.locator(".titlebar-more").click();
+  await menuItem(app, /^录屏…/).click();
+  await expect.poll(() => app.host.recordStarts).toBe(2);
+  // A shortcut set in Settings → Screen Capture shows up next to both
+  await app.page.evaluate(() => window.dispatchEvent(new Event("sniptoss:capture-settings")));
+  app.host.capture.recordHotkey = "Ctrl+Alt+R";
+  await app.page.evaluate(() => window.dispatchEvent(new Event("sniptoss:capture-settings")));
+  await openMenu(app, "文件");
+  await expect(menuItem(app, /^录屏…/).locator(".menu-hint")).toHaveText("Ctrl Alt R");
+  await app.page.keyboard.press("Escape");
+  await app.page.locator(".titlebar-more").click();
+  await expect(menuItem(app, /^录屏…/).locator(".menu-hint")).toHaveText("Ctrl Alt R");
+  await app.page.keyboard.press("Escape");
+  // The Mac shell sends no recording settings: no such entries
+  app.host.capture.screenAccess = true;
+  await app.page.evaluate(() => window.dispatchEvent(new Event("sniptoss:capture-settings")));
+  await openMenu(app, "文件");
+  await expect(menuItem(app, /^截屏批注…/)).toBeVisible();
+  await expect(menuItem(app, /^录屏…/)).toHaveCount(0);
+});

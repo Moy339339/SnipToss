@@ -151,7 +151,7 @@ sealed partial class Settings
     internal static Settings? Peek() => TryRead(FilePath).Settings;
 
     /// <summary>Whether each kind of item is listed by default (same as DEFAULT_PREFS.kinds in prefs.ts): PDF / PPT can't be annotated yet, so they're off by default</summary>
-    static readonly Dictionary<string, bool> DefaultKinds = new() { ["image"] = true, ["video"] = true, ["pdf"] = false, ["slides"] = false };
+    static readonly Dictionary<string, bool> DefaultKinds = new() { ["image"] = true, ["video"] = true, ["audio"] = true, ["pdf"] = false, ["slides"] = false };
 
     /// <summary>
     /// Which kinds of items are listed. A kind the settings don't mention (a type added later, or absent from an old settings file) takes its default, the same as the UI's settings merge;
@@ -396,6 +396,24 @@ sealed class CaptureSettings
     public string? ToolColor { get; set; }
 
     public string? ToolColorOver { get; set; }
+
+    /// <summary>
+    /// The global hotkey that goes straight to recording a region (the capture overlay opens with only "Start Recording"); empty = none, which is the default:
+    /// a recording can always be started from the capture overlay's toolbar, and a second key taken from every other program by default would be one too many
+    /// </summary>
+    public string RecordHotkey { get; set; } = "";
+
+    /// <summary>A screen recording includes what the computer plays. Switched on the recording bar too, which remembers it here</summary>
+    public bool RecordSystemSound { get; set; } = true;
+
+    /// <summary>A screen recording includes the microphone. Off unless the user turns it on</summary>
+    public bool RecordMicrophone { get; set; }
+
+    /// <summary>Where screen recordings are saved; empty = the app's own Screen Recordings folder (AppPaths.RecordingsDir). Never cleaned up: recordings are items with notes</summary>
+    public string? RecordingFolder { get; set; }
+
+    [JsonIgnore]
+    public string RecordingFolderOrDefault => string.IsNullOrWhiteSpace(RecordingFolder) ? AppPaths.RecordingsDir : RecordingFolder;
 
     public static string DefaultFolder => System.IO.Path.Combine(AppPaths.LocalDir, "captures");
 

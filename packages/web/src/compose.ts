@@ -5,6 +5,7 @@ import {
   isWritable,
   mtimeStamp,
   newAnnotationId,
+  onSound,
   removeDrawing,
   takenIds,
   upsertAnnotation,
@@ -185,17 +186,21 @@ export function useComposer(opts: {
    * apart from a comment on the whole video). Records the moment of the key press (the video pauses if "Pause video when writing a note"
    * is on in Settings, like drawing a mark); in the composer it can become a span (O), and clearing the time with × makes it an overall comment
    */
-  const startTimed = () => {
-    if (!opts.canAnnotate || current?.kind !== "video") return;
-    if (draftDirty()) return unlessDirty(startTimed);
+  const startTimed = (span?: { start: number; end?: number }, box?: ScreenBox) => {
+    if (!opts.canAnnotate || (current?.kind !== "video" && current?.kind !== "audio")) return;
+    if (draftDirty()) return unlessDirty(() => startTimed(span, box));
     opts.pauseVideo();
     const t = mediaTime(mediaRef.current);
+    const time = span ?? (t !== undefined ? { start: t } : undefined);
     setSelectedId(undefined);
     setDraft({
-      time: t !== undefined ? { start: t } : undefined,
+      time,
+      // span: a moment clicked or a stretch dragged out on a waveform, which is a mark on the sound: a pin or a box, numbered and colored
+      // like the marks on the picture. In a sound file the waveform is all there is, so a note at the playhead is a pin on it too
+      ...(time && (span || current.kind === "audio") ? { sound: true } : {}),
       category: nextCategory(keyOf(current.path)),
       body: "",
-      anchor: stageAnchor(),
+      anchor: box ? { ...stageAnchor(box), vertical: true } : stageAnchor(),
       composing: true,
     });
   };
@@ -249,8 +254,13 @@ export function useComposer(opts: {
     if (draftDirty()) return unlessDirty(() => startEdit(a));
     // The combined bounding box of the first mark and its number: the composer covers neither (a note with several places doesn't avoid
     // the box of all of them: when the places are scattered over the canvas no side has room)
+    const sound = onSound(a);
     const rects = [
-      ...document.querySelectorAll(`.annot-badge[data-id="${a.id}"][data-part="0"], .annot-shape[data-id="${a.id}"][data-part="0"]`),
+      ...document.querySelectorAll(
+        sound
+          ? `.track-mark[data-id="${a.id}"], .track`
+          : `.annot-badge[data-id="${a.id}"][data-part="0"], .annot-shape[data-id="${a.id}"][data-part="0"]`,
+      ),
     ].map((el) => el.getBoundingClientRect());
     const box = rects.length
       ? {
@@ -265,9 +275,10 @@ export function useComposer(opts: {
       id: a.id,
       shapes: a.anchor.shapes,
       time: a.anchor.time,
+      ...(sound ? { sound: true } : {}),
       category: a.category,
       body: a.body,
-      anchor: stageAnchor(box),
+      anchor: sound && box ? { ...stageAnchor(box), vertical: true } : stageAnchor(box),
       composing: true,
     });
   };
@@ -403,6 +414,12 @@ export function useComposer(opts: {
     const colors = normalizePlaceColors(draft.shapes ?? [], draft.noteColor ? draft.noteColor.color : existing?.color, prefs.markColor);
     if (colors.shapes.length) anchor.shapes = colors.shapes;
     if (v.time) anchor.time = v.time.end !== undefined ? { start: v.time.start, end: v.time.end } : { start: v.time.start };
+    // A mark on the sound has no places to carry colors: the note's own color is the mark's
+    const sound = !!draft.sound && !!v.time && !colors.shapes.length;
+    if (sound) {
+      anchor.sound = true;
+      colors.color = draft.noteColor ? draft.noteColor.color : existing?.color;
+    }
     const withColor = ({ color: _old, ...rest }: Annotation): Annotation => (colors.color ? { ...rest, color: colors.color } : rest);
     const annotation: Annotation = existing
       ? withColor({ ...existing, category: v.category, body: v.body, anchor, updated_at: now })

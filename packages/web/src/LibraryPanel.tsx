@@ -23,7 +23,7 @@ import { LibraryRow, rowDomId } from "./LibraryRow";
  * Order of the kinds in the footer stats (it used to follow the kind of the first item in the list, giving "1 video · 2 images" when a
  * video came first)
  */
-const KIND_ORDER: MaterialKind[] = ["image", "video", "pdf", "slides"];
+const KIND_ORDER: MaterialKind[] = ["image", "video", "audio", "pdf", "slides"];
 
 /**
  * The library on the left, grouped "by project" like the sidebar of Codex / Claude Code: a project = the folder where notes are stored,

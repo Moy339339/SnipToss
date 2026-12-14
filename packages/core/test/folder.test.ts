@@ -55,11 +55,11 @@ describe("folder comments in REVIEW.md", () => {
 });
 
 describe("folder comments in the text copied for AI", () => {
-  it("a single folder: says to change the items in this folder, and gives its location in the project and its full path", () => {
+  it("a single folder: says how many notes the folder has, and gives its location in the project and its full path", () => {
     const text = renderHandoff([
       { material: folder("assets/ui"), root: "F:\\proj", items: [{ annotation: note("fld001", "按钮统一圆角"), index: 1 }] },
     ]);
-    expect(text).toContain("请按以下批注处理这个文件夹内的素材。");
+    expect(text).toContain("这个文件夹有 1 条批注。");
     expect(text).toContain(
       "## 整个文件夹 ui  ·  文件夹意见，适用于文件夹内的全部素材（含子文件夹）\n文件夹：assets/ui/（完整路径：F:\\proj\\assets\\ui）",
     );
@@ -79,7 +79,7 @@ describe("folder comments in the text copied for AI", () => {
       { material: image, root: "F:\\proj", items: [{ annotation: note("img001", "标题换粗体"), index: 1 }] },
       { material: folder("."), root: "F:\\proj", items: [{ annotation: note("root01", "统一加水印"), index: 1 }] },
     ]);
-    expect(text).toContain("（1 个文件夹、1 个素材，共 2 条）");
+    expect(text).toContain("共 2 条批注，分属 1 个文件夹、1 个素材。");
     expect(text).toContain("标为「整个文件夹」的批注适用于该文件夹内的全部素材");
     expect(text.indexOf("## 整个文件夹 proj")).toBeLessThan(text.indexOf("## hero.png"));
   });

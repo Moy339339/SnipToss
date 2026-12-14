@@ -53,6 +53,9 @@ static class Program
         Capture.ImeUnderline.DisableWpfUnderline();
         var app = new Application { ShutdownMode = ShutdownMode.OnMainWindowClose };
         Crash.Install(app);
+#if TEST_HOOKS
+        TestDesktop.Install();
+#endif
         var window = new MainWindow(args) { StartedInTray = toTray };
         // Shutdown or logoff: with "keep in the tray when the window is closed" on, closing the window is intercepted; here it must really exit, otherwise Windows says "this app is preventing shutdown"
         app.SessionEnding += (_, _) => window.PrepareForSessionEnd();

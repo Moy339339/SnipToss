@@ -108,7 +108,7 @@ test("When a new note is slow to write and another card is clicked before it fin
   await app.page.keyboard.press("Escape");
 });
 
-test("Rectangle (R): dragging shows a dashed preview and a readout that disappears on release; a too-small drag is dropped as a slip", async ({ app }) => {
+test("Rectangle (R): dragging shows a solid preview and a readout that disappears on release; a too-small drag is dropped as a slip", async ({ app }) => {
   await app.open();
   await focusStage(app);
   await app.page.keyboard.press("r");
@@ -117,6 +117,10 @@ test("Rectangle (R): dragging shows a dashed preview and a readout that disappea
   await app.page.mouse.move(...at(box, 0.2, 0.2));
   await app.page.mouse.down();
   await app.page.mouse.move(...at(box, 0.5, 0.6), { steps: 6 });
+  // A solid frame, as in the capture overlay and once it is placed
+  const preview = app.page.locator(".annot-layer rect").last();
+  await expect(preview).toBeVisible();
+  expect(await preview.evaluate((r) => getComputedStyle(r).strokeDasharray)).toBe("none");
   await expect(readout).toHaveClass(/is-on/);
   await expect(readout).toContainText("×");
   await app.page.mouse.up();

@@ -2,6 +2,7 @@ import type { Dispatch, RefObject, SetStateAction } from "react";
 import { useIntl } from "react-intl";
 import {
   removeAnnotation,
+  onSound,
   shapesOf,
   upsertAnnotation,
   withDrawings,
@@ -83,6 +84,22 @@ export function useAnnotationEdits(opts: {
   };
 
   /**
+   * A mark on the sound was moved along the waveform or an end of its box pulled: like changeShape, shown at once and saved with the
+   * snapshot of the moment it is at now (undoable)
+   */
+  const changeTime = async (id: string, time: { start: number; end?: number }) => {
+    if (!current) return;
+    const key = keyOf(current.path);
+    const file = filesRef.current.get(key)?.file;
+    const a = file?.annotations.find((x) => x.id === id);
+    if (!file || !a || !onSound(a) || JSON.stringify(a.anchor.time) === JSON.stringify(time)) return;
+    const updated: Annotation = { ...a, anchor: { ...a.anchor, time }, updated_at: new Date().toISOString() };
+    opts.store.preview(key, { home: current.home, file: upsertAnnotation(file, updated) });
+    const shotError = await takeSnapshot(updated, current.home, false);
+    if ((await commit(current.home, upsertAnnotation(file, updated), { base: file })) && shotError) snapshotFailed(shotError, current.home);
+  };
+
+  /**
    * Changing status and deleting don't need the canvas: notes of other items (when the notes panel lists several items) are changed
    * directly; key defaults to the item on the canvas
    */
@@ -142,7 +159,7 @@ export function useAnnotationEdits(opts: {
           const now = next.annotations.find((x) => x.id === id);
           // Changing the whole note: all places take this color and the per-place colors are removed
           const own = now ? shapesOf(now).some((s) => s.color !== undefined) : false;
-          if (!now || !shapesOf(now).length || (sameColor(now.color, color) && !own)) continue;
+          if (!now || (!shapesOf(now).length && !onSound(now)) || (sameColor(now.color, color) && !own)) continue;
           const { color: _old, ...rest } = now;
           const anchor = own ? { ...now.anchor, shapes: withoutPlaceColors(shapesOf(now)) } : now.anchor;
           next = upsertAnnotation(next, { ...rest, ...(color ? { color } : {}), anchor, updated_at: at });
@@ -256,6 +273,7 @@ export function useAnnotationEdits(opts: {
 
   return {
     changeShape,
+    changeTime,
     setStatus,
     setStatusMany,
     setColorMany,

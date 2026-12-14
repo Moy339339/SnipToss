@@ -11,6 +11,7 @@ import type { MenuItem } from "./Menu";
 import type { TopMenu } from "./MenuBar";
 import { mnemonic } from "./mnemonic";
 import type { Prefs } from "./prefs";
+import type { WaveView } from "./VideoPlayer";
 
 /** State and actions the menu bar needs, handed over by Workspace */
 export interface MenuContext {
@@ -19,7 +20,7 @@ export interface MenuContext {
   mediaBroken: boolean;
   canAnnotate: boolean;
   /** Can draw marks on the canvas (when the canvas cannot be opened only overall comments can be written) */
-  canDraw: boolean;
+  toolUsable: (t: Tool) => boolean;
   tool: Tool;
   chooseTool: (t: Tool) => void;
   startWhole: () => void;
@@ -27,6 +28,8 @@ export interface MenuContext {
   startTimed: () => void;
   /** A timestamped comment can be written: the canvas shows a video that can be opened */
   canTimed: boolean;
+  /** A sound file is open */
+  audio: boolean;
   /** Write a folder comment: for the folder holding the item on the canvas (the name is shown in the menu; none when no item is open) */
   startFolderNote: () => void;
   folderName?: string;
@@ -124,6 +127,10 @@ export interface MenuContext {
   toggleMarks: () => void;
   /** Loop playback (Ctrl+L): a setting, so it can be toggled even without a video open */
   toggleLoop: () => void;
+  /** The play bar of a video as the waveform of its sound, or plain */
+  toggleWaveform: () => void;
+  /** How far in the waveform on screen is zoomed (undefined: none to zoom) */
+  waveView?: WaveView;
   /**
    * What the notes panel lists (same as the switch on top of the notes panel); the current one, which is picked when several rows are
    * selected on the left
@@ -138,6 +145,9 @@ export interface MenuContext {
   startCapture: () => void;
   /** The Screen Capture shortcut, e.g. "Ctrl+Alt+P"; empty if unset or not registered */
   captureHotkey: string;
+  /** Go straight to recording a region; absent where the shell cannot record (the Mac) */
+  startRecord?: () => void;
+  recordHotkey: string;
   /** New menu entries use messages (the rest will be converted too) */
   intl: IntlShape;
   /** Find item (Ctrl+P): the caret goes to the library's filter box */
@@ -170,7 +180,8 @@ export function buildMenus(c: MenuContext): TopMenu[] {
   const noMaterial = !c.current;
   // An item that cannot be opened shows only an explanation on the canvas, and nothing handles the zoom and playback keys (the menu used
   // to look only at the kind, so entries were enabled but did nothing)
-  const isVideo = c.current?.kind === "video" && !c.mediaBroken;
+  // A sound file plays like a video (the Playback menu applies to both)
+  const isVideo = (c.current?.kind === "video" || c.current?.kind === "audio") && !c.mediaBroken;
   /** The canvas shows an item that can be zoomed (image, video; a PDF or presentation is only a line of placeholder text for now) */
   const noZoom = !c.current || (c.current.kind !== "image" && c.current.kind !== "video") || c.mediaBroken;
   const run = (label: string, id: CommandId, disabled = false): MenuItem => ({
@@ -186,6 +197,7 @@ export function buildMenus(c: MenuContext): TopMenu[] {
       ...mnemonic(t("menu.top.file")),
       items: () => [
         { label: t("menu.file.capture"), hint: prettyKeys(c.captureHotkey), onClick: c.startCapture },
+        ...(c.startRecord ? [{ label: t("menu.file.record"), hint: prettyKeys(c.recordHotkey), onClick: c.startRecord }] : []),
         "-",
         { label: t("menu.file.addFiles"), hint: h("file.addFiles"), onClick: c.addFiles },
         { label: t("menu.file.addFolder"), hint: h("file.addFolder"), onClick: c.addFolder },
@@ -330,9 +342,10 @@ export function buildMenus(c: MenuContext): TopMenu[] {
           hint: h(tool.command),
           checked: c.tool === tool.tool,
           onClick: () => c.chooseTool(tool.tool),
-          disabled: !c.canDraw && tool.tool !== "select" && tool.tool !== "hand",
+          disabled: !c.toolUsable(tool.tool),
         })),
-        { label: t("menu.note.timed"), hint: h("note.timed"), onClick: c.startTimed, disabled: !c.canTimed },
+        // In a sound file a note at the playhead is a pin on the waveform there
+        { label: t(c.audio ? "menu.note.here" : "menu.note.timed"), hint: h("note.timed"), onClick: c.startTimed, disabled: !c.canTimed },
         { label: t("menu.note.whole"), hint: h("note.whole"), onClick: c.startWhole, disabled: !c.canAnnotate },
         {
           label: c.folderName ? t("menu.note.folderNamed", { name: c.folderName }) : t("menu.note.folder"),
@@ -401,6 +414,12 @@ export function buildMenus(c: MenuContext): TopMenu[] {
         "-",
         // A setting (remembered), so it can be ticked even without a video open
         { label: t("menu.play.loop"), hint: h("play.loop"), checked: c.prefs.loop, onClick: c.toggleLoop },
+        "-",
+        { label: t("menu.play.waveform"), checked: c.prefs.waveform, onClick: c.toggleWaveform },
+        // The waveform's zoom: what cannot be done is greyed out (no waveform, already as close as it goes, already all of it)
+        run("menu.play.waveZoomIn", "play.waveZoomIn", !c.waveView || c.waveView.closest),
+        run("menu.play.waveZoomOut", "play.waveZoomOut", !c.waveView?.zoomed),
+        run("menu.play.waveAll", "play.waveAll", !c.waveView?.zoomed),
       ],
     },
     {

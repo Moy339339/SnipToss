@@ -9,6 +9,7 @@ enum MaterialKinds {
         (".pjp", "image"), (".webp", "image"), (".gif", "image"), (".apng", "image"), (".bmp", "image"), (".avif", "image"),
         (".ico", "image"), (".svg", "image"), (".tif", "image"), (".tiff", "image"), (".heic", "image"), (".heif", "image"),
         (".mp4", "video"), (".webm", "video"), (".mov", "video"), (".m4v", "video"), (".mkv", "video"),
+        (".mp3", "audio"), (".wav", "audio"), (".m4a", "audio"), (".flac", "audio"), (".ogg", "audio"), (".aac", "audio"), (".opus", "audio"),
     ]
 
     private static let kinds: [String: String] = {
@@ -19,7 +20,7 @@ enum MaterialKinds {
 
     /// Less common formats: folders list them (and the file dialog offers them) only when Settings > Advanced > More formats is on.
     /// A file added on its own is annotatable either way
-    static let more: Set<String> = [".jfif", ".jpe", ".pjpeg", ".pjp", ".apng", ".ico", ".tif", ".tiff", ".heic", ".heif", ".mkv"]
+    static let more: Set<String> = [".jfif", ".jpe", ".pjpeg", ".pjp", ".apng", ".ico", ".tif", ".tiff", ".heic", ".heif", ".mkv", ".aac", ".opus"]
 
     /// In the set of listed kinds (`SettingsValues.enabledKinds`): the formats in `more` are listed too
     static let moreKind = "more"

@@ -178,7 +178,10 @@ export function usePanelScope(opts: {
   const allItems = [...folderGroups.flatMap((g) => g.items), ...groups.flatMap((g) => g.items)];
   /** Which kinds the filter menu lists: timestamped comments exist only for video, so they are listed only when a video is listed (or such notes already exist) */
   const kinds = NOTE_SECTIONS.filter(
-    (s) => s !== "timed" || scopeMaterials.some((m) => m.kind === "video") || allItems.some((it) => it.section === "timed"),
+    (s) =>
+      s !== "timed" ||
+      scopeMaterials.some((m) => m.kind === "video" || m.kind === "audio") ||
+      allItems.some((it) => it.section === "timed"),
   );
   /** Filtering: one of the listed kinds is filtered out (if only timestamped comments are filtered out and images are listed now, it does not count) */
   const filtering = kinds.some((s) => prefs.panelHidden.includes(s));

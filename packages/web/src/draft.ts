@@ -27,6 +27,11 @@ export interface Draft {
    */
   noteColor?: { color?: string };
   time?: { start: number; end?: number };
+  /**
+   * A mark on the sound: a pin (time.start) or a box (time.start–time.end) on the waveform. It has no shapes, and is otherwise a mark
+   * like one on the picture: it takes the next mark number and the mark color (anchor.sound in the notes file)
+   */
+  sound?: boolean;
   category: Annotation["category"];
   body: string;
   /** Where the input box goes inside the canvas area */

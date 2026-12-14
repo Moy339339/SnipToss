@@ -160,11 +160,11 @@ export interface WindowInfo {
 }
 
 /**
- * The first-run dialog, the guide and the hints count as seen (onboarding.ts in packages/web):
+ * The first-run dialog, the guide, the hints and the new features count as seen (onboarding.ts in packages/web):
  * otherwise they come up over what the test clicks (the same list as tests/e2e/mock-host.ts).
  * The settings file has no Migrations on purpose: it counts as an older one, so migration 1 pins the UI to Chinese, which the tests assert
  */
-export const ONBOARDED = ["welcome", "tour", "hint.copy", "hint.video", "hint.drawing", "hint.capture", "hint.pin", "hint.color"];
+export const ONBOARDED = ["welcome", "tour", "hint.copy", "hint.video", "hint.audio", "hint.drawing", "hint.capture", "hint.pin", "hint.color", "new.record"];
 
 function settingsJson(project: string, library = [project]) {
   return JSON.stringify(
@@ -186,26 +186,45 @@ function verbatim(exe: string, on?: boolean) {
   return on ? { windowsVerbatimArguments: true, argv0: `"${exe}"` } : {};
 }
 
+/**
+ * SNIPTOSS_TEST_DESKTOP = n: the virtual desktop the test instances' windows are kept on (app/TestDesktop.cs). Read from this process, or else from
+ * the user's environment (set once for the machine, it is missing from terminals opened before)
+ */
+function testDesktop(): string | undefined {
+  if (process.env.SNIPTOSS_TEST_DESKTOP !== undefined) return process.env.SNIPTOSS_TEST_DESKTOP || undefined;
+  const r = spawnSync("reg", ["query", "HKCU\\Environment", "/v", "SNIPTOSS_TEST_DESKTOP"], { encoding: "utf8" });
+  return r.stdout?.match(/SNIPTOSS_TEST_DESKTOP\s+REG_\w+\s+(\S+)/)?.[1];
+}
+const TEST_DESKTOP = testDesktop();
+
 /** Ends a process tree (SnipToss.exe and its msedgewebview2 children); callers wait until it is really gone, or the temp folder can't be deleted */
 function killTree(pid: number) {
   spawnSync("taskkill", ["/PID", String(pid), "/T", "/F"], { stdio: "ignore" });
 }
 
 export const test = base.extend<{ shell: Shell }>({
-  shell: async ({}, use) => {
+  shell: async ({}, use, testInfo) => {
     if (!existsSync(EXE)) throw new Error(`${EXE} does not exist: run npm run e2e:shell first (it builds the UI and the shell)`);
     const temp = mkdtempSync(join(tmpdir(), "shell-"));
     const project = join(temp, "project");
     cpSync(FIXTURE, project, { recursive: true });
     const settings = join(temp, "settings.json");
     writeFileSync(settings, settingsJson(project));
+    // SNIPTOSS_TEST_DESKTOP = n keeps the windows on virtual desktop n (app/TestDesktop.cs), where they are never activated. Tests about the window
+    // being activated or getting the keyboard are tagged @foreground and open where the person at the computer is, as without it
+    const { SNIPTOSS_TEST_DESKTOP: _, ...outside } = process.env;
+    const ownDesktop = !!TEST_DESKTOP && !testInfo.tags.includes("@foreground");
     const env = {
-      ...process.env,
+      ...outside,
+      ...(ownDesktop ? { SNIPTOSS_TEST_DESKTOP: TEST_DESKTOP } : {}),
       SNIPTOSS_SETTINGS: settings,
       SNIPTOSS_PERF_LOG: join(temp, "perf.log"),
       SNIPTOSS_TEST_DEAD_SHARE: DEAD_SHARE,
-      // This variable overrides the browser arguments the app sets itself, so the autoplay one has to be included here
-      WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: "--remote-debugging-port=0 --autoplay-policy=no-user-gesture-required",
+      // This variable overrides the browser arguments the app sets itself, so the autoplay one has to be included here.
+      // On a desktop of their own the browser would count the windows as hidden and slow their timers and drawing down: tell it not to
+      WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:
+        "--remote-debugging-port=0 --autoplay-policy=no-user-gesture-required" +
+        (ownDesktop ? " --disable-features=CalculateNativeWinOcclusion --disable-backgrounding-occluded-windows" : ""),
     };
     const portFile = join(temp, "WebView2", "EBWebView", "DevToolsActivePort");
     const logDir = join(temp, "logs");
@@ -255,10 +274,13 @@ export const test = base.extend<{ shell: Shell }>({
         return procs.filter((p) => p !== shell.proc).map((p) => p.exitCode);
       },
       async connect() {
-        const port = await waitFor(
-          "the UI's debugging port",
-          () => existsSync(portFile) && Number(readFileSync(portFile, "utf8").split("\n")[0]),
-        );
+        const port = await waitFor("the UI's debugging port", () => {
+          try {
+            return existsSync(portFile) && Number(readFileSync(portFile, "utf8").split("\n")[0]);
+          } catch {
+            return false; // EBUSY: WebView2 is writing it right now; the next try reads it
+          }
+        });
         await browser?.close().catch(() => {}); // when reconnecting (after the UI process crashed and reloaded), drop the old connection first
         browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`);
         const page = await waitFor("the UI page", () =>

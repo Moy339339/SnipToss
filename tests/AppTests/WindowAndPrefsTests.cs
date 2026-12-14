@@ -146,20 +146,20 @@ public class WindowAndPrefsTests
     static Settings WithPrefs(string json) => new() { Prefs = JsonNode.Parse(json) as JsonObject };
 
     [Fact]
-    public void Item_types_with_no_stored_settings_list_images_and_videos_but_not_PDF_or_PPT() =>
-        Assert.Equal(["image", "video"], WithPrefs("{}").EnabledKinds.Order());
+    public void Item_types_with_no_stored_settings_list_images_videos_and_sound_files_but_not_PDF_or_PPT() =>
+        Assert.Equal(["audio", "image", "video"], WithPrefs("{}").EnabledKinds.Order());
 
     [Fact]
     public void Item_types_missing_from_the_settings_use_the_default_like_the_UI()
     {
         // The shell used to treat a missing kind as off: the UI showed it enabled while the scan did not list it
-        Assert.Equal(["image", "video"], WithPrefs("""{"kinds":{"pdf":false}}""").EnabledKinds.Order());
-        Assert.Equal(["image", "pdf"], WithPrefs("""{"kinds":{"video":false,"pdf":true}}""").EnabledKinds.Order());
+        Assert.Equal(["audio", "image", "video"], WithPrefs("""{"kinds":{"pdf":false}}""").EnabledKinds.Order());
+        Assert.Equal(["audio", "image", "pdf"], WithPrefs("""{"kinds":{"video":false,"pdf":true}}""").EnabledKinds.Order());
     }
 
     [Fact]
     public void Item_types_with_a_non_boolean_value_use_the_default() =>
-        Assert.Equal(["image", "video"], WithPrefs("""{"kinds":{"image":"yes","slides":1}}""").EnabledKinds.Order());
+        Assert.Equal(["audio", "image", "video"], WithPrefs("""{"kinds":{"image":"yes","slides":1}}""").EnabledKinds.Order());
 
     [Fact]
     public void More_formats_off_by_default_only_true_turns_it_on_and_adds_the_more_kind()
@@ -169,7 +169,7 @@ public class WindowAndPrefsTests
         Assert.False(WithPrefs("""{"moreFormats":false}""").MoreFormats);
         var on = WithPrefs("""{"moreFormats":true}""");
         Assert.True(on.MoreFormats);
-        Assert.Equal(["image", MaterialScanner.MoreKind, "video"], on.EnabledKinds.Order());
+        Assert.Equal(["audio", "image", MaterialScanner.MoreKind, "video"], on.EnabledKinds.Order());
         // "more" written into kinds by hand doesn't count: only the setting does
         Assert.DoesNotContain(MaterialScanner.MoreKind, WithPrefs("""{"kinds":{"more":true}}""").EnabledKinds);
     }

@@ -246,6 +246,8 @@ export function materialMenu(
     startWhole: () => void;
     /** Timestamped comment: given only for video (whose canvas can open); the menu item exists only when given */
     startTimed?: () => void;
+    /** A sound file is open */
+    audio?: boolean;
     revealInExplorer: (path: string) => void;
   },
 ): (MenuItem | "-")[] {
@@ -271,8 +273,9 @@ export function materialMenu(
     ...(ctx.startTimed
       ? [
           {
-            label: intl.formatMessage({ id: "menu.note.timed" }),
-            icon: <ClockIcon />,
+            // In a sound file a note at the playhead is a pin on the waveform there
+            label: intl.formatMessage({ id: ctx.audio ? "menu.note.here" : "menu.note.timed" }),
+            icon: ctx.audio ? <PointIcon /> : <ClockIcon />,
             hint: "T",
             onClick: ctx.startTimed,
             disabled: !ctx.canAnnotate,

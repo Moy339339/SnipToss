@@ -50,7 +50,7 @@ test("Maximize button: the window really maximizes with the UI starting at the t
   await expect(shell.page.locator(".win-resize")).toHaveCount(3);
 });
 
-test("Keyboard focus is in the page once the UI is up, so shortcuts work without a click in the window first; after minimizing and restoring it is back, and a focused text field keeps its focus", async ({
+test("Keyboard focus is in the page once the UI is up, so shortcuts work without a click in the window first; after minimizing and restoring it is back, and a focused text field keeps its focus", { tag: "@foreground" }, async ({
   shell,
 }) => {
   await shell.launch();

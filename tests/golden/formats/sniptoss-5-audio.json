@@ -1,0 +1,67 @@
+{
+  "schema": "sniptoss/5",
+  "material": {
+    "path": "audio/voiceover.mp3",
+    "kind": "audio",
+    "sha256": "3ce3683edbfefc8e5ba0836c3d695997e3311ef01da3db346e601f1e428b1070",
+    "duration": 28.319
+  },
+  "annotations": [
+    {
+      "id": "a7k2m9",
+      "status": "open",
+      "category": "change",
+      "body": "This line is too fast; slow it down a little",
+      "anchor": {
+        "time": {
+          "start": 11.894,
+          "end": 16.425
+        },
+        "sound": true
+      },
+      "author": "user",
+      "created_at": "2026-12-12T10:20:00.000Z",
+      "updated_at": "2026-12-12T10:20:00.000Z",
+      "material_sha256": "3ce3683edbfefc8e5ba0836c3d695997e3311ef01da3db346e601f1e428b1070",
+      "material_size": 341099,
+      "material_mtime": "2026-12-12T09:10:06.327Z",
+      "replies": []
+    },
+    {
+      "id": "q4x8d1",
+      "status": "open",
+      "category": "add",
+      "body": "A longer pause here",
+      "anchor": {
+        "time": {
+          "start": 21.3
+        },
+        "sound": true
+      },
+      "author": "user",
+      "created_at": "2026-12-12T10:21:00.000Z",
+      "updated_at": "2026-12-12T10:21:00.000Z",
+      "material_sha256": "3ce3683edbfefc8e5ba0836c3d695997e3311ef01da3db346e601f1e428b1070",
+      "material_size": 341099,
+      "material_mtime": "2026-12-12T09:10:06.327Z",
+      "replies": []
+    },
+    {
+      "id": "w3n6p0",
+      "status": "resolved",
+      "category": "question",
+      "body": "Is the background music licensed?",
+      "anchor": {},
+      "author": "user",
+      "created_at": "2026-12-12T10:22:00.000Z",
+      "updated_at": "2026-12-12T10:30:00.000Z",
+      "replies": [
+        {
+          "author": "agent",
+          "body": "Yes, it is from the project's own library",
+          "at": "2026-12-12T10:30:00.000Z"
+        }
+      ]
+    }
+  ]
+}

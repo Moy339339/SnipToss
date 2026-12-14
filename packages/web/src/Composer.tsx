@@ -21,6 +21,11 @@ export interface ComposerAnchor {
   x: number;
   y: number;
   avoid?: { left: number; top: number; right: number; bottom: number };
+  /**
+   * Try below and above before the sides: what is avoided is a span on a waveform, which runs on to the left and right of it (a note
+   * box beside it would cover the sound that comes next)
+   */
+  vertical?: boolean;
 }
 
 /** Keep 12 from the canvas area's edge and 12 from the mark */
@@ -28,7 +33,7 @@ const EDGE = 12;
 const GAP = 12;
 
 /**
- * Right → left → below → above: the first side with enough room is used; only when none fits (the mark nearly fills the canvas)
+ * Right → left → below → above (below → above → right → left for a span on a waveform): the first side with enough room is used; only when none fits (the mark nearly fills the canvas)
  * is it clamped into the canvas area. Rounded: on fractional pixels the text and borders blur.
  */
 function place(a: ComposerAnchor, w: number, h: number, pw: number, ph: number) {
@@ -36,14 +41,19 @@ function place(a: ComposerAnchor, w: number, h: number, pw: number, ph: number) 
   const clampY = (y: number) => Math.max(EDGE, Math.min(y, ph - h - EDGE));
   const m = a.avoid;
   const fits = (p: { x: number; y: number }) => p.x >= EDGE && p.x + w <= pw - EDGE && p.y >= EDGE && p.y + h <= ph - EDGE;
-  const ok = m
+  const sides = m
     ? [
         { x: m.right + GAP, y: clampY(m.top) },
         { x: m.left - GAP - w, y: clampY(m.top) },
+      ]
+    : [];
+  const ends = m
+    ? [
         { x: clampX(m.left), y: m.bottom + GAP },
         { x: clampX(m.left), y: m.top - GAP - h },
-      ].find(fits)
-    : undefined;
+      ]
+    : [];
+  const ok = (a.vertical ? [...ends, ...sides] : [...sides, ...ends]).find(fits);
   const p = ok ?? { x: clampX(a.x), y: clampY(a.y) };
   return { x: Math.round(p.x), y: Math.round(p.y) };
 }
@@ -64,6 +74,8 @@ export function Composer(props: {
    * an "Overall Comment" (timed = there is a time now)
    */
   title: string | ((timed: boolean) => string);
+  /** A sound file: the words that say "video" say "audio" */
+  audio?: boolean;
   /** Video: gets the current playback time, used to set the start / end of the span */
   currentTime?: () => number;
   /** The video's constant frame rate, when known: the chips show the time in the format chosen in Settings (timeFormat.ts) */
@@ -100,7 +112,11 @@ export function Composer(props: {
   const { tip } = useShortcuts();
   // In frames the chips hold bare frame numbers, so the label in front says "Frame" instead of "Time"
   const showAt = (t: number) => clock(t, prefs.timeFormat, props.fps);
-  const timeLabel = intl.formatMessage({ id: formatFor(prefs.timeFormat, props.fps) === "frames" ? "composer.frame" : "composer.time" });
+  const kind = { kind: props.audio ? "audio" : "video" };
+  const timeLabel = intl.formatMessage(
+    { id: formatFor(prefs.timeFormat, props.fps) === "frames" ? "composer.frame" : "composer.time" },
+    kind,
+  );
   const [category, setCategory] = useState(props.initial.category);
   const [body, setBody] = useState(props.initial.body);
   const [time, setTime] = useState(props.initial.time);
@@ -220,7 +236,7 @@ export function Composer(props: {
     const now = props.currentTime();
     const start = time?.start ?? now;
     // The video is still at the start time: clicking now would do nothing, so tell the user to move the video first
-    if (Math.abs(now - start) < 0.01) return hint(intl.formatMessage({ id: "composer.rangeHint" }));
+    if (Math.abs(now - start) < 0.01) return hint(intl.formatMessage({ id: "composer.rangeHint" }, kind));
     setTimeHint(undefined);
     setTime(now > start ? { start, end: now } : { start: now, end: start });
   };
@@ -347,8 +363,8 @@ export function Composer(props: {
                   <button
                     className="time-clear"
                     onClick={() => setTime(undefined)}
-                    title={intl.formatMessage({ id: "composer.clearTimeTitle" })}
-                    aria-label={intl.formatMessage({ id: "composer.clearTime" })}
+                    title={intl.formatMessage({ id: "composer.clearTimeTitle" }, kind)}
+                    aria-label={intl.formatMessage({ id: "composer.clearTime" }, kind)}
                   >
                     <CloseIcon />
                   </button>
@@ -380,8 +396,8 @@ export function Composer(props: {
       )}
       {!time && props.timeOptional && props.currentTime && (
         <div className="composer-time">
-          <span className="muted">{intl.formatMessage({ id: "composer.time" })}</span>
-          <span>{intl.formatMessage({ id: "composer.wholeVideo" })}</span>
+          <span className="muted">{intl.formatMessage({ id: "composer.time" }, kind)}</span>
+          <span>{intl.formatMessage({ id: "composer.wholeVideo" }, kind)}</span>
           <button className="link-btn" onClick={setStart} title={tip(intl.formatMessage({ id: "composer.addTimeTitle" }), "play.rangeIn")}>
             <PlusIcon />
             {intl.formatMessage({ id: "composer.addTime" })}
@@ -401,7 +417,9 @@ export function Composer(props: {
         value={body}
         onChange={(e) => setBody(e.target.value)}
         readOnly={props.saving}
-        placeholder={intl.formatMessage({ id: props.keepDrawing ? "composer.placeholderMarks" : "composer.placeholder" })}
+        placeholder={intl.formatMessage({
+          id: props.keepDrawing ? "composer.placeholderMarks" : props.audio ? "composer.placeholderAudio" : "composer.placeholder",
+        })}
         rows={3}
         spellCheck={false}
       />

@@ -523,6 +523,19 @@
   overflow-wrap: anywhere;
   text-wrap: pretty;
 }
+/* A new feature (NEWS in onboarding.ts): a quiet "New" in the accent, the feature's name, then the sentence one gray level down, so the name leads */
+.hint-new {
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption);
+  color: var(--accent);
+}
+.hint-title {
+  margin-top: 4px;
+  font-weight: 600;
+}
+.hint-body {
+  color: var(--text-2);
+}
 .hint-actions {
   display: flex;
   flex-wrap: wrap;
@@ -643,6 +656,16 @@
 }
 .annot-badge.is-dim {
   opacity: var(--dim);
+}
+/* A mark lit for a moment during playback (data-fade, markFade.ts): VideoPlayer sets --fade every frame, so no transition (it would lag behind) */
+.annot-shape[data-fade],
+.annot-badge[data-fade] {
+  opacity: var(--fade, 1);
+  transition: none;
+}
+.annot-shape.is-dim[data-fade],
+.annot-badge.is-dim[data-fade] {
+  opacity: calc(var(--dim) * var(--fade, 1));
 }
 /* The clicked mark (the color bar sits next to it): a blue ring outside the white ring (blue means interactive; same as a picked mark in the capture overlay) */
 .annot-badge.is-picked {

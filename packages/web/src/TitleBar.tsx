@@ -18,6 +18,10 @@ export interface CaptureControls {
   /** The setting "Hide this window while capturing" */
   hide: boolean;
   start: () => void;
+  /** Go straight to recording a region; absent where the shell cannot record (the Mac) */
+  record?: () => void;
+  /** The recording shortcut; empty if unset or not registered */
+  recordHotkey?: string;
   setHide: (hide: boolean) => void;
   openSettings: () => void;
 }
@@ -131,6 +135,16 @@ export function TitleBar(props: {
           align="right"
           trigger={() => <ChevronIcon />}
           items={[
+            ...(capture.record
+              ? [
+                  {
+                    label: intl.formatMessage({ id: "menu.file.record" }),
+                    hint: keycaps(prettyKeys(capture.recordHotkey ?? ""), (id) => intl.formatMessage({ id })),
+                    onClick: capture.record,
+                  },
+                  "-" as const,
+                ]
+              : []),
             {
               label: intl.formatMessage({ id: "titlebar.hideWindow" }),
               checked: capture.hide,

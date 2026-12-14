@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useState } from "react";
 import { useIntl } from "react-intl";
-import { call, logError, type CaptureSettings, type WindowAction, type WindowState } from "./host";
+import { call, logError, platform, type CaptureSettings, type WindowAction, type WindowState } from "./host";
 import { keycaps, prettyKeys } from "./hotkey";
 import { dismissTooltip } from "./Tooltip";
 
@@ -49,6 +49,9 @@ export function useCaptureControls(opts: {
   const [captureProblem, setCaptureProblem] = useState<string>();
   /** Hide this window first when capturing from within it (Settings → Screen Capture; also switchable in the small arrow next to the title bar button) */
   const [captureHide, setCaptureHide] = useState(true);
+  /** The shell can record the screen (Windows): its entries are shown. recordHotkey: the shortcut that goes straight to recording, empty if unset or not registered */
+  const [canRecord, setCanRecord] = useState(false);
+  const [recordHotkey, setRecordHotkey] = useState("");
   // Said out loud only when something changed since the last launch (the shell decides, CaptureSettings.HotkeyWorked): the shortcut stopped working (another program took it),
   // or the shell replaced the default one the user had been using (it would type a character). Not at every launch, and never on the first one (it would land on the tutorial;
   // the Capture button's mark says why)
@@ -71,6 +74,8 @@ export function useCaptureControls(opts: {
           setCaptureHotkey(c.hotkeyError ? "" : c.hotkey);
           setCaptureProblem(c.hotkeyError ?? undefined);
           setCaptureHide(c.hideWindow);
+          setCanRecord(platform !== "mac" && c.recordSystemSound !== undefined);
+          setRecordHotkey(c.recordHotkeyError ? "" : (c.recordHotkey ?? ""));
           // The shell hands a change out only once, so this fires once even when the page reloads
           const text = changeText(c);
           if (text) tellProblem(text);
@@ -87,6 +92,13 @@ export function useCaptureControls(opts: {
         logError("Screen Capture", e);
         opts.notifyError(intl.formatMessage({ id: "app.capture.failed" }, { reason: e.message }), e);
       });
+  const startRecord = () =>
+    void dismissTooltip()
+      .then(() => call("recordStart"))
+      .catch((e: Error) => {
+        logError("Screen recording", e);
+        opts.notifyError(intl.formatMessage({ id: "app.capture.failed" }, { reason: e.message }), e);
+      });
   const setCaptureHideAlways = (hide: boolean) =>
     void call("setCaptureSettings", { hideWindow: hide })
       .then((c) => {
@@ -94,5 +106,5 @@ export function useCaptureControls(opts: {
         opts.onNotify(intl.formatMessage({ id: c.hideWindow ? "app.capture.hideOn" : "app.capture.hideOff" }));
       })
       .catch((e: Error) => opts.onNotify(e.message));
-  return { captureHotkey, captureProblem, captureHide, startCapture, setCaptureHideAlways };
+  return { captureHotkey, captureProblem, captureHide, startCapture, setCaptureHideAlways, canRecord, recordHotkey, startRecord };
 }

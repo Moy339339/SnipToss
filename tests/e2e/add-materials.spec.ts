@@ -240,6 +240,18 @@ test("Opening a new file from the context menu while the app is running adds a r
   await expect(app.page).toHaveTitle("hero.png");
 });
 
+test("The shell asks for a file that is new in a folder already in the library (a second screen recording, a new file opened from the context menu): the folder is scanned again and the file is listed and opened", async ({
+  app,
+}) => {
+  await app.open();
+  await expect(row(app, "hero.png")).toBeVisible();
+  const added = join(app.project, "assets", "just-saved.png");
+  copyFileSync(HERO(app), added);
+  app.host.openFromOutside([added]);
+  await expect(row(app, "just-saved.png")).toBeVisible();
+  await expect(app.page).toHaveTitle("just-saved.png");
+});
+
 test("Opening a moved project from the context menu while the app is running says it was recognized and replaces the list entry in place", async ({ app }) => {
   app.host.entries = [{ path: app.project, pinned: true }];
   const to = moveProject(app);

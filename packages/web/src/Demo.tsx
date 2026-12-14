@@ -11,6 +11,9 @@ import { reduceMotion } from "./typeScale";
  *   paste: what follows the last step (paste to the AI, the picture comes back changed); whole: an overall comment, which has no place on the picture
  * - capture: Screen Capture, in the hint next to its button (Hint.tsx): press the button, the screen dims, drag over what to capture,
  *   box a place in it and write the note, press Done, paste the picture to the AI
+ * - record: Screen Capture's other mode, in the bubble that tells upgraded installs about it: press the button, choose Recording on the bar
+ *   at the top of the screen, drag over what to record, Start; a red frame while the page moves and the time runs, Done, and the video opens in the window and plays
+ * - screen: capture, then record (where the shell can record, the hint next to Screen Capture acts out both)
  * - the other first-use hints (Hint.tsx), one feature each: pin (click to pin; while writing, click elsewhere and the same note marks
  *   another place), color (click a mark, pick a color from the row beside it), drawing (a line left without a word, by a click on the
  *   blank canvas, stays, unnumbered; a double-click on it adds the note), kinds (copied as text it goes to an AI working in a terminal, as images to a chat on the web),
@@ -19,7 +22,22 @@ import { reduceMotion } from "./typeScale";
  * With "reduce motion" on in the system it shows one still frame instead
  */
 export type DemoScene =
-  "loop" | "tool" | "mark" | "write" | "copy" | "paste" | "whole" | "capture" | "pin" | "color" | "drawing" | "kinds" | "video";
+  | "loop"
+  | "tool"
+  | "mark"
+  | "write"
+  | "copy"
+  | "paste"
+  | "whole"
+  | "capture"
+  | "record"
+  | "screen"
+  | "pin"
+  | "color"
+  | "drawing"
+  | "kinds"
+  | "video"
+  | "audio";
 
 /** A part of the 720 × 450 miniature that the box shows */
 interface View {
@@ -45,12 +63,16 @@ const VIEWS: Record<DemoScene, View> = {
   paste: { x: 120, y: 24, w: 600, h: 418 },
   // The top right of the window, where the Capture button is; what is on the screen is drawn in this part
   capture: { x: 304, y: 0, w: 416, h: 260 },
+  record: { x: 304, y: 0, w: 416, h: 260 },
+  screen: { x: 304, y: 0, w: 416, h: 260 },
   pin: PICTURE,
   color: PICTURE,
   drawing: PICTURE,
   kinds: DOCK,
   // The picture and the play bar under it
   video: { ...CANVAS, y: 116 },
+  // The waveform, where the picture would be
+  audio: PICTURE,
 };
 /** Screen Capture ends on the AI's window: the same proportions, further back */
 const CAPTURE_CHAT: View = { x: 150, y: 46, w: 624, h: 390 };
@@ -71,6 +93,20 @@ const CAP_SEL = { x: 330, y: 70, w: 220, h: 156 };
 const CAP_BOX = { x: 454, y: 107, w: 36, h: 102 };
 const CAP_NOTE = { x: 497, y: 112 };
 const CAP_DONE = { x: 529, y: 242 };
+/**
+ * Recording: the mode bar at the top of the screen and its Recording half, the bar of a selection to be recorded (Start at its right end),
+ * the bar while recording (Done at its right end), and the view of the window where the video opens
+ */
+const MODES = { x: 470, y: 6 };
+const MODE_REC = { x: MODES.x + 64, y: MODES.y + 11 };
+const REC_BAR = { x: CAP_SEL.x + CAP_SEL.w - 100, y: CAP_SEL.y + CAP_SEL.h + 6 };
+const REC_START = { x: REC_BAR.x + 79, y: REC_BAR.y + 10 };
+const LIVE_BAR = { x: CAP_SEL.x + CAP_SEL.w / 2 - 54, y: CAP_SEL.y + CAP_SEL.h + 8 };
+const REC_DONE = { x: LIVE_BAR.x + 99, y: LIVE_BAR.y + 10 };
+/** The window with the recording open: the picture and the play bar under it, in the proportions of the capture view */
+const REC_VIEW: View = { x: 108, y: 122, w: 464, h: 290 };
+/** The recorded clip, as a miniature of the page's chart: bar heights (0–1) */
+const CLIP_BARS = [0.45, 0.68, 0.55, 0.95, 0.74];
 /** Pin: the two grapefruit slices, one note for both */
 const PIN_A = { x: 379, y: 198 };
 const PIN_B = { x: 482, y: 292 };
@@ -96,6 +132,15 @@ const VBAR = { x: 152, y: 374 };
 const TRACK = { x: 30, w: 286 };
 const PLAY = { x: VBAR.x + 13, y: VBAR.y + 19 };
 const TRACK_MARK = { x: VBAR.x + TRACK.x + TRACK.w * MARK_T, y: VBAR.y + 10 };
+/** A sound file: the waveform where the picture would be, the span dragged over it (fractions of its width), and the note under the span */
+const WAVE = { x: 152, y: 196, w: 376, h: 96 };
+const SPAN = { from: 0.44, to: 0.7 };
+const NOTE_A = { x: WAVE.x + WAVE.w * SPAN.from, y: WAVE.y + WAVE.h + 12 };
+/** Bar heights (0–1), in bursts like speech; the same every time */
+const BARS = Array.from({ length: Math.floor(WAVE.w / 6) }, (_, i) => {
+  const burst = Math.abs(Math.sin(i * 0.42 + 0.6) * Math.sin(i * 0.11 + 1.2));
+  return Math.max(0.05, Math.min(1, burst ** 0.7 * (0.5 + 0.5 * Math.abs(Math.sin(i * 1.9)))));
+});
 const GLIDE = "cubic-bezier(.45,0,.2,1)";
 
 const STOP = Symbol("stop");
@@ -185,7 +230,7 @@ function play(root: HTMLElement, scene: DemoScene, onPhase: (n: 1 | 2 | 3) => vo
     });
     const going = [
       cur.animate(frames, { duration: ms, fill: "forwards" }),
-      ink.animate([{ strokeDashoffset: 100 }, { strokeDashoffset: 0 }], { duration: ms, fill: "forwards" }),
+      ink.animate([{ strokeDashoffset: 101 }, { strokeDashoffset: 0 }], { duration: ms, fill: "forwards" }),
     ];
     await wait(ms);
     const end = ink.getPointAtLength(len);
@@ -214,6 +259,13 @@ function play(root: HTMLElement, scene: DemoScene, onPhase: (n: 1 | 2 | 3) => vo
       };
       requestAnimationFrame(frame);
     });
+  /** The sound file: how far it has played (0–1 of the waveform), which is where its playhead is */
+  const playedTo = (k: number) => {
+    el("wlit").style.width = `${k * WAVE.w}px`;
+    el("whead").style.transform = `translateX(${k * WAVE.w}px)`;
+  };
+  const spanned = () =>
+    Object.assign(el("wspan").style, { left: `${WAVE.w * SPAN.from}px`, width: `${WAVE.w * (SPAN.to - SPAN.from)}px`, opacity: "1" });
   const pickRect = async () => {
     await move(RECT_TOOL.x, RECT_TOOL.y, 550);
     await wait(100);
@@ -288,15 +340,18 @@ function play(root: HTMLElement, scene: DemoScene, onPhase: (n: 1 | 2 | 3) => vo
   const reset = () => {
     for (const a of root.getAnimations({ subtree: true })) if (!(a instanceof CSSAnimation) && !(a instanceof CSSTransition)) a.cancel();
     root.classList.add("is-still");
-    root.classList.remove("is-pic", "is-fixed", "is-video");
+    root.classList.remove("is-pic", "is-fixed", "is-video", "is-audio", "is-rec");
     for (const e of root.querySelectorAll(".dm-scene [class*='is-']")) {
       for (const c of Array.from(e.classList))
-        if (/^is-(show|on|over|typing|down|done|replied|picked|recolored|playing)$/.test(c)) e.classList.remove(c);
+        if (/^is-(show|on|over|typing|down|done|replied|picked|recolored|playing|live|record)$/.test(c)) e.classList.remove(c);
     }
+    el("rtime").textContent = "0:00";
     rect.style.cssText = "";
     sel.style.cssText = "";
     capRect.style.cssText = "";
     pic.style.cssText = "";
+    el("wspan").style.cssText = "";
+    playedTo(0);
     ink.style.strokeDashoffset = "";
     drag.style.opacity = "0";
     tool("select");
@@ -492,11 +547,14 @@ function play(root: HTMLElement, scene: DemoScene, onPhase: (n: 1 | 2 | 3) => vo
       click();
       on("cap", "is-on");
       await wait(350);
-      // The window steps aside and the screen dims: the selection, still empty, darkens everything around it
+      // The window steps aside and the screen dims: the selection, still empty, darkens everything around it.
+      // Where the shell records too (the screen scene), the bar at the top says Screenshot, and goes once a region is dragged
       on("desk", "is-show");
+      if (scene === "screen") on("modes", "is-show");
       await wait(450);
       placed(sel, { ...CAP_SEL, w: 0, h: 0 });
       await move(CAP_SEL.x, CAP_SEL.y, 600);
+      off("modes", "is-show");
       await wait(150);
       await dragOut(sel, CAP_SEL, 850);
       on("capbar", "is-show");
@@ -532,6 +590,72 @@ function play(root: HTMLElement, scene: DemoScene, onPhase: (n: 1 | 2 | 3) => vo
       await wait(1100);
       on("ai", "is-replied");
       await wait(2400);
+    },
+    async record() {
+      root.classList.add("is-pic");
+      point(520, 150);
+      settle();
+      await wait(600);
+      on("cur", "is-show");
+      await move(CAP_BUTTON.x, CAP_BUTTON.y, 650);
+      await wait(100);
+      click();
+      on("cap", "is-on");
+      await wait(350);
+      // The screen dims, and the bar at its top says what the selection will make: Screenshot, until Recording is chosen
+      on("desk", "is-show");
+      placed(sel, { ...CAP_SEL, w: 0, h: 0 });
+      on("modes", "is-show");
+      await wait(550);
+      await move(MODE_REC.x, MODE_REC.y, 600);
+      await wait(100);
+      click();
+      on("modes", "is-record");
+      await wait(500);
+      await move(CAP_SEL.x, CAP_SEL.y, 600);
+      off("modes", "is-show");
+      await wait(150);
+      await dragOut(sel, CAP_SEL, 850);
+      on("recbar", "is-show");
+      await wait(450);
+      await move(REC_START.x, REC_START.y, 500);
+      await wait(100);
+      click();
+      await pushed("recstart");
+      // Recording: a red frame instead of the dimmed screen, the bar under it with the time, and the page moving inside
+      off("recbar", "is-show");
+      on("sel", "is-live");
+      on("desk", "is-live");
+      on("livebar", "is-show");
+      const time = el("rtime");
+      for (const s of [1, 2, 3]) {
+        await wait(700);
+        time.textContent = `0:0${s}`;
+      }
+      await move(REC_DONE.x, REC_DONE.y, 450);
+      await wait(100);
+      click();
+      await pushed("recdone");
+      await wait(120);
+      // Done: the screen goes, and the video opens in the window and plays
+      off("livebar", "is-show");
+      sel.style.opacity = "0";
+      off("desk", "is-show", "is-live");
+      off("cap", "is-on");
+      off("cur", "is-show");
+      root.classList.add("is-video", "is-rec");
+      await camera(REC_VIEW, 650);
+      on("vplay", "is-playing");
+      await playTo(1, 2400);
+      off("vplay", "is-playing");
+      await wait(1400);
+    },
+    async screen() {
+      await scenes.capture();
+      root.classList.add("is-out");
+      await wait(450);
+      reset();
+      await scenes.record();
     },
     async pin() {
       root.classList.add("is-pic");
@@ -682,12 +806,45 @@ function play(root: HTMLElement, scene: DemoScene, onPhase: (n: 1 | 2 | 3) => vo
       on("vbadge", "is-show");
       await wait(1900);
     },
+    async audio() {
+      root.classList.add("is-pic", "is-audio");
+      playedTo(0.1);
+      point(300, 340);
+      settle();
+      await wait(500);
+      on("cur", "is-show");
+      const y = WAVE.y + WAVE.h / 2;
+      // A click jumps there
+      await press(WAVE.x + WAVE.w * 0.27, y, 650);
+      playedTo(0.27);
+      await wait(550);
+      // A drag marks a span, and the note is written on it
+      await move(WAVE.x + WAVE.w * SPAN.from, y, 550);
+      await wait(120);
+      playedTo(SPAN.from);
+      const span = el("wspan");
+      Object.assign(span.style, { left: `${WAVE.w * SPAN.from}px`, width: "0px", opacity: "1" });
+      const grow = span.animate([{ width: "0px" }, { width: `${WAVE.w * (SPAN.to - SPAN.from)}px` }], {
+        duration: 800,
+        easing: GLIDE,
+        fill: "forwards",
+      });
+      await move(WAVE.x + WAVE.w * SPAN.to, y, 800);
+      spanned();
+      grow.cancel();
+      on("wspan", "is-done");
+      await wait(150);
+      await type(NOTE_A);
+      off("note", "is-show");
+      on("wbadge", "is-show");
+      await wait(1900);
+    },
   };
 
   /** One frame that says the same thing, for "reduce motion" */
   const still = () => {
     reset();
-    if (scene === "capture") {
+    if (scene === "capture" || scene === "screen") {
       root.classList.add("is-pic");
       on("cap", "is-on");
       on("desk", "is-show");
@@ -695,6 +852,25 @@ function play(root: HTMLElement, scene: DemoScene, onPhase: (n: 1 | 2 | 3) => vo
       placed(capRect, CAP_BOX);
       on("capbadge", "is-show");
       on("capbar", "is-show");
+      return settle();
+    }
+    if (scene === "record") {
+      // Recording: the red frame and the bar with the time under it
+      root.classList.add("is-pic");
+      on("cap", "is-on");
+      on("desk", "is-show");
+      placed(sel, CAP_SEL);
+      on("sel", "is-live");
+      on("livebar", "is-show");
+      el("rtime").textContent = "0:03";
+      return settle();
+    }
+    if (scene === "audio") {
+      root.classList.add("is-pic", "is-audio");
+      playedTo(SPAN.from);
+      spanned();
+      on("wspan", "is-done");
+      on("wbadge", "is-show");
       return settle();
     }
     if (scene === "pin" || scene === "drawing" || scene === "video") {
@@ -761,6 +937,18 @@ function play(root: HTMLElement, scene: DemoScene, onPhase: (n: 1 | 2 | 3) => vo
     for (const t of timers) clearTimeout(t);
     watch.disconnect();
   };
+}
+
+/** The bars of the miniature waveform, in the color of whatever holds them */
+function WaveBars() {
+  return (
+    <svg viewBox={`0 0 ${WAVE.w} ${WAVE.h}`} width={WAVE.w} height={WAVE.h} fill="currentColor">
+      {BARS.map((h, i) => (
+        // eslint-disable-next-line react/no-array-index-key -- a fixed list
+        <rect key={i} x={i * 6} y={(WAVE.h * (1 - h)) / 2} width={3} height={WAVE.h * h} rx={1} />
+      ))}
+    </svg>
+  );
 }
 
 export function Demo(props: { scene: DemoScene; onPhase?: (n: 1 | 2 | 3) => void }) {
@@ -846,6 +1034,13 @@ export function Demo(props: { scene: DemoScene; onPhase?: (n: 1 | 2 | 3) => void
         </div>
         <div className="dm-pic" data-d="pic">
           <div className="dm-after" />
+          {/* A screen recording opened in the window: the page's chart that was recorded */}
+          <div className="dm-clip">
+            <b />
+            {CLIP_BARS.map((h, n) => (
+              <i key={h} style={{ left: `${14 + n * 15}%`, height: `${h * 62}%` }} />
+            ))}
+          </div>
         </div>
         <div className="dm-glow" />
         {/* A video's play bar: play / pause, the track with the note's number above its moment, the time */}
@@ -865,6 +1060,18 @@ export function Demo(props: { scene: DemoScene; onPhase?: (n: 1 | 2 | 3) => void
             1
           </div>
           <div className="vb-time" />
+        </div>
+        {/* A sound file: its waveform (the played part lit, the playhead a line), the span dragged over it and the note's number above where it starts */}
+        <div className="dm-wave" style={{ left: WAVE.x, top: WAVE.y, width: WAVE.w, height: WAVE.h }}>
+          <WaveBars />
+          <div className="dm-wave-lit" data-d="wlit">
+            <WaveBars />
+          </div>
+          <div className="dm-wave-span" data-d="wspan" />
+          <div className="dm-wave-head" data-d="whead" />
+          <div className="dm-wave-badge" data-d="wbadge" style={{ left: WAVE.w * SPAN.from }}>
+            1
+          </div>
         </div>
         <div className="dm-rect" data-d="rect" />
         <svg className="dm-ink" viewBox="0 0 720 450">
@@ -1075,6 +1282,46 @@ export function Demo(props: { scene: DemoScene; onPhase?: (n: 1 | 2 | 3) => void
             <i key={left} className={n === 1 ? "is-used" : undefined} style={{ left }} />
           ))}
           <div className="dk-ok" data-d="capdone">
+            <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M2.5 6.5l2.5 2.5 4.5-5.5" />
+            </svg>
+          </div>
+        </div>
+        {/* Recording: the bar at the top of the screen while choosing (Screenshot | Recording: an icon and a word each) */}
+        <div className="dm-modes" data-d="modes" style={{ left: MODES.x, top: MODES.y }}>
+          <div className="dm-mode is-shot">
+            <i />
+            <b />
+          </div>
+          <div className="dm-mode is-rec">
+            <i />
+            <b />
+          </div>
+        </div>
+        {/* The bar of a selection to be recorded: the two modes (Recording lit), cancel, Start */}
+        <div className="dm-recbar" data-d="recbar" style={{ left: REC_BAR.x, top: REC_BAR.y }}>
+          <i className="rb-mode" style={{ left: 3 }} />
+          <i className="rb-mode is-rec" style={{ left: 19 }} />
+          <i className="rb-sep" style={{ left: 37 }} />
+          <i className="rb-x" style={{ left: 44 }} />
+          <div className="dk-ok" data-d="recstart">
+            <svg viewBox="0 0 12 12" fill="currentColor">
+              <circle cx="6" cy="6" r="3" />
+            </svg>
+          </div>
+        </div>
+        {/* While recording, under the red frame: the red dot and the time, the two sound switches, pause, Done */}
+        <div className="dm-livebar" data-d="livebar" style={{ left: LIVE_BAR.x, top: LIVE_BAR.y }}>
+          <i className="lb-dot" />
+          <span className="lb-time" data-d="rtime">
+            0:00
+          </span>
+          <i className="rb-sep" style={{ left: 42 }} />
+          <i className="lb-sound" style={{ left: 48 }} />
+          <i className="lb-sound" style={{ left: 60 }} />
+          <i className="rb-sep" style={{ left: 74 }} />
+          <i className="lb-pause" style={{ left: 80 }} />
+          <div className="lb-done" data-d="recdone">
             <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
               <path d="M2.5 6.5l2.5 2.5 4.5-5.5" />
             </svg>

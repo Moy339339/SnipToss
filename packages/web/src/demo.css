@@ -997,6 +997,254 @@
 .dk-ok.is-down {
   transform: scale(0.9);
 }
+
+/* ---- Recording: the mode bar at the top of the screen, the bar of a selection to be recorded, the red frame and the bar while recording ---- */
+.dm-modes {
+  width: 86px;
+  height: 22px;
+  border-radius: 7px;
+  background: var(--surface-2);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-pop);
+  opacity: 0;
+  transform: translateY(-4px);
+  transition:
+    opacity 0.2s,
+    transform 0.2s var(--ease);
+}
+.dm-modes.is-show {
+  opacity: 1;
+  transform: none;
+}
+.dm-mode {
+  top: 1px;
+  width: 40px;
+  height: 18px;
+  border-radius: 5px;
+  border: 1px solid transparent;
+  transition:
+    background 0.16s,
+    border-color 0.16s;
+}
+.dm-mode.is-shot {
+  left: 1px;
+}
+.dm-mode.is-rec {
+  left: 43px;
+}
+/* The chosen mode: a lighter ground and an outline, as on the overlay (the blue is for tools) */
+.dm-modes:not(.is-record) .dm-mode.is-shot,
+.dm-modes.is-record .dm-mode.is-rec {
+  background: var(--hover);
+  border-color: var(--border-strong);
+}
+.dm-mode i {
+  left: 5px;
+  top: 4px;
+  width: 8px;
+  height: 8px;
+  border: 1.5px dashed var(--text-2);
+  border-radius: 2px;
+}
+.dm-mode.is-rec i {
+  border-style: solid;
+  border-radius: 50%;
+}
+.dm-mode.is-rec i::after,
+.rb-mode.is-rec::after {
+  content: "";
+  position: absolute;
+  inset: 1.5px;
+  border-radius: 50%;
+  background: var(--danger);
+}
+.dm-mode b {
+  left: 17px;
+  top: 6px;
+  width: 16px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--border-strong);
+}
+.dm-modes:not(.is-record) .dm-mode.is-shot b,
+.dm-modes.is-record .dm-mode.is-rec b {
+  background: var(--text-2);
+}
+.dm-recbar {
+  width: 100px;
+  height: 20px;
+  border-radius: 6px;
+  background: var(--surface-2);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-pop);
+  opacity: 0;
+  transform: translateY(-4px);
+  transition:
+    opacity 0.2s,
+    transform 0.2s var(--ease);
+}
+.dm-recbar.is-show {
+  opacity: 1;
+  transform: none;
+}
+.rb-mode {
+  top: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  border: 1px solid transparent;
+}
+.rb-mode::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 2px;
+  width: 8px;
+  height: 8px;
+  box-sizing: border-box;
+  border: 1.5px dashed var(--text-2);
+  border-radius: 2px;
+}
+.rb-mode.is-rec {
+  background: var(--hover);
+  border-color: var(--border-strong);
+}
+.rb-mode.is-rec::before {
+  border: 1.5px solid var(--text);
+  border-radius: 50%;
+}
+.rb-mode.is-rec::after {
+  inset: 5px;
+}
+.rb-sep {
+  top: 5px;
+  width: 1px;
+  height: 8px;
+  background: var(--border-strong);
+}
+.rb-x {
+  top: 2px;
+  width: 14px;
+  height: 14px;
+}
+.rb-x::before,
+.rb-x::after {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 6px;
+  width: 8px;
+  height: 1.5px;
+  border-radius: 1px;
+  background: var(--text-2);
+  transform: rotate(45deg);
+}
+.rb-x::after {
+  transform: rotate(-45deg);
+}
+/* Recording: a red frame instead of the dimmed screen, and the page inside moves */
+.dm-sel.is-live {
+  border-color: var(--danger);
+  box-shadow: none;
+}
+.dm-desk.is-live .dk-chart i,
+.demo.is-rec .dm-clip i {
+  transform-origin: 50% 100%;
+  animation: dm-live 0.8s var(--ease) infinite alternate;
+}
+.dm-desk.is-live .dk-chart i:nth-of-type(2n),
+.demo.is-rec .dm-clip i:nth-of-type(2n) {
+  animation-delay: -0.4s;
+}
+@keyframes dm-live {
+  to {
+    transform: scaleY(0.6);
+  }
+}
+.dm-livebar {
+  width: 108px;
+  height: 20px;
+  border-radius: 6px;
+  background: var(--surface-2);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-pop);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.dm-livebar.is-show {
+  opacity: 1;
+}
+.lb-dot {
+  left: 7px;
+  top: 6px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--danger);
+}
+.lb-time {
+  left: 17px;
+  top: 2px;
+  font-size: 10px;
+  line-height: 14px;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.lb-sound {
+  top: 5px;
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid var(--text-2);
+  border-radius: 2px;
+}
+.lb-pause {
+  top: 5px;
+  width: 7px;
+  height: 8px;
+  border-left: 2px solid var(--text-2);
+  border-right: 2px solid var(--text-2);
+}
+.lb-done {
+  left: 92px;
+  top: 2px;
+  width: 14px;
+  height: 14px;
+  color: var(--accent);
+  transition: transform 0.1s;
+}
+.lb-done svg {
+  left: 1px;
+  top: 1px;
+  width: 12px;
+  height: 12px;
+}
+.lb-done.is-down {
+  transform: scale(0.85);
+}
+/* A screen recording opened in the window: the recorded page's chart takes the picture's place */
+.dm-clip {
+  inset: 0;
+  background: #f6f7f9;
+  opacity: 0;
+}
+.demo.is-rec .dm-clip {
+  opacity: 1;
+}
+.dm-clip b {
+  left: 10%;
+  top: 12%;
+  width: 26%;
+  height: 4%;
+  border-radius: 3px;
+  background: #8b949e;
+}
+.dm-clip i {
+  bottom: 12%;
+  width: 9%;
+  border-radius: 3px 3px 0 0;
+  background: #7c93f5;
+}
+
 /* What Screen Capture pastes to the AI: one picture, the capture with its mark and the note in a strip under it */
 .dm-mecap {
   right: 18px;
@@ -1169,8 +1417,9 @@
   stroke-width: 2.5;
   stroke-linecap: round;
   stroke-linejoin: round;
-  stroke-dasharray: 100;
-  stroke-dashoffset: 100;
+  /* Hidden until drawn, round cap included: a dash ending exactly at the start (dasharray 100, offset 100) still drew its round cap as a dot */
+  stroke-dasharray: 100 102;
+  stroke-dashoffset: 101;
 }
 /* Copy as images: done like Copy as text */
 .dm-btn.is-img {
@@ -1417,6 +1666,75 @@
 .dm-ai.wb-ai {
   left: 10px;
   top: 168px;
+}
+/* A sound file: the waveform where the picture would be (no picture, none of the drawing tools). The played part is lit, the playhead is
+   a line, a span dragged over it is in the interaction color and, once its note is being written, in the neutral of a timestamped comment */
+.dm-wave {
+  color: var(--wave);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.demo.is-audio .dm-wave {
+  opacity: 1;
+}
+.demo.is-audio .dm-pic,
+.demo.is-audio .dm-glow,
+.demo.is-audio .dm-tool:not(.is-wide),
+.demo.is-audio .dm-sep {
+  opacity: 0;
+}
+.dm-wave svg {
+  left: 0;
+  top: 0;
+}
+.dm-wave-lit {
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 100%;
+  overflow: hidden;
+  color: var(--accent);
+}
+.dm-wave-head {
+  left: -1px;
+  top: -3px;
+  width: 2px;
+  height: calc(100% + 6px);
+  background: #fff;
+}
+.dm-wave-span {
+  top: 0;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent-edge);
+  opacity: 0;
+  transition:
+    background 0.2s,
+    box-shadow 0.2s;
+}
+.dm-wave-span.is-done {
+  background: color-mix(in srgb, var(--text) 26%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text-2) 56%, transparent);
+}
+.dm-wave-badge {
+  top: -19px;
+  width: 13px;
+  height: 13px;
+  margin-left: -6.5px;
+  border-radius: 3px;
+  background: var(--hover-over);
+  color: var(--text-2);
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+  font-size: 8px;
+  font-weight: 600;
+  line-height: 13px;
+  text-align: center;
+  transform: scale(0);
+  transition: transform 0.2s;
+}
+.dm-wave-badge.is-show {
+  transform: scale(1);
 }
 /* A video: the picture pans while it plays (Demo.tsx moves background-position), the play bar under it */
 .demo.is-video .dm-pic {

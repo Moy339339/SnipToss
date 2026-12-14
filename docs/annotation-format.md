@@ -20,7 +20,7 @@ Versions:
 | `pizhu/1` | First version. A subset of the newer versions and read as usual; a file the app modifies is written back in the current version |
 
 Additions that only add optional content do not bump the version number; from 1.0.0 on, the document states from which app version they exist. Everything described here is already in 1.0.0, including the optional `project.json` (the language of REVIEW.md), a note's `material_sha256` (which version of the item it was written on), a note's `color` (a color picked for its marks) and a `color` on each entry of `anchor.shapes` (a color picked for one place).
-Added later: a note's `material_size` (the item's size when the note was written; from 1.2.3); a video's `material.frame_rate` (frames per second; from 1.3.0); `drawings` (lines and boxes drawn without a note; from 1.3.0); a note's `material_mtime` (the item file's modification time when the note was written; from 1.6.0).
+Added later: a note's `material_size` (the item's size when the note was written; from 1.2.3); a video's `material.frame_rate` (frames per second; from 1.3.0); `drawings` (lines and boxes drawn without a note; from 1.3.0); a note's `material_mtime` (the item file's modification time when the note was written; from 1.6.0); sound files, `material.kind` = `audio`, and a note's `anchor.sound` (marked on the sound; both from 1.7.0).
 
 ## Where it lives
 
@@ -74,10 +74,10 @@ Whether the notes themselves are committed to git is up to the user; the app doe
   "schema": "sniptoss/5",
   "material": {
     "path": "assets/hero.png",          // relative path
-    "kind": "image",                    // image | video | pdf | slides
+    "kind": "image",                    // image | video | audio | pdf | slides
     "sha256": "9f2c…",                  // SHA-256 of the item when the first note was written; each note also records its own (material_sha256), which takes precedence
-    "width": 1920, "height": 1080,      // pixel size of an image/video; not written for pdf/slides, see each page
-    "duration": 63.2,                   // video only: seconds
+    "width": 1920, "height": 1080,      // pixel size of an image/video; not written for audio; not written for pdf/slides, see each page
+    "duration": 63.2,                   // video and audio: seconds
     "frame_rate": 30,                   // video only, optional (from 1.3.0): frames per second, see "Frame numbers" below
     "pages": [{ "width": 960, "height": 540 }]  // pdf/slides only: the size of each page (PDF points / slide pixels)
   },
@@ -91,6 +91,12 @@ Times are always stored in seconds. When the video file has **one constant frame
 (an NTSC rate is written as its exact value, e.g. `29.97002997` for 30000/1001). Frames count from 0 at the start of the video, as ffmpeg and code-driven video tools do:
 **frame = ⌊seconds × frame_rate⌋**. The text for agents (`REVIEW.md`, Copy as Text) then gives the frame rate after the video's size and duration, and the frames after each time, e.g. `00:12.500–00:15.000 (frames 375–450)`.
 Without `frame_rate` (WebM and other containers, variable frame rate, or a header that can't be read) only seconds are given: a frame number computed from a guessed rate would point at the wrong frame.
+
+### Sound files (from 1.7.0)
+
+`material.kind` is `audio` for a sound file (MP3, WAV, M4A, FLAC, Ogg; AAC and Opus when turned on in Settings). `material` carries `duration` and no `width` / `height` / `frame_rate`.
+A note on it is marked on its waveform: `anchor.time` with a `start` (one moment) or a `start` and an `end` (a span), in seconds as for a video, and `anchor.sound` = `true` (see below); a note about the whole file has an empty `anchor`.
+There is no picture to draw on, so a note has no `shapes` and no `snapshot`, and the file has no `drawings`. `REVIEW.md` and Copy as Text give the time of each note.
 
 Where `width` / `height` come from for some image types:
 
@@ -122,7 +128,8 @@ Remarks that are not about one particular file but about a whole folder ("this b
   "body": "The title text is too thin; switch to a bolder sans-serif face",
   "anchor": {
     "page": 3,                          // pdf/slides only: the page number, starting at 1
-    "time": { "start": 12.5, "end": 15.0 },  // video only: seconds; omit end when only a single point in time is marked
+    "time": { "start": 12.5, "end": 15.0 },  // video and audio: seconds; omit end when only a single point in time is marked
+    // "sound": true,                   // optional (from 1.7.0), instead of shapes: marked on the sound, see below
     "shapes": [                         // where this comment is marked (since sniptoss/5; an array even for one place). All coordinates are normalized to 0–1, with the origin at the top left
       { "type": "rect", "x": 0.12, "y": 0.08, "w": 0.40, "h": 0.10 },
       { "type": "rect", "x": 0.12, "y": 0.62, "w": 0.40, "h": 0.10 }
@@ -163,6 +170,12 @@ for a freehand stroke, the parts outside the frame are cut off (a stroke that le
 The places share one number, one snapshot (every place is drawn on it), the same time (video) and the same page (PDF). The order is the order the user drew them in and means nothing else.
 
 `shapes` omitted = a comment on the whole image / whole page / whole time range. On a video, a note with `anchor.time` and no `shapes` is called a “timestamped comment” in the app (about the whole frame at that moment or over that range); one with neither `time` nor `shapes` is an “overall comment” (about the whole video). This is only how the app groups notes; the format is the same.
+
+`sound` (an optional field, from 1.7.0): `true` on a note marked on the sound, that is on the waveform of a video or a sound file: a pin (`time.start` only) or a box (`time.start` and `time.end`).
+It has `time` and no `shapes`, and is about what is heard at that moment or over that span rather than about the picture.
+The app draws it on the waveform and numbers it together with the marks on the canvas; Copy as Text and `REVIEW.md` say “On the audio track” after its time (on a sound file, where everything is the sound, the time alone).
+On a sound file every note with `time` is on the sound: when such a file is read, notes with `time` and no `shapes` get `sound: true`.
+An older version that reads it preserves it as it is (and shows the note as a timestamped comment). Only `true` means anything; any other value is dropped when the file is read.
 
 `handed_off_at` (an optional field): recorded each time the interface copies something out; the notes panel uses it to show "Copied 10:32".
 It does not count as a modification of the note, so `updated_at` is not touched; if both sides changed it at the same time, the later one wins. An older version that reads it preserves it as it is.
@@ -290,7 +303,6 @@ According to "What is supported" in `docs/design.md`, these item types and posit
 | `capture` (screenshot) | `material.source`: `{ "from": "clipboard" \| "window" \| "adb", "title": "window title", "device": "phone serial number", "at": "time" }` |
 | `web` (web page) | `material.url`; `anchor.element`: `{ "selector": "CSS selector", "text": "element text (truncated)", "rect": {x,y,w,h} (CSS pixels), "viewport": {w,h}, "scroll": {x,y} }` |
 | `text` (text/code) | `anchor.lines`: `{ "start": 12, "end": 18 }`; `anchor.quote`: the exact words being annotated |
-| `audio` | same `anchor.time` as video, with no `shapes` |
 | `document` (Word etc.) | same `anchor.page` as PDF |
 
 ## Migrating from pizhu (2026-10-17)

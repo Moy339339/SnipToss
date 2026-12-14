@@ -123,6 +123,17 @@ public class OverlayStateMachineTests
         public void RequestCancel() => Log.Add("RequestCancel");
 
         public void Finish() => Log.Add("Finish");
+
+        public bool RecordMode { get; set; }
+
+        /// <summary>As CaptureSession: refused when switching to recording with something drawn, and every layer is told</summary>
+        public void SetMode(bool record)
+        {
+            if (RecordMode == record || (record && State.Locked)) return;
+            RecordMode = record;
+            Log.Add(record ? "Mode record" : "Mode shot");
+            State.ModeChanged();
+        }
     }
 
     sealed class Layer
@@ -483,6 +494,76 @@ public class OverlayStateMachineTests
         Assert.Single(a.State.Marks);
         Assert.True(a.Press(Key.Z, ModifierKeys.Control));
         Assert.Empty(a.State.Marks);
+    }
+
+    [Fact]
+    public void V_switches_between_screenshot_and_recording_before_and_after_selecting_but_not_to_recording_once_something_is_drawn()
+    {
+        // Nothing selected yet: the mode bar is up and the key switches it
+        var none = new Layer();
+        Assert.True(none.State.ModeBarVisible);
+        Assert.True(none.State.CanRecord);
+        Assert.True(none.Press(Key.V));
+        Assert.True(none.Host.RecordMode);
+        Assert.True(none.Press(Key.V));
+        Assert.False(none.Host.RecordMode);
+        Assert.Equal(new[] { "Mode record", "Mode shot" }, none.Host.Log);
+
+        // Selected: the bar is gone (the toolbar has the modes), and the key still switches; a tool in hand is put down for recording
+        var a = new Layer().Selected();
+        Assert.False(a.State.ModeBarVisible);
+        a.State.ChooseTool(Tool.Rect);
+        Assert.True(a.Press(Key.V));
+        Assert.True(a.Host.RecordMode);
+        Assert.Equal(Tool.None, a.State.Tool);
+        Assert.NotNull(a.State.Sel);
+
+        // A mark belongs to the still picture: recording would lose it, so the button and the key do nothing
+        var b = new Layer().Selected();
+        b.State.ChooseTool(Tool.Rect);
+        b.Drag((250, 250), (300, 300));
+        b.View.NoteDraft = "框";
+        b.State.CommitNote();
+        Assert.False(b.State.CanRecord);
+        Assert.True(b.Press(Key.V));
+        b.State.SetMode(true);
+        Assert.False(b.Host.RecordMode);
+        // Undone: the selection is clean again
+        b.State.Undo();
+        Assert.True(b.State.CanRecord);
+    }
+
+    [Fact]
+    public void In_recording_mode_the_overlay_only_selects_the_tool_keys_do_nothing_and_Enter_goes_to_the_host()
+    {
+        var a = new Layer();
+        a.Host.RecordMode = true;
+        a.Selected();
+        Assert.False(a.Press(Key.R));
+        Assert.False(a.Press(Key.N));
+        Assert.False(a.Press(Key.Z, ModifierKeys.Control));
+        Assert.Equal(Tool.None, a.State.Tool);
+        Assert.False(a.State.NoteOpen);
+        // The selection is still moved with the arrow keys, and Enter is the host's to decide (it starts the recording)
+        Assert.True(a.Press(Key.Right));
+        Assert.True(a.Press(Key.Enter));
+        Assert.Contains("Finish", a.Host.Log);
+        // V goes back to a screenshot, and the tools work again
+        Assert.True(a.Press(Key.V));
+        Assert.False(a.Host.RecordMode);
+        Assert.True(a.Press(Key.R));
+        Assert.Equal(Tool.Rect, a.State.Tool);
+    }
+
+    [Fact]
+    public void Switching_to_recording_closes_an_empty_overall_comment_box()
+    {
+        var a = new Layer().Selected();
+        a.State.ToggleOverall();
+        Assert.True(a.State.NoteOpen);
+        a.State.SetMode(true);
+        Assert.True(a.Host.RecordMode);
+        Assert.False(a.State.NoteOpen);
     }
 
     [Fact]

@@ -44,7 +44,7 @@ final class MaterialScannerTests: SnipTestCase {
         for ext in [".pdf", ".pptx", ".ppt", ".txt", ".psd", ".jxl", ".avi", ".svgz", ""] {
             XCTAssertNil(MaterialKinds.kindOf("a" + ext), ext)
         }
-        XCTAssertEqual(MaterialKinds.extensions.count, 23)
+        XCTAssertEqual(MaterialKinds.extensions.count, 30)
         XCTAssertEqual(MaterialScanner.limit, 20000)
     }
 

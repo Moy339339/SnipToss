@@ -108,7 +108,7 @@ static class TestHooks
         return window.TrayIcon?.Describe() ?? new { present = false };
     }
 
-    /// <summary>left = left-click the icon; otherwise = click the menu item whose text starts with it (the tests run the Chinese UI and pass 截图批注, 打开 or 退出)</summary>
+    /// <summary>left = left-click the icon; otherwise = click the menu item whose text starts with it (the tests run the Chinese UI and pass 截屏批注, 打开 or 退出)</summary>
     public static object? TrayAct(MainWindow window, string action)
     {
         Check();
@@ -137,6 +137,7 @@ static class TestHooks
     {
         Check();
         CaptureSession.Current?.Cancel();
+        RecordingSession.Current?.Discard();
         CaptureFakes.Reset();
         if (a.TryGetProperty("off", out var off) && off.GetBoolean()) return null;
         var specs = a.GetProperty("monitors").EnumerateArray().Select(m => (
@@ -154,6 +155,8 @@ static class TestHooks
         CaptureFakes.ClipboardFailures = a.TryGetProperty("clipboardFailures", out var cf) ? cf.GetInt32() : 0;
         CaptureFakes.ToastFails = a.TryGetProperty("toastFails", out var tf) && tf.GetBoolean();
         CaptureFakes.Clipboard = CaptureFakes.Record;
+        // A recording made on the fake monitors gets a moving test picture and never reads the real screen
+        CaptureFakes.RecordingFrame = CaptureFakes.MovingBox;
         return null;
     }
 
@@ -242,6 +245,7 @@ static class TestHooks
         var window = which switch
         {
             "toast" or "error" => Toast.Open.LastOrDefault(t => t.Kind == which).Window,
+            "recording" => RecordingSession.Current?.BarWindow,
             "crash" => Application.Current.Windows.OfType<CrashDialog>().LastOrDefault(),
             "main" => main,
             _ => throw new ArgumentException($"Unknown window: {which}"),
@@ -265,6 +269,67 @@ static class TestHooks
         return new { width = bitmap.PixelWidth, height = bitmap.PixelHeight };
     }
 
+    /// <summary>
+    /// The screen recording in progress. click = click one of the bar's buttons first (pause, discard, done), as a mouse click on it would.
+    /// Returns whether one is running, paused, how much is recorded, the region, where the bar and the frame's four sides are and whether screen grabs leave them out,
+    /// and how the last recording ended (result)
+    /// </summary>
+    public static object Recording(Settings settings, JsonElement a)
+    {
+        Check();
+        if (a.ValueKind == JsonValueKind.Object && a.TryGetProperty("click", out var click))
+        {
+            var id = click.GetString()!;
+            var bar = RecordingSession.Current?.BarWindow ?? throw new InvalidOperationException("No recording is running");
+            var button = Find(bar, id) ?? throw new ArgumentException($"No button {id} on the recording bar");
+            button.RaiseEvent(new System.Windows.Input.MouseButtonEventArgs(System.Windows.Input.Mouse.PrimaryDevice, Environment.TickCount, System.Windows.Input.MouseButton.Left) { RoutedEvent = UIElement.MouseLeftButtonUpEvent });
+        }
+        // start = record this region of the real screen directly (x, y, width, height in physical pixels), without going through the capture overlay;
+        // visible = leave the frame and the bar in screen grabs, to look at them in a screenshot
+        if (a.ValueKind == JsonValueKind.Object && a.TryGetProperty("start", out var start))
+        {
+            var want = Rect(start);
+            CaptureFakes.RecordingUiVisible = a.TryGetProperty("visible", out var v) && v.GetBoolean();
+            var monitor = Native.MonitorFromPoint(new Native.POINT { X = want.X + (want.Width / 2), Y = want.Y + (want.Height / 2) }, 2);
+            var info = new Native.MONITORINFO { cbSize = Marshal.SizeOf<Native.MONITORINFO>() };
+            Native.GetMonitorInfo(monitor, ref info);
+            var m = info.rcMonitor;
+            RecordingSession.Start(
+                settings,
+                new Native.RECT { Left = want.X, Top = want.Y, Right = want.X + want.Width, Bottom = want.Y + want.Height },
+                new Int32Rect(m.Left, m.Top, m.Right - m.Left, m.Bottom - m.Top),
+                Screens.ScaleAt(want.X, want.Y),
+                null);
+        }
+        var s = RecordingSession.Current;
+        object? Window(IntPtr hwnd) => Native.GetWindowRect(hwnd, out var r)
+            ? new { x = r.Left, y = r.Top, width = r.Right - r.Left, height = r.Bottom - r.Top, excluded = GetWindowDisplayAffinity(hwnd, out var affinity) && affinity == 0x11 }
+            : null;
+        var last = CaptureFakes.Recorded;
+        return new
+        {
+            recording = s is not null,
+            paused = s?.IsPaused ?? false,
+            sound = s is null ? null : new { system = s.Sound.System, microphone = s.Sound.Microphone },
+            elapsedMs = (int)(s?.Elapsed.TotalMilliseconds ?? 0),
+            region = s is null ? null : new { x = s.Region.Left, y = s.Region.Top, width = s.Region.Right - s.Region.Left, height = s.Region.Bottom - s.Region.Top },
+            bar = s?.BarWindow is { } w ? Window(new WindowInteropHelper(w).Handle) : null,
+            time = s?.BarWindow is { } w2 ? (Find(w2, "time") as System.Windows.Controls.TextBlock)?.Text : null,
+            pauseName = s?.BarWindow is { } w3 && Find(w3, "pause") is { } p ? System.Windows.Automation.AutomationProperties.GetName(p) : null,
+            frame = s?.FrameWindows.Select(Window).ToList(),
+            result = last is null ? null : new { path = last.Path, frames = last.Frames, error = last.Error },
+        };
+    }
+
+    /// <summary>The element with this automation id under root</summary>
+    static UIElement? Find(DependencyObject root, string id)
+    {
+        if (root is UIElement e && System.Windows.Automation.AutomationProperties.GetAutomationId(e) == id) return e;
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+            if (Find(VisualTreeHelper.GetChild(root, i), id) is { } found) return found;
+        return null;
+    }
+
     /// <summary>Saves the PNG most recently put on the clipboard to path (exists only after the clipboard is replaced by a recorder, see CaptureFake); throws if there is none</summary>
     public static object? ClipboardPng(JsonElement a)
     {
@@ -284,10 +349,12 @@ static class TestHooks
     }
 
     /// <summary>Sends WM_HOTKEY to the hotkey's invisible window (same as pressing the capture hotkey, without a real key press)</summary>
-    public static object? Hotkey(MainWindow window)
+    public static object? Hotkey(MainWindow window, JsonElement a)
     {
         Check();
-        (window.HotKey ?? throw new InvalidOperationException("No hotkey")).PostPressed();
+        // which = "record": the recording hotkey (it gets the message whether or not a key is set for it)
+        var record = a.ValueKind == JsonValueKind.Object && a.TryGetProperty("which", out var which) && which.GetString() == "record";
+        ((record ? window.RecordHotKey : window.HotKey) ?? throw new InvalidOperationException("No hotkey")).PostPressed();
         return null;
     }
 
@@ -323,6 +390,12 @@ static class CaptureFakes
     public static readonly List<ShownToast> Shown = [];
     public static BitmapSource? Composed;
     public static string? Saved;
+    /// <summary>The picture a recording gets instead of the screen: frame number, width, height → Bgra32 pixels. Set = nothing is read from the real screen and no pointer is drawn</summary>
+    public static Func<long, int, int, int[]>? RecordingFrame;
+    /// <summary>Leaves the recording's frame and bar visible to screen grabs (to look at them in a screenshot)</summary>
+    public static bool RecordingUiVisible;
+    /// <summary>How the last recording ended</summary>
+    public static ScreenRecorder.Result? Recorded;
 
     public static void Reset()
     {
@@ -338,7 +411,34 @@ static class CaptureFakes
         Shown.Clear();
         Composed = null;
         Saved = null;
+        RecordingFrame = null;
+        RecordingUiVisible = false;
+        Recorded = null;
         Toast.CloseError();
+    }
+
+    /// <summary>
+    /// The sound a recording gets in tests instead of the computer's: a 440 Hz tone for System Sound and a 1 kHz tone for the microphone, each a quarter of full scale.
+    /// frames from position on, 16-bit stereo; null = that source gives nothing
+    /// </summary>
+    public static short[]? Tone(bool microphone, long position, int frames)
+    {
+        var pcm = new short[frames * 2];
+        var hz = microphone ? 1000 : 440;
+        for (var i = 0; i < frames; i++) pcm[i * 2] = pcm[(i * 2) + 1] = (short)(Math.Sin((position + i) * 2 * Math.PI * hz / 48000) * 8192);
+        return pcm;
+    }
+
+    /// <summary>The picture a recording gets in tests: dark gray with a white square that moves 4 pixels to the right each frame (so the video has motion and the frames differ)</summary>
+    public static int[] MovingBox(long frame, int width, int height)
+    {
+        var px = new int[width * height];
+        Array.Fill(px, unchecked((int)0xFF202020));
+        var side = Math.Min(40, Math.Min(width, height));
+        var left = (int)(frame * 4 % Math.Max(1, width - side));
+        var top = (height - side) / 2;
+        for (var y = top; y < top + side; y++) Array.Fill(px, unchecked((int)0xFFFFFFFF), (y * width) + left, side);
+        return px;
     }
 
     /// <summary>A fake picture: each physical pixel's color is computed from its coordinates (B = low 8 bits of x, G = low 8 bits of y, R = high bits of x and y + which monitor), and tests compute the expected value from the same formula</summary>

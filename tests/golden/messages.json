@@ -1084,6 +1084,18 @@
     },
     {
       "locale": "de",
+      "key": "capture.mode.shot",
+      "args": {},
+      "text": "Screenshot"
+    },
+    {
+      "locale": "de",
+      "key": "capture.mode.record",
+      "args": {},
+      "text": "Aufzeichnung"
+    },
+    {
+      "locale": "de",
       "key": "capture.tip.withKey",
       "args": {
         "label": "<label>",
@@ -1114,6 +1126,72 @@
       "key": "capture.doneTip",
       "args": {},
       "text": "Eingabe"
+    },
+    {
+      "locale": "de",
+      "key": "capture.record.barName",
+      "args": {},
+      "text": "Bildschirmaufzeichnung"
+    },
+    {
+      "locale": "de",
+      "key": "capture.record.start",
+      "args": {},
+      "text": "Aufzeichnung starten"
+    },
+    {
+      "locale": "de",
+      "key": "capture.record.menu",
+      "args": {},
+      "text": "Bildschirm aufzeichnen"
+    },
+    {
+      "locale": "de",
+      "key": "capture.record.pause",
+      "args": {},
+      "text": "Pause"
+    },
+    {
+      "locale": "de",
+      "key": "capture.record.resume",
+      "args": {},
+      "text": "Fortsetzen"
+    },
+    {
+      "locale": "de",
+      "key": "capture.record.system",
+      "args": {},
+      "text": "Systemaudio"
+    },
+    {
+      "locale": "de",
+      "key": "capture.record.microphone",
+      "args": {},
+      "text": "Mikrofon"
+    },
+    {
+      "locale": "de",
+      "key": "capture.record.discard",
+      "args": {},
+      "text": "Aufzeichnung verwerfen"
+    },
+    {
+      "locale": "de",
+      "key": "capture.record.failed",
+      "args": {},
+      "text": "Bildschirmaufzeichnung fehlgeschlagen"
+    },
+    {
+      "locale": "de",
+      "key": "capture.record.failedBody",
+      "args": {},
+      "text": "Es wurde nichts aufgezeichnet. Versuchen Sie es erneut."
+    },
+    {
+      "locale": "de",
+      "key": "capture.record.failedKept",
+      "args": {},
+      "text": "Der vor dem Fehler aufgezeichnete Teil wurde gespeichert."
     },
     {
       "locale": "de",
@@ -1454,14 +1532,64 @@
     {
       "locale": "de",
       "key": "ai.capture.introNumbered",
-      "args": {},
-      "text": "Bitte bearbeiten Sie die Notizen auf diesem Screenshot (bei einer „Frage“ genügt eine Antwort). Die Nummern im Bild entsprechen eins zu eins den folgenden Notizen; Koordinaten sind Pixelpositionen im Screenshot ((0, 0) ist oben links):"
+      "args": {
+        "count": 0
+      },
+      "text": "Auf diesem Screenshot gibt es 0 Notizen (bei einer „Frage“ genügt eine Antwort). Die Nummern im Bild entsprechen eins zu eins den folgenden Notizen; Koordinaten sind Pixelpositionen im Screenshot ((0, 0) ist oben links):"
+    },
+    {
+      "locale": "de",
+      "key": "ai.capture.introNumbered",
+      "args": {
+        "count": 1
+      },
+      "text": "Auf diesem Screenshot gibt es 1 Notiz (bei einer „Frage“ genügt eine Antwort). Die Nummern im Bild entsprechen eins zu eins den folgenden Notizen; Koordinaten sind Pixelpositionen im Screenshot ((0, 0) ist oben links):"
+    },
+    {
+      "locale": "de",
+      "key": "ai.capture.introNumbered",
+      "args": {
+        "count": 2
+      },
+      "text": "Auf diesem Screenshot gibt es 2 Notizen (bei einer „Frage“ genügt eine Antwort). Die Nummern im Bild entsprechen eins zu eins den folgenden Notizen; Koordinaten sind Pixelpositionen im Screenshot ((0, 0) ist oben links):"
+    },
+    {
+      "locale": "de",
+      "key": "ai.capture.introNumbered",
+      "args": {
+        "count": 5
+      },
+      "text": "Auf diesem Screenshot gibt es 5 Notizen (bei einer „Frage“ genügt eine Antwort). Die Nummern im Bild entsprechen eins zu eins den folgenden Notizen; Koordinaten sind Pixelpositionen im Screenshot ((0, 0) ist oben links):"
+    },
+    {
+      "locale": "de",
+      "key": "ai.capture.introNumbered",
+      "args": {
+        "count": 21
+      },
+      "text": "Auf diesem Screenshot gibt es 21 Notizen (bei einer „Frage“ genügt eine Antwort). Die Nummern im Bild entsprechen eins zu eins den folgenden Notizen; Koordinaten sind Pixelpositionen im Screenshot ((0, 0) ist oben links):"
+    },
+    {
+      "locale": "de",
+      "key": "ai.capture.introNumbered",
+      "args": {
+        "count": 22
+      },
+      "text": "Auf diesem Screenshot gibt es 22 Notizen (bei einer „Frage“ genügt eine Antwort). Die Nummern im Bild entsprechen eins zu eins den folgenden Notizen; Koordinaten sind Pixelpositionen im Screenshot ((0, 0) ist oben links):"
+    },
+    {
+      "locale": "de",
+      "key": "ai.capture.introNumbered",
+      "args": {
+        "count": 101
+      },
+      "text": "Auf diesem Screenshot gibt es 101 Notizen (bei einer „Frage“ genügt eine Antwort). Die Nummern im Bild entsprechen eins zu eins den folgenden Notizen; Koordinaten sind Pixelpositionen im Screenshot ((0, 0) ist oben links):"
     },
     {
       "locale": "de",
       "key": "ai.capture.introOverall",
       "args": {},
-      "text": "Bitte verwenden Sie diesen Screenshot als Referenz, und bearbeiten Sie den folgenden Gesamtkommentar:"
+      "text": "Zu diesem Screenshot gibt es einen Gesamtkommentar:"
     },
     {
       "locale": "de",
@@ -1652,6 +1780,12 @@
     },
     {
       "locale": "de",
+      "key": "ai.anchor.sound",
+      "args": {},
+      "text": "Auf der Tonspur"
+    },
+    {
+      "locale": "de",
       "key": "ai.earlier",
       "args": {},
       "text": " (zu einer früheren Version; für die Position gilt die Momentaufnahme)"
@@ -1677,7 +1811,7 @@
       "locale": "de",
       "key": "ai.positionHint",
       "args": {},
-      "text": "Jede Position beginnt mit einer groben Lage im Bild, gefolgt von Prozentwerten in Klammern, gemessen von der oberen linken Ecke; px-Werte sind Pixel des Originalelements mit dem Ursprung oben links; Videozeiten haben das Format Minuten:Sekunden.Millisekunden (ab einer Stunde Stunden:Minuten:Sekunden.Millisekunden)."
+      "text": "Jede Position beginnt mit einer groben Lage im Bild, gefolgt von Prozentwerten in Klammern, gemessen von der oberen linken Ecke; px-Werte sind Pixel des Originalelements mit dem Ursprung oben links; Zeitangaben haben das Format Minuten:Sekunden.Millisekunden (ab einer Stunde Stunden:Minuten:Sekunden.Millisekunden)."
     },
     {
       "locale": "de",
@@ -1815,7 +1949,7 @@
       "args": {
         "count": 0
       },
-      "text": "Bitte bearbeiten Sie die folgenden 0 Notizen zu den Elementen in diesem Ordner."
+      "text": "Für diesen Ordner gibt es 0 Notizen."
     },
     {
       "locale": "de",
@@ -1823,7 +1957,7 @@
       "args": {
         "count": 1
       },
-      "text": "Bitte bearbeiten Sie die folgende Notiz zu den Elementen in diesem Ordner."
+      "text": "Für diesen Ordner gibt es 1 Notiz."
     },
     {
       "locale": "de",
@@ -1831,7 +1965,7 @@
       "args": {
         "count": 2
       },
-      "text": "Bitte bearbeiten Sie die folgenden 2 Notizen zu den Elementen in diesem Ordner."
+      "text": "Für diesen Ordner gibt es 2 Notizen."
     },
     {
       "locale": "de",
@@ -1839,7 +1973,7 @@
       "args": {
         "count": 5
       },
-      "text": "Bitte bearbeiten Sie die folgenden 5 Notizen zu den Elementen in diesem Ordner."
+      "text": "Für diesen Ordner gibt es 5 Notizen."
     },
     {
       "locale": "de",
@@ -1847,7 +1981,7 @@
       "args": {
         "count": 21
       },
-      "text": "Bitte bearbeiten Sie die folgenden 21 Notizen zu den Elementen in diesem Ordner."
+      "text": "Für diesen Ordner gibt es 21 Notizen."
     },
     {
       "locale": "de",
@@ -1855,7 +1989,7 @@
       "args": {
         "count": 22
       },
-      "text": "Bitte bearbeiten Sie die folgenden 22 Notizen zu den Elementen in diesem Ordner."
+      "text": "Für diesen Ordner gibt es 22 Notizen."
     },
     {
       "locale": "de",
@@ -1863,76 +1997,70 @@
       "args": {
         "count": 101
       },
-      "text": "Bitte bearbeiten Sie die folgenden 101 Notizen zu den Elementen in diesem Ordner."
-    },
-    {
-      "locale": "de",
-      "key": "ai.handoff.one",
-      "args": {},
-      "text": "Bitte bearbeiten Sie die folgende Notiz."
+      "text": "Für diesen Ordner gibt es 101 Notizen."
     },
     {
       "locale": "de",
       "key": "ai.handoff.material",
       "args": {
-        "count": 0,
-        "thisKind": "<thisKind>"
+        "thisKind": "<thisKind>",
+        "count": 0
       },
-      "text": "Bitte bearbeiten Sie die folgenden 0 Notizen für <thisKind>."
+      "text": "Für <thisKind> gibt es 0 Notizen."
     },
     {
       "locale": "de",
       "key": "ai.handoff.material",
       "args": {
-        "count": 1,
-        "thisKind": "<thisKind>"
+        "thisKind": "<thisKind>",
+        "count": 1
       },
-      "text": "Bitte bearbeiten Sie die folgende Notiz für <thisKind>."
+      "text": "Für <thisKind> gibt es 1 Notiz."
     },
     {
       "locale": "de",
       "key": "ai.handoff.material",
       "args": {
-        "count": 2,
-        "thisKind": "<thisKind>"
+        "thisKind": "<thisKind>",
+        "count": 2
       },
-      "text": "Bitte bearbeiten Sie die folgenden 2 Notizen für <thisKind>."
+      "text": "Für <thisKind> gibt es 2 Notizen."
     },
     {
       "locale": "de",
       "key": "ai.handoff.material",
       "args": {
-        "count": 5,
-        "thisKind": "<thisKind>"
+        "thisKind": "<thisKind>",
+        "count": 5
       },
-      "text": "Bitte bearbeiten Sie die folgenden 5 Notizen für <thisKind>."
+      "text": "Für <thisKind> gibt es 5 Notizen."
     },
     {
       "locale": "de",
       "key": "ai.handoff.material",
       "args": {
-        "count": 21,
-        "thisKind": "<thisKind>"
+        "thisKind": "<thisKind>",
+        "count": 21
       },
-      "text": "Bitte bearbeiten Sie die folgenden 21 Notizen für <thisKind>."
+      "text": "Für <thisKind> gibt es 21 Notizen."
     },
     {
       "locale": "de",
       "key": "ai.handoff.material",
       "args": {
-        "count": 22,
-        "thisKind": "<thisKind>"
+        "thisKind": "<thisKind>",
+        "count": 22
       },
-      "text": "Bitte bearbeiten Sie die folgenden 22 Notizen für <thisKind>."
+      "text": "Für <thisKind> gibt es 22 Notizen."
     },
     {
       "locale": "de",
       "key": "ai.handoff.material",
       "args": {
-        "count": 101,
-        "thisKind": "<thisKind>"
+        "thisKind": "<thisKind>",
+        "count": 101
       },
-      "text": "Bitte bearbeiten Sie die folgenden 101 Notizen für <thisKind>."
+      "text": "Für <thisKind> gibt es 101 Notizen."
     },
     {
       "locale": "de",
@@ -1949,6 +2077,14 @@
         "kind": "video"
       },
       "text": "dieses Video"
+    },
+    {
+      "locale": "de",
+      "key": "ai.kind.this",
+      "args": {
+        "kind": "audio"
+      },
+      "text": "diese Audiodatei"
     },
     {
       "locale": "de",
@@ -2090,64 +2226,64 @@
       "locale": "de",
       "key": "ai.handoff.mixed",
       "args": {
-        "parts": "<parts>",
-        "count": 0
+        "count": 0,
+        "parts": "<parts>"
       },
-      "text": "Bitte bearbeiten Sie die folgenden Notizen (<parts>; insgesamt 0 Notizen)."
+      "text": "Es gibt insgesamt 0 Notizen (<parts>)."
     },
     {
       "locale": "de",
       "key": "ai.handoff.mixed",
       "args": {
-        "parts": "<parts>",
-        "count": 1
+        "count": 1,
+        "parts": "<parts>"
       },
-      "text": "Bitte bearbeiten Sie die folgenden Notizen (<parts>; insgesamt 1 Notiz)."
+      "text": "Es gibt insgesamt 1 Notiz (<parts>)."
     },
     {
       "locale": "de",
       "key": "ai.handoff.mixed",
       "args": {
-        "parts": "<parts>",
-        "count": 2
+        "count": 2,
+        "parts": "<parts>"
       },
-      "text": "Bitte bearbeiten Sie die folgenden Notizen (<parts>; insgesamt 2 Notizen)."
+      "text": "Es gibt insgesamt 2 Notizen (<parts>)."
     },
     {
       "locale": "de",
       "key": "ai.handoff.mixed",
       "args": {
-        "parts": "<parts>",
-        "count": 5
+        "count": 5,
+        "parts": "<parts>"
       },
-      "text": "Bitte bearbeiten Sie die folgenden Notizen (<parts>; insgesamt 5 Notizen)."
+      "text": "Es gibt insgesamt 5 Notizen (<parts>)."
     },
     {
       "locale": "de",
       "key": "ai.handoff.mixed",
       "args": {
-        "parts": "<parts>",
-        "count": 21
+        "count": 21,
+        "parts": "<parts>"
       },
-      "text": "Bitte bearbeiten Sie die folgenden Notizen (<parts>; insgesamt 21 Notizen)."
+      "text": "Es gibt insgesamt 21 Notizen (<parts>)."
     },
     {
       "locale": "de",
       "key": "ai.handoff.mixed",
       "args": {
-        "parts": "<parts>",
-        "count": 22
+        "count": 22,
+        "parts": "<parts>"
       },
-      "text": "Bitte bearbeiten Sie die folgenden Notizen (<parts>; insgesamt 22 Notizen)."
+      "text": "Es gibt insgesamt 22 Notizen (<parts>)."
     },
     {
       "locale": "de",
       "key": "ai.handoff.mixed",
       "args": {
-        "parts": "<parts>",
-        "count": 101
+        "count": 101,
+        "parts": "<parts>"
       },
-      "text": "Bitte bearbeiten Sie die folgenden Notizen (<parts>; insgesamt 101 Notizen)."
+      "text": "Es gibt insgesamt 101 Notizen (<parts>)."
     },
     {
       "locale": "de",
@@ -2394,7 +2530,17 @@
     {
       "locale": "de",
       "key": "ai.handoff.section.timed",
-      "args": {},
+      "args": {
+        "kind": "audio"
+      },
+      "text": "Zeitpunktkommentare (zu einem Zeitpunkt oder Zeitraum in der Audiodatei)"
+    },
+    {
+      "locale": "de",
+      "key": "ai.handoff.section.timed",
+      "args": {
+        "kind": "something-else"
+      },
       "text": "Zeitpunktkommentare (zu einem Zeitpunkt oder Zeitraum im Video, ohne bestimmte Position)"
     },
     {
@@ -3708,6 +3854,18 @@
     },
     {
       "locale": "en",
+      "key": "capture.mode.shot",
+      "args": {},
+      "text": "Screenshot"
+    },
+    {
+      "locale": "en",
+      "key": "capture.mode.record",
+      "args": {},
+      "text": "Recording"
+    },
+    {
+      "locale": "en",
       "key": "capture.tip.withKey",
       "args": {
         "label": "<label>",
@@ -3738,6 +3896,72 @@
       "key": "capture.doneTip",
       "args": {},
       "text": "Enter"
+    },
+    {
+      "locale": "en",
+      "key": "capture.record.barName",
+      "args": {},
+      "text": "Screen recording"
+    },
+    {
+      "locale": "en",
+      "key": "capture.record.start",
+      "args": {},
+      "text": "Start Recording"
+    },
+    {
+      "locale": "en",
+      "key": "capture.record.menu",
+      "args": {},
+      "text": "Record Screen"
+    },
+    {
+      "locale": "en",
+      "key": "capture.record.pause",
+      "args": {},
+      "text": "Pause"
+    },
+    {
+      "locale": "en",
+      "key": "capture.record.resume",
+      "args": {},
+      "text": "Resume"
+    },
+    {
+      "locale": "en",
+      "key": "capture.record.system",
+      "args": {},
+      "text": "System sound"
+    },
+    {
+      "locale": "en",
+      "key": "capture.record.microphone",
+      "args": {},
+      "text": "Microphone"
+    },
+    {
+      "locale": "en",
+      "key": "capture.record.discard",
+      "args": {},
+      "text": "Discard recording"
+    },
+    {
+      "locale": "en",
+      "key": "capture.record.failed",
+      "args": {},
+      "text": "Screen recording failed"
+    },
+    {
+      "locale": "en",
+      "key": "capture.record.failedBody",
+      "args": {},
+      "text": "Nothing was recorded. Try again."
+    },
+    {
+      "locale": "en",
+      "key": "capture.record.failedKept",
+      "args": {},
+      "text": "The part recorded before the error was saved."
     },
     {
       "locale": "en",
@@ -4078,14 +4302,64 @@
     {
       "locale": "en",
       "key": "ai.capture.introNumbered",
-      "args": {},
-      "text": "Please act on the notes on this screenshot (a Question only needs an answer). The numbers on the image correspond one-to-one to the notes below; coordinates are pixel positions in the screenshot ((0, 0) is the top left):"
+      "args": {
+        "count": 0
+      },
+      "text": "There are 0 notes on this screenshot (a Question only needs an answer). The numbers on the image correspond one-to-one to the notes below; coordinates are pixel positions in the screenshot ((0, 0) is the top left):"
+    },
+    {
+      "locale": "en",
+      "key": "ai.capture.introNumbered",
+      "args": {
+        "count": 1
+      },
+      "text": "There is 1 note on this screenshot (a Question only needs an answer). The numbers on the image correspond one-to-one to the notes below; coordinates are pixel positions in the screenshot ((0, 0) is the top left):"
+    },
+    {
+      "locale": "en",
+      "key": "ai.capture.introNumbered",
+      "args": {
+        "count": 2
+      },
+      "text": "There are 2 notes on this screenshot (a Question only needs an answer). The numbers on the image correspond one-to-one to the notes below; coordinates are pixel positions in the screenshot ((0, 0) is the top left):"
+    },
+    {
+      "locale": "en",
+      "key": "ai.capture.introNumbered",
+      "args": {
+        "count": 5
+      },
+      "text": "There are 5 notes on this screenshot (a Question only needs an answer). The numbers on the image correspond one-to-one to the notes below; coordinates are pixel positions in the screenshot ((0, 0) is the top left):"
+    },
+    {
+      "locale": "en",
+      "key": "ai.capture.introNumbered",
+      "args": {
+        "count": 21
+      },
+      "text": "There are 21 notes on this screenshot (a Question only needs an answer). The numbers on the image correspond one-to-one to the notes below; coordinates are pixel positions in the screenshot ((0, 0) is the top left):"
+    },
+    {
+      "locale": "en",
+      "key": "ai.capture.introNumbered",
+      "args": {
+        "count": 22
+      },
+      "text": "There are 22 notes on this screenshot (a Question only needs an answer). The numbers on the image correspond one-to-one to the notes below; coordinates are pixel positions in the screenshot ((0, 0) is the top left):"
+    },
+    {
+      "locale": "en",
+      "key": "ai.capture.introNumbered",
+      "args": {
+        "count": 101
+      },
+      "text": "There are 101 notes on this screenshot (a Question only needs an answer). The numbers on the image correspond one-to-one to the notes below; coordinates are pixel positions in the screenshot ((0, 0) is the top left):"
     },
     {
       "locale": "en",
       "key": "ai.capture.introOverall",
       "args": {},
-      "text": "Please use this screenshot as a reference and act on the overall comment below:"
+      "text": "There is one overall comment on this screenshot:"
     },
     {
       "locale": "en",
@@ -4276,6 +4550,12 @@
     },
     {
       "locale": "en",
+      "key": "ai.anchor.sound",
+      "args": {},
+      "text": "On the audio track"
+    },
+    {
+      "locale": "en",
       "key": "ai.earlier",
       "args": {},
       "text": " (on an earlier version; go by the snapshot for the location)"
@@ -4301,7 +4581,7 @@
       "locale": "en",
       "key": "ai.positionHint",
       "args": {},
-      "text": "Each position starts with a rough location in the frame, followed in parentheses by percentages measured from the top-left corner; px values are pixels of the original item, with the origin at the top left; video times are minutes:seconds.milliseconds (hours:minutes:seconds.milliseconds for one hour or longer)."
+      "text": "Each position starts with a rough location in the frame, followed in parentheses by percentages measured from the top-left corner; px values are pixels of the original item, with the origin at the top left; times are minutes:seconds.milliseconds (hours:minutes:seconds.milliseconds for one hour or longer)."
     },
     {
       "locale": "en",
@@ -4439,7 +4719,7 @@
       "args": {
         "count": 0
       },
-      "text": "Please act on the 0 notes below about the items in this folder."
+      "text": "There are 0 notes on this folder."
     },
     {
       "locale": "en",
@@ -4447,7 +4727,7 @@
       "args": {
         "count": 1
       },
-      "text": "Please act on the note below about the items in this folder."
+      "text": "There is 1 note on this folder."
     },
     {
       "locale": "en",
@@ -4455,7 +4735,7 @@
       "args": {
         "count": 2
       },
-      "text": "Please act on the 2 notes below about the items in this folder."
+      "text": "There are 2 notes on this folder."
     },
     {
       "locale": "en",
@@ -4463,7 +4743,7 @@
       "args": {
         "count": 5
       },
-      "text": "Please act on the 5 notes below about the items in this folder."
+      "text": "There are 5 notes on this folder."
     },
     {
       "locale": "en",
@@ -4471,7 +4751,7 @@
       "args": {
         "count": 21
       },
-      "text": "Please act on the 21 notes below about the items in this folder."
+      "text": "There are 21 notes on this folder."
     },
     {
       "locale": "en",
@@ -4479,7 +4759,7 @@
       "args": {
         "count": 22
       },
-      "text": "Please act on the 22 notes below about the items in this folder."
+      "text": "There are 22 notes on this folder."
     },
     {
       "locale": "en",
@@ -4487,13 +4767,7 @@
       "args": {
         "count": 101
       },
-      "text": "Please act on the 101 notes below about the items in this folder."
-    },
-    {
-      "locale": "en",
-      "key": "ai.handoff.one",
-      "args": {},
-      "text": "Please act on the note below."
+      "text": "There are 101 notes on this folder."
     },
     {
       "locale": "en",
@@ -4502,7 +4776,7 @@
         "count": 0,
         "thisKind": "<thisKind>"
       },
-      "text": "Please act on the 0 notes below about <thisKind>."
+      "text": "There are 0 notes on <thisKind>."
     },
     {
       "locale": "en",
@@ -4511,7 +4785,7 @@
         "count": 1,
         "thisKind": "<thisKind>"
       },
-      "text": "Please act on the 1 note below about <thisKind>."
+      "text": "There is 1 note on <thisKind>."
     },
     {
       "locale": "en",
@@ -4520,7 +4794,7 @@
         "count": 2,
         "thisKind": "<thisKind>"
       },
-      "text": "Please act on the 2 notes below about <thisKind>."
+      "text": "There are 2 notes on <thisKind>."
     },
     {
       "locale": "en",
@@ -4529,7 +4803,7 @@
         "count": 5,
         "thisKind": "<thisKind>"
       },
-      "text": "Please act on the 5 notes below about <thisKind>."
+      "text": "There are 5 notes on <thisKind>."
     },
     {
       "locale": "en",
@@ -4538,7 +4812,7 @@
         "count": 21,
         "thisKind": "<thisKind>"
       },
-      "text": "Please act on the 21 notes below about <thisKind>."
+      "text": "There are 21 notes on <thisKind>."
     },
     {
       "locale": "en",
@@ -4547,7 +4821,7 @@
         "count": 22,
         "thisKind": "<thisKind>"
       },
-      "text": "Please act on the 22 notes below about <thisKind>."
+      "text": "There are 22 notes on <thisKind>."
     },
     {
       "locale": "en",
@@ -4556,7 +4830,7 @@
         "count": 101,
         "thisKind": "<thisKind>"
       },
-      "text": "Please act on the 101 notes below about <thisKind>."
+      "text": "There are 101 notes on <thisKind>."
     },
     {
       "locale": "en",
@@ -4573,6 +4847,14 @@
         "kind": "video"
       },
       "text": "this video"
+    },
+    {
+      "locale": "en",
+      "key": "ai.kind.this",
+      "args": {
+        "kind": "audio"
+      },
+      "text": "this audio file"
     },
     {
       "locale": "en",
@@ -4714,64 +4996,64 @@
       "locale": "en",
       "key": "ai.handoff.mixed",
       "args": {
-        "parts": "<parts>",
-        "count": 0
+        "count": 0,
+        "parts": "<parts>"
       },
-      "text": "Please act on the notes below (<parts>; 0 notes in all)."
+      "text": "There are 0 notes in all (<parts>)."
     },
     {
       "locale": "en",
       "key": "ai.handoff.mixed",
       "args": {
-        "parts": "<parts>",
-        "count": 1
+        "count": 1,
+        "parts": "<parts>"
       },
-      "text": "Please act on the notes below (<parts>; 1 note in all)."
+      "text": "There is 1 note in all (<parts>)."
     },
     {
       "locale": "en",
       "key": "ai.handoff.mixed",
       "args": {
-        "parts": "<parts>",
-        "count": 2
+        "count": 2,
+        "parts": "<parts>"
       },
-      "text": "Please act on the notes below (<parts>; 2 notes in all)."
+      "text": "There are 2 notes in all (<parts>)."
     },
     {
       "locale": "en",
       "key": "ai.handoff.mixed",
       "args": {
-        "parts": "<parts>",
-        "count": 5
+        "count": 5,
+        "parts": "<parts>"
       },
-      "text": "Please act on the notes below (<parts>; 5 notes in all)."
+      "text": "There are 5 notes in all (<parts>)."
     },
     {
       "locale": "en",
       "key": "ai.handoff.mixed",
       "args": {
-        "parts": "<parts>",
-        "count": 21
+        "count": 21,
+        "parts": "<parts>"
       },
-      "text": "Please act on the notes below (<parts>; 21 notes in all)."
+      "text": "There are 21 notes in all (<parts>)."
     },
     {
       "locale": "en",
       "key": "ai.handoff.mixed",
       "args": {
-        "parts": "<parts>",
-        "count": 22
+        "count": 22,
+        "parts": "<parts>"
       },
-      "text": "Please act on the notes below (<parts>; 22 notes in all)."
+      "text": "There are 22 notes in all (<parts>)."
     },
     {
       "locale": "en",
       "key": "ai.handoff.mixed",
       "args": {
-        "parts": "<parts>",
-        "count": 101
+        "count": 101,
+        "parts": "<parts>"
       },
-      "text": "Please act on the notes below (<parts>; 101 notes in all)."
+      "text": "There are 101 notes in all (<parts>)."
     },
     {
       "locale": "en",
@@ -5018,7 +5300,17 @@
     {
       "locale": "en",
       "key": "ai.handoff.section.timed",
-      "args": {},
+      "args": {
+        "kind": "audio"
+      },
+      "text": "Timestamped notes (about a moment or range in the audio)"
+    },
+    {
+      "locale": "en",
+      "key": "ai.handoff.section.timed",
+      "args": {
+        "kind": "something-else"
+      },
       "text": "Timestamped notes (about a moment or range in the video, no specific location)"
     },
     {
@@ -6155,7 +6447,7 @@
       "locale": "es",
       "key": "capture.title",
       "args": {},
-      "text": "Captura de pantalla"
+      "text": "Captura"
     },
     {
       "locale": "es",
@@ -6332,6 +6624,18 @@
     },
     {
       "locale": "es",
+      "key": "capture.mode.shot",
+      "args": {},
+      "text": "Imagen"
+    },
+    {
+      "locale": "es",
+      "key": "capture.mode.record",
+      "args": {},
+      "text": "Grabación"
+    },
+    {
+      "locale": "es",
       "key": "capture.tip.withKey",
       "args": {
         "label": "<label>",
@@ -6362,6 +6666,72 @@
       "key": "capture.doneTip",
       "args": {},
       "text": "Entrar"
+    },
+    {
+      "locale": "es",
+      "key": "capture.record.barName",
+      "args": {},
+      "text": "Grabación de pantalla"
+    },
+    {
+      "locale": "es",
+      "key": "capture.record.start",
+      "args": {},
+      "text": "Iniciar grabación"
+    },
+    {
+      "locale": "es",
+      "key": "capture.record.menu",
+      "args": {},
+      "text": "Grabar pantalla"
+    },
+    {
+      "locale": "es",
+      "key": "capture.record.pause",
+      "args": {},
+      "text": "Pausar"
+    },
+    {
+      "locale": "es",
+      "key": "capture.record.resume",
+      "args": {},
+      "text": "Reanudar"
+    },
+    {
+      "locale": "es",
+      "key": "capture.record.system",
+      "args": {},
+      "text": "Sonido del sistema"
+    },
+    {
+      "locale": "es",
+      "key": "capture.record.microphone",
+      "args": {},
+      "text": "Micrófono"
+    },
+    {
+      "locale": "es",
+      "key": "capture.record.discard",
+      "args": {},
+      "text": "Descartar grabación"
+    },
+    {
+      "locale": "es",
+      "key": "capture.record.failed",
+      "args": {},
+      "text": "Error al grabar la pantalla"
+    },
+    {
+      "locale": "es",
+      "key": "capture.record.failedBody",
+      "args": {},
+      "text": "No se grabó nada. Vuelve a intentarlo."
+    },
+    {
+      "locale": "es",
+      "key": "capture.record.failedKept",
+      "args": {},
+      "text": "Se guardó la parte grabada antes del error."
     },
     {
       "locale": "es",
@@ -6410,7 +6780,7 @@
       "locale": "es",
       "key": "capture.error.start",
       "args": {},
-      "text": "No se puede iniciar la captura de pantalla"
+      "text": "No se puede iniciar la captura"
     },
     {
       "locale": "es",
@@ -6679,7 +7049,7 @@
       "args": {
         "how": "<how>"
       },
-      "text": "<how>. Puedes cambiar la carpeta en Configuración → Captura de pantalla → Guardar capturas en."
+      "text": "<how>. Puedes cambiar la carpeta en Configuración → Captura → Guardar capturas en."
     },
     {
       "locale": "es",
@@ -6702,14 +7072,64 @@
     {
       "locale": "es",
       "key": "ai.capture.introNumbered",
-      "args": {},
-      "text": "Atiende las notas de esta captura de pantalla (una “Pregunta” solo requiere una respuesta). Los números de la imagen se corresponden uno a uno con las notas de abajo; las coordenadas son posiciones en píxeles de la captura de pantalla ((0, 0) es la esquina superior izquierda):"
+      "args": {
+        "count": 0
+      },
+      "text": "Hay 0 notas en esta captura de pantalla (una “Pregunta” solo requiere una respuesta). Los números de la imagen se corresponden uno a uno con las notas de abajo; las coordenadas son posiciones en píxeles de la captura de pantalla ((0, 0) es la esquina superior izquierda):"
+    },
+    {
+      "locale": "es",
+      "key": "ai.capture.introNumbered",
+      "args": {
+        "count": 1
+      },
+      "text": "Hay 1 nota en esta captura de pantalla (una “Pregunta” solo requiere una respuesta). Los números de la imagen se corresponden uno a uno con las notas de abajo; las coordenadas son posiciones en píxeles de la captura de pantalla ((0, 0) es la esquina superior izquierda):"
+    },
+    {
+      "locale": "es",
+      "key": "ai.capture.introNumbered",
+      "args": {
+        "count": 2
+      },
+      "text": "Hay 2 notas en esta captura de pantalla (una “Pregunta” solo requiere una respuesta). Los números de la imagen se corresponden uno a uno con las notas de abajo; las coordenadas son posiciones en píxeles de la captura de pantalla ((0, 0) es la esquina superior izquierda):"
+    },
+    {
+      "locale": "es",
+      "key": "ai.capture.introNumbered",
+      "args": {
+        "count": 5
+      },
+      "text": "Hay 5 notas en esta captura de pantalla (una “Pregunta” solo requiere una respuesta). Los números de la imagen se corresponden uno a uno con las notas de abajo; las coordenadas son posiciones en píxeles de la captura de pantalla ((0, 0) es la esquina superior izquierda):"
+    },
+    {
+      "locale": "es",
+      "key": "ai.capture.introNumbered",
+      "args": {
+        "count": 21
+      },
+      "text": "Hay 21 notas en esta captura de pantalla (una “Pregunta” solo requiere una respuesta). Los números de la imagen se corresponden uno a uno con las notas de abajo; las coordenadas son posiciones en píxeles de la captura de pantalla ((0, 0) es la esquina superior izquierda):"
+    },
+    {
+      "locale": "es",
+      "key": "ai.capture.introNumbered",
+      "args": {
+        "count": 22
+      },
+      "text": "Hay 22 notas en esta captura de pantalla (una “Pregunta” solo requiere una respuesta). Los números de la imagen se corresponden uno a uno con las notas de abajo; las coordenadas son posiciones en píxeles de la captura de pantalla ((0, 0) es la esquina superior izquierda):"
+    },
+    {
+      "locale": "es",
+      "key": "ai.capture.introNumbered",
+      "args": {
+        "count": 101
+      },
+      "text": "Hay 101 notas en esta captura de pantalla (una “Pregunta” solo requiere una respuesta). Los números de la imagen se corresponden uno a uno con las notas de abajo; las coordenadas son posiciones en píxeles de la captura de pantalla ((0, 0) es la esquina superior izquierda):"
     },
     {
       "locale": "es",
       "key": "ai.capture.introOverall",
       "args": {},
-      "text": "Usa esta captura de pantalla como referencia y atiende el comentario general de abajo:"
+      "text": "Hay un comentario general sobre esta captura de pantalla:"
     },
     {
       "locale": "es",
@@ -6900,6 +7320,12 @@
     },
     {
       "locale": "es",
+      "key": "ai.anchor.sound",
+      "args": {},
+      "text": "En la pista de audio"
+    },
+    {
+      "locale": "es",
       "key": "ai.earlier",
       "args": {},
       "text": " (en una versión anterior; la ubicación se toma de la instantánea)"
@@ -6925,7 +7351,7 @@
       "locale": "es",
       "key": "ai.positionHint",
       "args": {},
-      "text": "Cada posición empieza con una ubicación aproximada en la imagen, seguida entre paréntesis de porcentajes medidos desde la esquina superior izquierda; los valores en px son píxeles del elemento original, con el origen en la esquina superior izquierda; los tiempos de video se escriben como minutos:segundos.milisegundos (horas:minutos:segundos.milisegundos si duran una hora o más)."
+      "text": "Cada posición empieza con una ubicación aproximada en la imagen, seguida entre paréntesis de porcentajes medidos desde la esquina superior izquierda; los valores en px son píxeles del elemento original, con el origen en la esquina superior izquierda; los tiempos se escriben como minutos:segundos.milisegundos (horas:minutos:segundos.milisegundos si duran una hora o más)."
     },
     {
       "locale": "es",
@@ -7063,7 +7489,7 @@
       "args": {
         "count": 0
       },
-      "text": "Atiende las 0 notas de abajo sobre los elementos de esta carpeta."
+      "text": "Hay 0 notas sobre esta carpeta."
     },
     {
       "locale": "es",
@@ -7071,7 +7497,7 @@
       "args": {
         "count": 1
       },
-      "text": "Atiende la nota de abajo sobre los elementos de esta carpeta."
+      "text": "Hay 1 nota sobre esta carpeta."
     },
     {
       "locale": "es",
@@ -7079,7 +7505,7 @@
       "args": {
         "count": 2
       },
-      "text": "Atiende las 2 notas de abajo sobre los elementos de esta carpeta."
+      "text": "Hay 2 notas sobre esta carpeta."
     },
     {
       "locale": "es",
@@ -7087,7 +7513,7 @@
       "args": {
         "count": 5
       },
-      "text": "Atiende las 5 notas de abajo sobre los elementos de esta carpeta."
+      "text": "Hay 5 notas sobre esta carpeta."
     },
     {
       "locale": "es",
@@ -7095,7 +7521,7 @@
       "args": {
         "count": 21
       },
-      "text": "Atiende las 21 notas de abajo sobre los elementos de esta carpeta."
+      "text": "Hay 21 notas sobre esta carpeta."
     },
     {
       "locale": "es",
@@ -7103,7 +7529,7 @@
       "args": {
         "count": 22
       },
-      "text": "Atiende las 22 notas de abajo sobre los elementos de esta carpeta."
+      "text": "Hay 22 notas sobre esta carpeta."
     },
     {
       "locale": "es",
@@ -7111,13 +7537,7 @@
       "args": {
         "count": 101
       },
-      "text": "Atiende las 101 notas de abajo sobre los elementos de esta carpeta."
-    },
-    {
-      "locale": "es",
-      "key": "ai.handoff.one",
-      "args": {},
-      "text": "Atiende la nota de abajo."
+      "text": "Hay 101 notas sobre esta carpeta."
     },
     {
       "locale": "es",
@@ -7126,7 +7546,7 @@
         "count": 0,
         "thisKind": "<thisKind>"
       },
-      "text": "Atiende las 0 notas de abajo sobre <thisKind>."
+      "text": "Hay 0 notas sobre <thisKind>."
     },
     {
       "locale": "es",
@@ -7135,7 +7555,7 @@
         "count": 1,
         "thisKind": "<thisKind>"
       },
-      "text": "Atiende la nota de abajo sobre <thisKind>."
+      "text": "Hay 1 nota sobre <thisKind>."
     },
     {
       "locale": "es",
@@ -7144,7 +7564,7 @@
         "count": 2,
         "thisKind": "<thisKind>"
       },
-      "text": "Atiende las 2 notas de abajo sobre <thisKind>."
+      "text": "Hay 2 notas sobre <thisKind>."
     },
     {
       "locale": "es",
@@ -7153,7 +7573,7 @@
         "count": 5,
         "thisKind": "<thisKind>"
       },
-      "text": "Atiende las 5 notas de abajo sobre <thisKind>."
+      "text": "Hay 5 notas sobre <thisKind>."
     },
     {
       "locale": "es",
@@ -7162,7 +7582,7 @@
         "count": 21,
         "thisKind": "<thisKind>"
       },
-      "text": "Atiende las 21 notas de abajo sobre <thisKind>."
+      "text": "Hay 21 notas sobre <thisKind>."
     },
     {
       "locale": "es",
@@ -7171,7 +7591,7 @@
         "count": 22,
         "thisKind": "<thisKind>"
       },
-      "text": "Atiende las 22 notas de abajo sobre <thisKind>."
+      "text": "Hay 22 notas sobre <thisKind>."
     },
     {
       "locale": "es",
@@ -7180,7 +7600,7 @@
         "count": 101,
         "thisKind": "<thisKind>"
       },
-      "text": "Atiende las 101 notas de abajo sobre <thisKind>."
+      "text": "Hay 101 notas sobre <thisKind>."
     },
     {
       "locale": "es",
@@ -7197,6 +7617,14 @@
         "kind": "video"
       },
       "text": "este video"
+    },
+    {
+      "locale": "es",
+      "key": "ai.kind.this",
+      "args": {
+        "kind": "audio"
+      },
+      "text": "este audio"
     },
     {
       "locale": "es",
@@ -7338,64 +7766,64 @@
       "locale": "es",
       "key": "ai.handoff.mixed",
       "args": {
-        "parts": "<parts>",
-        "count": 0
+        "count": 0,
+        "parts": "<parts>"
       },
-      "text": "Atiende las notas de abajo (<parts>; 0 notas en total)."
+      "text": "Hay 0 notas en total (<parts>)."
     },
     {
       "locale": "es",
       "key": "ai.handoff.mixed",
       "args": {
-        "parts": "<parts>",
-        "count": 1
+        "count": 1,
+        "parts": "<parts>"
       },
-      "text": "Atiende las notas de abajo (<parts>; 1 nota en total)."
+      "text": "Hay 1 nota en total (<parts>)."
     },
     {
       "locale": "es",
       "key": "ai.handoff.mixed",
       "args": {
-        "parts": "<parts>",
-        "count": 2
+        "count": 2,
+        "parts": "<parts>"
       },
-      "text": "Atiende las notas de abajo (<parts>; 2 notas en total)."
+      "text": "Hay 2 notas en total (<parts>)."
     },
     {
       "locale": "es",
       "key": "ai.handoff.mixed",
       "args": {
-        "parts": "<parts>",
-        "count": 5
+        "count": 5,
+        "parts": "<parts>"
       },
-      "text": "Atiende las notas de abajo (<parts>; 5 notas en total)."
+      "text": "Hay 5 notas en total (<parts>)."
     },
     {
       "locale": "es",
       "key": "ai.handoff.mixed",
       "args": {
-        "parts": "<parts>",
-        "count": 21
+        "count": 21,
+        "parts": "<parts>"
       },
-      "text": "Atiende las notas de abajo (<parts>; 21 notas en total)."
+      "text": "Hay 21 notas en total (<parts>)."
     },
     {
       "locale": "es",
       "key": "ai.handoff.mixed",
       "args": {
-        "parts": "<parts>",
-        "count": 22
+        "count": 22,
+        "parts": "<parts>"
       },
-      "text": "Atiende las notas de abajo (<parts>; 22 notas en total)."
+      "text": "Hay 22 notas en total (<parts>)."
     },
     {
       "locale": "es",
       "key": "ai.handoff.mixed",
       "args": {
-        "parts": "<parts>",
-        "count": 101
+        "count": 101,
+        "parts": "<parts>"
       },
-      "text": "Atiende las notas de abajo (<parts>; 101 notas en total)."
+      "text": "Hay 101 notas en total (<parts>)."
     },
     {
       "locale": "es",
@@ -7642,7 +8070,17 @@
     {
       "locale": "es",
       "key": "ai.handoff.section.timed",
-      "args": {},
+      "args": {
+        "kind": "audio"
+      },
+      "text": "Comentarios con marca de tiempo (sobre un momento o intervalo del audio)"
+    },
+    {
+      "locale": "es",
+      "key": "ai.handoff.section.timed",
+      "args": {
+        "kind": "something-else"
+      },
       "text": "Comentarios con marca de tiempo (sobre un momento o intervalo del video, sin una ubicación concreta)"
     },
     {
@@ -8779,7 +9217,7 @@
       "locale": "fr",
       "key": "capture.title",
       "args": {},
-      "text": "Capture d’écran"
+      "text": "Capture"
     },
     {
       "locale": "fr",
@@ -8956,6 +9394,18 @@
     },
     {
       "locale": "fr",
+      "key": "capture.mode.shot",
+      "args": {},
+      "text": "Image"
+    },
+    {
+      "locale": "fr",
+      "key": "capture.mode.record",
+      "args": {},
+      "text": "Enregistrement"
+    },
+    {
+      "locale": "fr",
       "key": "capture.tip.withKey",
       "args": {
         "label": "<label>",
@@ -8986,6 +9436,72 @@
       "key": "capture.doneTip",
       "args": {},
       "text": "Entrée"
+    },
+    {
+      "locale": "fr",
+      "key": "capture.record.barName",
+      "args": {},
+      "text": "Enregistrement d’écran"
+    },
+    {
+      "locale": "fr",
+      "key": "capture.record.start",
+      "args": {},
+      "text": "Démarrer l’enregistrement"
+    },
+    {
+      "locale": "fr",
+      "key": "capture.record.menu",
+      "args": {},
+      "text": "Enregistrer l’écran"
+    },
+    {
+      "locale": "fr",
+      "key": "capture.record.pause",
+      "args": {},
+      "text": "Pause"
+    },
+    {
+      "locale": "fr",
+      "key": "capture.record.resume",
+      "args": {},
+      "text": "Reprendre"
+    },
+    {
+      "locale": "fr",
+      "key": "capture.record.system",
+      "args": {},
+      "text": "Son du système"
+    },
+    {
+      "locale": "fr",
+      "key": "capture.record.microphone",
+      "args": {},
+      "text": "Microphone"
+    },
+    {
+      "locale": "fr",
+      "key": "capture.record.discard",
+      "args": {},
+      "text": "Abandonner l’enregistrement"
+    },
+    {
+      "locale": "fr",
+      "key": "capture.record.failed",
+      "args": {},
+      "text": "Échec de l’enregistrement d’écran"
+    },
+    {
+      "locale": "fr",
+      "key": "capture.record.failedBody",
+      "args": {},
+      "text": "Rien n’a été enregistré. Réessayez."
+    },
+    {
+      "locale": "fr",
+      "key": "capture.record.failedKept",
+      "args": {},
+      "text": "La partie enregistrée avant l’erreur a été conservée."
     },
     {
       "locale": "fr",
@@ -9034,7 +9550,7 @@
       "locale": "fr",
       "key": "capture.error.start",
       "args": {},
-      "text": "Impossible de démarrer la capture d’écran"
+      "text": "Impossible de démarrer la capture"
     },
     {
       "locale": "fr",
@@ -9303,7 +9819,7 @@
       "args": {
         "how": "<how>"
       },
-      "text": "<how>. Vous pouvez changer le dossier dans Paramètres → Capture d’écran → Enregistrer les captures dans."
+      "text": "<how>. Vous pouvez changer le dossier dans Paramètres → Capture → Enregistrer les captures dans."
     },
     {
       "locale": "fr",
@@ -9326,14 +9842,64 @@
     {
       "locale": "fr",
       "key": "ai.capture.introNumbered",
-      "args": {},
-      "text": "Veuillez donner suite aux notes figurant sur cette capture d’écran (une « Question » appelle seulement une réponse). Les numéros sur l’image correspondent un à un aux notes ci-dessous. Les coordonnées sont des positions en pixels dans la capture d’écran ((0, 0) est en haut à gauche) :"
+      "args": {
+        "count": 0
+      },
+      "text": "Il y a 0 note sur cette capture d’écran (une « Question » appelle seulement une réponse). Les numéros sur l’image correspondent un à un aux notes ci-dessous. Les coordonnées sont des positions en pixels dans la capture d’écran ((0, 0) est en haut à gauche) :"
+    },
+    {
+      "locale": "fr",
+      "key": "ai.capture.introNumbered",
+      "args": {
+        "count": 1
+      },
+      "text": "Il y a 1 note sur cette capture d’écran (une « Question » appelle seulement une réponse). Les numéros sur l’image correspondent un à un aux notes ci-dessous. Les coordonnées sont des positions en pixels dans la capture d’écran ((0, 0) est en haut à gauche) :"
+    },
+    {
+      "locale": "fr",
+      "key": "ai.capture.introNumbered",
+      "args": {
+        "count": 2
+      },
+      "text": "Il y a 2 notes sur cette capture d’écran (une « Question » appelle seulement une réponse). Les numéros sur l’image correspondent un à un aux notes ci-dessous. Les coordonnées sont des positions en pixels dans la capture d’écran ((0, 0) est en haut à gauche) :"
+    },
+    {
+      "locale": "fr",
+      "key": "ai.capture.introNumbered",
+      "args": {
+        "count": 5
+      },
+      "text": "Il y a 5 notes sur cette capture d’écran (une « Question » appelle seulement une réponse). Les numéros sur l’image correspondent un à un aux notes ci-dessous. Les coordonnées sont des positions en pixels dans la capture d’écran ((0, 0) est en haut à gauche) :"
+    },
+    {
+      "locale": "fr",
+      "key": "ai.capture.introNumbered",
+      "args": {
+        "count": 21
+      },
+      "text": "Il y a 21 notes sur cette capture d’écran (une « Question » appelle seulement une réponse). Les numéros sur l’image correspondent un à un aux notes ci-dessous. Les coordonnées sont des positions en pixels dans la capture d’écran ((0, 0) est en haut à gauche) :"
+    },
+    {
+      "locale": "fr",
+      "key": "ai.capture.introNumbered",
+      "args": {
+        "count": 22
+      },
+      "text": "Il y a 22 notes sur cette capture d’écran (une « Question » appelle seulement une réponse). Les numéros sur l’image correspondent un à un aux notes ci-dessous. Les coordonnées sont des positions en pixels dans la capture d’écran ((0, 0) est en haut à gauche) :"
+    },
+    {
+      "locale": "fr",
+      "key": "ai.capture.introNumbered",
+      "args": {
+        "count": 101
+      },
+      "text": "Il y a 101 notes sur cette capture d’écran (une « Question » appelle seulement une réponse). Les numéros sur l’image correspondent un à un aux notes ci-dessous. Les coordonnées sont des positions en pixels dans la capture d’écran ((0, 0) est en haut à gauche) :"
     },
     {
       "locale": "fr",
       "key": "ai.capture.introOverall",
       "args": {},
-      "text": "Veuillez utiliser cette capture d’écran comme référence et donner suite au commentaire général ci-dessous :"
+      "text": "Il y a un commentaire général sur cette capture d’écran :"
     },
     {
       "locale": "fr",
@@ -9524,6 +10090,12 @@
     },
     {
       "locale": "fr",
+      "key": "ai.anchor.sound",
+      "args": {},
+      "text": "Sur la piste audio"
+    },
+    {
+      "locale": "fr",
       "key": "ai.earlier",
       "args": {},
       "text": " (sur une version précédente ; pour la position, se référer à l’instantané)"
@@ -9549,7 +10121,7 @@
       "locale": "fr",
       "key": "ai.positionHint",
       "args": {},
-      "text": "Chaque position commence par un emplacement approximatif dans le cadre, suivi entre parenthèses de pourcentages mesurés depuis le coin supérieur gauche. Les valeurs en px sont des pixels de l’élément d’origine, l’origine étant en haut à gauche. Les temps de vidéo sont au format minutes:secondes.millisecondes (heures:minutes:secondes.millisecondes à partir d’une heure)."
+      "text": "Chaque position commence par un emplacement approximatif dans le cadre, suivi entre parenthèses de pourcentages mesurés depuis le coin supérieur gauche. Les valeurs en px sont des pixels de l’élément d’origine, l’origine étant en haut à gauche. Les temps sont au format minutes:secondes.millisecondes (heures:minutes:secondes.millisecondes à partir d’une heure)."
     },
     {
       "locale": "fr",
@@ -9687,7 +10259,7 @@
       "args": {
         "count": 0
       },
-      "text": "Veuillez donner suite aux 0 notes ci-dessous concernant les éléments de ce dossier."
+      "text": "Il y a 0 note concernant ce dossier."
     },
     {
       "locale": "fr",
@@ -9695,7 +10267,7 @@
       "args": {
         "count": 1
       },
-      "text": "Veuillez donner suite à la note ci-dessous concernant les éléments de ce dossier."
+      "text": "Il y a 1 note concernant ce dossier."
     },
     {
       "locale": "fr",
@@ -9703,7 +10275,7 @@
       "args": {
         "count": 2
       },
-      "text": "Veuillez donner suite aux 2 notes ci-dessous concernant les éléments de ce dossier."
+      "text": "Il y a 2 notes concernant ce dossier."
     },
     {
       "locale": "fr",
@@ -9711,7 +10283,7 @@
       "args": {
         "count": 5
       },
-      "text": "Veuillez donner suite aux 5 notes ci-dessous concernant les éléments de ce dossier."
+      "text": "Il y a 5 notes concernant ce dossier."
     },
     {
       "locale": "fr",
@@ -9719,7 +10291,7 @@
       "args": {
         "count": 21
       },
-      "text": "Veuillez donner suite aux 21 notes ci-dessous concernant les éléments de ce dossier."
+      "text": "Il y a 21 notes concernant ce dossier."
     },
     {
       "locale": "fr",
@@ -9727,7 +10299,7 @@
       "args": {
         "count": 22
       },
-      "text": "Veuillez donner suite aux 22 notes ci-dessous concernant les éléments de ce dossier."
+      "text": "Il y a 22 notes concernant ce dossier."
     },
     {
       "locale": "fr",
@@ -9735,13 +10307,7 @@
       "args": {
         "count": 101
       },
-      "text": "Veuillez donner suite aux 101 notes ci-dessous concernant les éléments de ce dossier."
-    },
-    {
-      "locale": "fr",
-      "key": "ai.handoff.one",
-      "args": {},
-      "text": "Veuillez donner suite à la note ci-dessous."
+      "text": "Il y a 101 notes concernant ce dossier."
     },
     {
       "locale": "fr",
@@ -9750,7 +10316,7 @@
         "count": 0,
         "thisKind": "<thisKind>"
       },
-      "text": "Veuillez donner suite à la note ci-dessous concernant <thisKind>."
+      "text": "Il y a 0 note concernant <thisKind>."
     },
     {
       "locale": "fr",
@@ -9759,7 +10325,7 @@
         "count": 1,
         "thisKind": "<thisKind>"
       },
-      "text": "Veuillez donner suite à la note ci-dessous concernant <thisKind>."
+      "text": "Il y a 1 note concernant <thisKind>."
     },
     {
       "locale": "fr",
@@ -9768,7 +10334,7 @@
         "count": 2,
         "thisKind": "<thisKind>"
       },
-      "text": "Veuillez donner suite aux 2 notes ci-dessous concernant <thisKind>."
+      "text": "Il y a 2 notes concernant <thisKind>."
     },
     {
       "locale": "fr",
@@ -9777,7 +10343,7 @@
         "count": 5,
         "thisKind": "<thisKind>"
       },
-      "text": "Veuillez donner suite aux 5 notes ci-dessous concernant <thisKind>."
+      "text": "Il y a 5 notes concernant <thisKind>."
     },
     {
       "locale": "fr",
@@ -9786,7 +10352,7 @@
         "count": 21,
         "thisKind": "<thisKind>"
       },
-      "text": "Veuillez donner suite aux 21 notes ci-dessous concernant <thisKind>."
+      "text": "Il y a 21 notes concernant <thisKind>."
     },
     {
       "locale": "fr",
@@ -9795,7 +10361,7 @@
         "count": 22,
         "thisKind": "<thisKind>"
       },
-      "text": "Veuillez donner suite aux 22 notes ci-dessous concernant <thisKind>."
+      "text": "Il y a 22 notes concernant <thisKind>."
     },
     {
       "locale": "fr",
@@ -9804,7 +10370,7 @@
         "count": 101,
         "thisKind": "<thisKind>"
       },
-      "text": "Veuillez donner suite aux 101 notes ci-dessous concernant <thisKind>."
+      "text": "Il y a 101 notes concernant <thisKind>."
     },
     {
       "locale": "fr",
@@ -9821,6 +10387,14 @@
         "kind": "video"
       },
       "text": "cette vidéo"
+    },
+    {
+      "locale": "fr",
+      "key": "ai.kind.this",
+      "args": {
+        "kind": "audio"
+      },
+      "text": "ce fichier audio"
     },
     {
       "locale": "fr",
@@ -9962,64 +10536,64 @@
       "locale": "fr",
       "key": "ai.handoff.mixed",
       "args": {
-        "parts": "<parts>",
-        "count": 0
+        "count": 0,
+        "parts": "<parts>"
       },
-      "text": "Veuillez donner suite aux notes ci-dessous (<parts>, soit 0 note au total)."
+      "text": "Il y a 0 note au total (<parts>)."
     },
     {
       "locale": "fr",
       "key": "ai.handoff.mixed",
       "args": {
-        "parts": "<parts>",
-        "count": 1
+        "count": 1,
+        "parts": "<parts>"
       },
-      "text": "Veuillez donner suite aux notes ci-dessous (<parts>, soit 1 note au total)."
+      "text": "Il y a 1 note au total (<parts>)."
     },
     {
       "locale": "fr",
       "key": "ai.handoff.mixed",
       "args": {
-        "parts": "<parts>",
-        "count": 2
+        "count": 2,
+        "parts": "<parts>"
       },
-      "text": "Veuillez donner suite aux notes ci-dessous (<parts>, soit 2 notes au total)."
+      "text": "Il y a 2 notes au total (<parts>)."
     },
     {
       "locale": "fr",
       "key": "ai.handoff.mixed",
       "args": {
-        "parts": "<parts>",
-        "count": 5
+        "count": 5,
+        "parts": "<parts>"
       },
-      "text": "Veuillez donner suite aux notes ci-dessous (<parts>, soit 5 notes au total)."
+      "text": "Il y a 5 notes au total (<parts>)."
     },
     {
       "locale": "fr",
       "key": "ai.handoff.mixed",
       "args": {
-        "parts": "<parts>",
-        "count": 21
+        "count": 21,
+        "parts": "<parts>"
       },
-      "text": "Veuillez donner suite aux notes ci-dessous (<parts>, soit 21 notes au total)."
+      "text": "Il y a 21 notes au total (<parts>)."
     },
     {
       "locale": "fr",
       "key": "ai.handoff.mixed",
       "args": {
-        "parts": "<parts>",
-        "count": 22
+        "count": 22,
+        "parts": "<parts>"
       },
-      "text": "Veuillez donner suite aux notes ci-dessous (<parts>, soit 22 notes au total)."
+      "text": "Il y a 22 notes au total (<parts>)."
     },
     {
       "locale": "fr",
       "key": "ai.handoff.mixed",
       "args": {
-        "parts": "<parts>",
-        "count": 101
+        "count": 101,
+        "parts": "<parts>"
       },
-      "text": "Veuillez donner suite aux notes ci-dessous (<parts>, soit 101 notes au total)."
+      "text": "Il y a 101 notes au total (<parts>)."
     },
     {
       "locale": "fr",
@@ -10266,7 +10840,17 @@
     {
       "locale": "fr",
       "key": "ai.handoff.section.timed",
-      "args": {},
+      "args": {
+        "kind": "audio"
+      },
+      "text": "Commentaires horodatés (concernant un instant ou une plage de l’audio)"
+    },
+    {
+      "locale": "fr",
+      "key": "ai.handoff.section.timed",
+      "args": {
+        "kind": "something-else"
+      },
       "text": "Commentaires horodatés (concernant un instant ou une plage de la vidéo, sans position précise)"
     },
     {
@@ -11580,6 +12164,18 @@
     },
     {
       "locale": "it",
+      "key": "capture.mode.shot",
+      "args": {},
+      "text": "Screenshot"
+    },
+    {
+      "locale": "it",
+      "key": "capture.mode.record",
+      "args": {},
+      "text": "Registrazione"
+    },
+    {
+      "locale": "it",
       "key": "capture.tip.withKey",
       "args": {
         "label": "<label>",
@@ -11610,6 +12206,72 @@
       "key": "capture.doneTip",
       "args": {},
       "text": "Invio"
+    },
+    {
+      "locale": "it",
+      "key": "capture.record.barName",
+      "args": {},
+      "text": "Registrazione dello schermo"
+    },
+    {
+      "locale": "it",
+      "key": "capture.record.start",
+      "args": {},
+      "text": "Avvia registrazione"
+    },
+    {
+      "locale": "it",
+      "key": "capture.record.menu",
+      "args": {},
+      "text": "Registra schermo"
+    },
+    {
+      "locale": "it",
+      "key": "capture.record.pause",
+      "args": {},
+      "text": "Pausa"
+    },
+    {
+      "locale": "it",
+      "key": "capture.record.resume",
+      "args": {},
+      "text": "Riprendi"
+    },
+    {
+      "locale": "it",
+      "key": "capture.record.system",
+      "args": {},
+      "text": "Audio di sistema"
+    },
+    {
+      "locale": "it",
+      "key": "capture.record.microphone",
+      "args": {},
+      "text": "Microfono"
+    },
+    {
+      "locale": "it",
+      "key": "capture.record.discard",
+      "args": {},
+      "text": "Scarta registrazione"
+    },
+    {
+      "locale": "it",
+      "key": "capture.record.failed",
+      "args": {},
+      "text": "Registrazione dello schermo non riuscita"
+    },
+    {
+      "locale": "it",
+      "key": "capture.record.failedBody",
+      "args": {},
+      "text": "Non è stato registrato nulla. Riprova."
+    },
+    {
+      "locale": "it",
+      "key": "capture.record.failedKept",
+      "args": {},
+      "text": "La parte registrata prima dell'errore è stata salvata."
     },
     {
       "locale": "it",
@@ -11950,14 +12612,64 @@
     {
       "locale": "it",
       "key": "ai.capture.introNumbered",
-      "args": {},
-      "text": "Occupati delle note in questo screenshot (a una “Domanda” basta rispondere). I numeri sull'immagine corrispondono uno a uno alle note qui sotto; le coordinate sono posizioni in pixel nello screenshot ((0, 0) è in alto a sinistra):"
+      "args": {
+        "count": 0
+      },
+      "text": "Ci sono 0 note in questo screenshot (a una “Domanda” basta rispondere). I numeri sull'immagine corrispondono uno a uno alle note qui sotto; le coordinate sono posizioni in pixel nello screenshot ((0, 0) è in alto a sinistra):"
+    },
+    {
+      "locale": "it",
+      "key": "ai.capture.introNumbered",
+      "args": {
+        "count": 1
+      },
+      "text": "C'è 1 nota in questo screenshot (a una “Domanda” basta rispondere). I numeri sull'immagine corrispondono uno a uno alle note qui sotto; le coordinate sono posizioni in pixel nello screenshot ((0, 0) è in alto a sinistra):"
+    },
+    {
+      "locale": "it",
+      "key": "ai.capture.introNumbered",
+      "args": {
+        "count": 2
+      },
+      "text": "Ci sono 2 note in questo screenshot (a una “Domanda” basta rispondere). I numeri sull'immagine corrispondono uno a uno alle note qui sotto; le coordinate sono posizioni in pixel nello screenshot ((0, 0) è in alto a sinistra):"
+    },
+    {
+      "locale": "it",
+      "key": "ai.capture.introNumbered",
+      "args": {
+        "count": 5
+      },
+      "text": "Ci sono 5 note in questo screenshot (a una “Domanda” basta rispondere). I numeri sull'immagine corrispondono uno a uno alle note qui sotto; le coordinate sono posizioni in pixel nello screenshot ((0, 0) è in alto a sinistra):"
+    },
+    {
+      "locale": "it",
+      "key": "ai.capture.introNumbered",
+      "args": {
+        "count": 21
+      },
+      "text": "Ci sono 21 note in questo screenshot (a una “Domanda” basta rispondere). I numeri sull'immagine corrispondono uno a uno alle note qui sotto; le coordinate sono posizioni in pixel nello screenshot ((0, 0) è in alto a sinistra):"
+    },
+    {
+      "locale": "it",
+      "key": "ai.capture.introNumbered",
+      "args": {
+        "count": 22
+      },
+      "text": "Ci sono 22 note in questo screenshot (a una “Domanda” basta rispondere). I numeri sull'immagine corrispondono uno a uno alle note qui sotto; le coordinate sono posizioni in pixel nello screenshot ((0, 0) è in alto a sinistra):"
+    },
+    {
+      "locale": "it",
+      "key": "ai.capture.introNumbered",
+      "args": {
+        "count": 101
+      },
+      "text": "Ci sono 101 note in questo screenshot (a una “Domanda” basta rispondere). I numeri sull'immagine corrispondono uno a uno alle note qui sotto; le coordinate sono posizioni in pixel nello screenshot ((0, 0) è in alto a sinistra):"
     },
     {
       "locale": "it",
       "key": "ai.capture.introOverall",
       "args": {},
-      "text": "Usa questo screenshot come riferimento e occupati del commento generale qui sotto:"
+      "text": "C'è un commento generale su questo screenshot:"
     },
     {
       "locale": "it",
@@ -12148,6 +12860,12 @@
     },
     {
       "locale": "it",
+      "key": "ai.anchor.sound",
+      "args": {},
+      "text": "Sulla traccia audio"
+    },
+    {
+      "locale": "it",
       "key": "ai.earlier",
       "args": {},
       "text": " (su una versione precedente; per la posizione fa fede l'istantanea)"
@@ -12173,7 +12891,7 @@
       "locale": "it",
       "key": "ai.positionHint",
       "args": {},
-      "text": "Ogni posizione inizia con un'indicazione approssimativa nell'immagine, seguita tra parentesi dalle percentuali misurate dall'angolo in alto a sinistra; i valori in px sono pixel dell'elemento originale, con origine in alto a sinistra; i tempi del video sono minuti:secondi.millisecondi (ore:minuti:secondi.millisecondi da un'ora in su)."
+      "text": "Ogni posizione inizia con un'indicazione approssimativa nell'immagine, seguita tra parentesi dalle percentuali misurate dall'angolo in alto a sinistra; i valori in px sono pixel dell'elemento originale, con origine in alto a sinistra; i tempi sono minuti:secondi.millisecondi (ore:minuti:secondi.millisecondi da un'ora in su)."
     },
     {
       "locale": "it",
@@ -12311,7 +13029,7 @@
       "args": {
         "count": 0
       },
-      "text": "Occupati delle 0 note qui sotto che riguardano gli elementi di questa cartella."
+      "text": "Ci sono 0 note su questa cartella."
     },
     {
       "locale": "it",
@@ -12319,7 +13037,7 @@
       "args": {
         "count": 1
       },
-      "text": "Occupati della nota qui sotto che riguarda gli elementi di questa cartella."
+      "text": "C'è 1 nota su questa cartella."
     },
     {
       "locale": "it",
@@ -12327,7 +13045,7 @@
       "args": {
         "count": 2
       },
-      "text": "Occupati delle 2 note qui sotto che riguardano gli elementi di questa cartella."
+      "text": "Ci sono 2 note su questa cartella."
     },
     {
       "locale": "it",
@@ -12335,7 +13053,7 @@
       "args": {
         "count": 5
       },
-      "text": "Occupati delle 5 note qui sotto che riguardano gli elementi di questa cartella."
+      "text": "Ci sono 5 note su questa cartella."
     },
     {
       "locale": "it",
@@ -12343,7 +13061,7 @@
       "args": {
         "count": 21
       },
-      "text": "Occupati delle 21 note qui sotto che riguardano gli elementi di questa cartella."
+      "text": "Ci sono 21 note su questa cartella."
     },
     {
       "locale": "it",
@@ -12351,7 +13069,7 @@
       "args": {
         "count": 22
       },
-      "text": "Occupati delle 22 note qui sotto che riguardano gli elementi di questa cartella."
+      "text": "Ci sono 22 note su questa cartella."
     },
     {
       "locale": "it",
@@ -12359,13 +13077,7 @@
       "args": {
         "count": 101
       },
-      "text": "Occupati delle 101 note qui sotto che riguardano gli elementi di questa cartella."
-    },
-    {
-      "locale": "it",
-      "key": "ai.handoff.one",
-      "args": {},
-      "text": "Occupati della nota qui sotto."
+      "text": "Ci sono 101 note su questa cartella."
     },
     {
       "locale": "it",
@@ -12374,7 +13086,7 @@
         "count": 0,
         "thisKind": "<thisKind>"
       },
-      "text": "Occupati delle 0 note qui sotto che riguardano <thisKind>."
+      "text": "Ci sono 0 note su <thisKind>."
     },
     {
       "locale": "it",
@@ -12383,7 +13095,7 @@
         "count": 1,
         "thisKind": "<thisKind>"
       },
-      "text": "Occupati della nota qui sotto che riguarda <thisKind>."
+      "text": "C'è 1 nota su <thisKind>."
     },
     {
       "locale": "it",
@@ -12392,7 +13104,7 @@
         "count": 2,
         "thisKind": "<thisKind>"
       },
-      "text": "Occupati delle 2 note qui sotto che riguardano <thisKind>."
+      "text": "Ci sono 2 note su <thisKind>."
     },
     {
       "locale": "it",
@@ -12401,7 +13113,7 @@
         "count": 5,
         "thisKind": "<thisKind>"
       },
-      "text": "Occupati delle 5 note qui sotto che riguardano <thisKind>."
+      "text": "Ci sono 5 note su <thisKind>."
     },
     {
       "locale": "it",
@@ -12410,7 +13122,7 @@
         "count": 21,
         "thisKind": "<thisKind>"
       },
-      "text": "Occupati delle 21 note qui sotto che riguardano <thisKind>."
+      "text": "Ci sono 21 note su <thisKind>."
     },
     {
       "locale": "it",
@@ -12419,7 +13131,7 @@
         "count": 22,
         "thisKind": "<thisKind>"
       },
-      "text": "Occupati delle 22 note qui sotto che riguardano <thisKind>."
+      "text": "Ci sono 22 note su <thisKind>."
     },
     {
       "locale": "it",
@@ -12428,7 +13140,7 @@
         "count": 101,
         "thisKind": "<thisKind>"
       },
-      "text": "Occupati delle 101 note qui sotto che riguardano <thisKind>."
+      "text": "Ci sono 101 note su <thisKind>."
     },
     {
       "locale": "it",
@@ -12445,6 +13157,14 @@
         "kind": "video"
       },
       "text": "questo video"
+    },
+    {
+      "locale": "it",
+      "key": "ai.kind.this",
+      "args": {
+        "kind": "audio"
+      },
+      "text": "questo audio"
     },
     {
       "locale": "it",
@@ -12586,64 +13306,64 @@
       "locale": "it",
       "key": "ai.handoff.mixed",
       "args": {
-        "parts": "<parts>",
-        "count": 0
+        "count": 0,
+        "parts": "<parts>"
       },
-      "text": "Occupati delle note qui sotto (<parts>; 0 note in tutto)."
+      "text": "Ci sono 0 note in tutto (<parts>)."
     },
     {
       "locale": "it",
       "key": "ai.handoff.mixed",
       "args": {
-        "parts": "<parts>",
-        "count": 1
+        "count": 1,
+        "parts": "<parts>"
       },
-      "text": "Occupati delle note qui sotto (<parts>; 1 nota in tutto)."
+      "text": "C'è 1 nota in tutto (<parts>)."
     },
     {
       "locale": "it",
       "key": "ai.handoff.mixed",
       "args": {
-        "parts": "<parts>",
-        "count": 2
+        "count": 2,
+        "parts": "<parts>"
       },
-      "text": "Occupati delle note qui sotto (<parts>; 2 note in tutto)."
+      "text": "Ci sono 2 note in tutto (<parts>)."
     },
     {
       "locale": "it",
       "key": "ai.handoff.mixed",
       "args": {
-        "parts": "<parts>",
-        "count": 5
+        "count": 5,
+        "parts": "<parts>"
       },
-      "text": "Occupati delle note qui sotto (<parts>; 5 note in tutto)."
+      "text": "Ci sono 5 note in tutto (<parts>)."
     },
     {
       "locale": "it",
       "key": "ai.handoff.mixed",
       "args": {
-        "parts": "<parts>",
-        "count": 21
+        "count": 21,
+        "parts": "<parts>"
       },
-      "text": "Occupati delle note qui sotto (<parts>; 21 note in tutto)."
+      "text": "Ci sono 21 note in tutto (<parts>)."
     },
     {
       "locale": "it",
       "key": "ai.handoff.mixed",
       "args": {
-        "parts": "<parts>",
-        "count": 22
+        "count": 22,
+        "parts": "<parts>"
       },
-      "text": "Occupati delle note qui sotto (<parts>; 22 note in tutto)."
+      "text": "Ci sono 22 note in tutto (<parts>)."
     },
     {
       "locale": "it",
       "key": "ai.handoff.mixed",
       "args": {
-        "parts": "<parts>",
-        "count": 101
+        "count": 101,
+        "parts": "<parts>"
       },
-      "text": "Occupati delle note qui sotto (<parts>; 101 note in tutto)."
+      "text": "Ci sono 101 note in tutto (<parts>)."
     },
     {
       "locale": "it",
@@ -12890,7 +13610,17 @@
     {
       "locale": "it",
       "key": "ai.handoff.section.timed",
-      "args": {},
+      "args": {
+        "kind": "audio"
+      },
+      "text": "Commenti con timestamp (riferiti a un momento o a un intervallo dell'audio)"
+    },
+    {
+      "locale": "it",
+      "key": "ai.handoff.section.timed",
+      "args": {
+        "kind": "something-else"
+      },
       "text": "Commenti con timestamp (riferiti a un momento o a un intervallo del video, senza una posizione specifica)"
     },
     {
@@ -14150,6 +14880,18 @@
     },
     {
       "locale": "ja",
+      "key": "capture.mode.shot",
+      "args": {},
+      "text": "静止画"
+    },
+    {
+      "locale": "ja",
+      "key": "capture.mode.record",
+      "args": {},
+      "text": "録画"
+    },
+    {
+      "locale": "ja",
       "key": "capture.tip.withKey",
       "args": {
         "label": "<label>",
@@ -14180,6 +14922,72 @@
       "key": "capture.doneTip",
       "args": {},
       "text": "Enter"
+    },
+    {
+      "locale": "ja",
+      "key": "capture.record.barName",
+      "args": {},
+      "text": "画面録画"
+    },
+    {
+      "locale": "ja",
+      "key": "capture.record.start",
+      "args": {},
+      "text": "録画を開始"
+    },
+    {
+      "locale": "ja",
+      "key": "capture.record.menu",
+      "args": {},
+      "text": "画面を録画"
+    },
+    {
+      "locale": "ja",
+      "key": "capture.record.pause",
+      "args": {},
+      "text": "一時停止"
+    },
+    {
+      "locale": "ja",
+      "key": "capture.record.resume",
+      "args": {},
+      "text": "再開"
+    },
+    {
+      "locale": "ja",
+      "key": "capture.record.system",
+      "args": {},
+      "text": "システム サウンド"
+    },
+    {
+      "locale": "ja",
+      "key": "capture.record.microphone",
+      "args": {},
+      "text": "マイク"
+    },
+    {
+      "locale": "ja",
+      "key": "capture.record.discard",
+      "args": {},
+      "text": "録画を破棄"
+    },
+    {
+      "locale": "ja",
+      "key": "capture.record.failed",
+      "args": {},
+      "text": "画面を録画できませんでした"
+    },
+    {
+      "locale": "ja",
+      "key": "capture.record.failedBody",
+      "args": {},
+      "text": "何も録画されませんでした。もう一度お試しください。"
+    },
+    {
+      "locale": "ja",
+      "key": "capture.record.failedKept",
+      "args": {},
+      "text": "エラーが発生する前に録画した部分は保存されました。"
     },
     {
       "locale": "ja",
@@ -14520,14 +15328,64 @@
     {
       "locale": "ja",
       "key": "ai.capture.introNumbered",
-      "args": {},
-      "text": "このスクリーンショット上のメモに対応してください（「質問」には回答するだけで構いません）。画像上の番号は下のメモと 1 対 1 で対応します。座標はスクリーンショット内のピクセル位置です（左上が (0, 0)）："
+      "args": {
+        "count": 0
+      },
+      "text": "このスクリーンショット上には 0 件のメモがあります（「質問」には回答するだけで構いません）。画像上の番号は下のメモと 1 対 1 で対応します。座標はスクリーンショット内のピクセル位置です（左上が (0, 0)）："
+    },
+    {
+      "locale": "ja",
+      "key": "ai.capture.introNumbered",
+      "args": {
+        "count": 1
+      },
+      "text": "このスクリーンショット上には 1 件のメモがあります（「質問」には回答するだけで構いません）。画像上の番号は下のメモと 1 対 1 で対応します。座標はスクリーンショット内のピクセル位置です（左上が (0, 0)）："
+    },
+    {
+      "locale": "ja",
+      "key": "ai.capture.introNumbered",
+      "args": {
+        "count": 2
+      },
+      "text": "このスクリーンショット上には 2 件のメモがあります（「質問」には回答するだけで構いません）。画像上の番号は下のメモと 1 対 1 で対応します。座標はスクリーンショット内のピクセル位置です（左上が (0, 0)）："
+    },
+    {
+      "locale": "ja",
+      "key": "ai.capture.introNumbered",
+      "args": {
+        "count": 5
+      },
+      "text": "このスクリーンショット上には 5 件のメモがあります（「質問」には回答するだけで構いません）。画像上の番号は下のメモと 1 対 1 で対応します。座標はスクリーンショット内のピクセル位置です（左上が (0, 0)）："
+    },
+    {
+      "locale": "ja",
+      "key": "ai.capture.introNumbered",
+      "args": {
+        "count": 21
+      },
+      "text": "このスクリーンショット上には 21 件のメモがあります（「質問」には回答するだけで構いません）。画像上の番号は下のメモと 1 対 1 で対応します。座標はスクリーンショット内のピクセル位置です（左上が (0, 0)）："
+    },
+    {
+      "locale": "ja",
+      "key": "ai.capture.introNumbered",
+      "args": {
+        "count": 22
+      },
+      "text": "このスクリーンショット上には 22 件のメモがあります（「質問」には回答するだけで構いません）。画像上の番号は下のメモと 1 対 1 で対応します。座標はスクリーンショット内のピクセル位置です（左上が (0, 0)）："
+    },
+    {
+      "locale": "ja",
+      "key": "ai.capture.introNumbered",
+      "args": {
+        "count": 101
+      },
+      "text": "このスクリーンショット上には 101 件のメモがあります（「質問」には回答するだけで構いません）。画像上の番号は下のメモと 1 対 1 で対応します。座標はスクリーンショット内のピクセル位置です（左上が (0, 0)）："
     },
     {
       "locale": "ja",
       "key": "ai.capture.introOverall",
       "args": {},
-      "text": "このスクリーンショットを参考に、以下の全体コメントに対応してください："
+      "text": "このスクリーンショットには全体コメントが 1 件あります："
     },
     {
       "locale": "ja",
@@ -14718,6 +15576,12 @@
     },
     {
       "locale": "ja",
+      "key": "ai.anchor.sound",
+      "args": {},
+      "text": "音声トラック上"
+    },
+    {
+      "locale": "ja",
       "key": "ai.earlier",
       "args": {},
       "text": "（以前のバージョンに書かれたメモ。位置はスナップショットを基準にしてください）"
@@ -14743,7 +15607,7 @@
       "locale": "ja",
       "key": "ai.positionHint",
       "args": {},
-      "text": "各位置は、まず画面内のおおよその場所を示し、続く括弧内に左上隅を基準にしたパーセンテージを示します。px の値は元の項目のピクセル数で、原点は左上です。動画の再生位置は 分:秒.ミリ秒 の形式です（1 時間以上の場合は 時:分:秒.ミリ秒）。"
+      "text": "各位置は、まず画面内のおおよその場所を示し、続く括弧内に左上隅を基準にしたパーセンテージを示します。px の値は元の項目のピクセル数で、原点は左上です。再生位置は 分:秒.ミリ秒 の形式です（1 時間以上の場合は 時:分:秒.ミリ秒）。"
     },
     {
       "locale": "ja",
@@ -14881,7 +15745,7 @@
       "args": {
         "count": 0
       },
-      "text": "このフォルダー内の項目に関する以下の 0 件のメモに対応してください。"
+      "text": "このフォルダーには 0 件のメモがあります。"
     },
     {
       "locale": "ja",
@@ -14889,7 +15753,7 @@
       "args": {
         "count": 1
       },
-      "text": "このフォルダー内の項目に関する以下のメモに対応してください。"
+      "text": "このフォルダーには 1 件のメモがあります。"
     },
     {
       "locale": "ja",
@@ -14897,7 +15761,7 @@
       "args": {
         "count": 2
       },
-      "text": "このフォルダー内の項目に関する以下の 2 件のメモに対応してください。"
+      "text": "このフォルダーには 2 件のメモがあります。"
     },
     {
       "locale": "ja",
@@ -14905,7 +15769,7 @@
       "args": {
         "count": 5
       },
-      "text": "このフォルダー内の項目に関する以下の 5 件のメモに対応してください。"
+      "text": "このフォルダーには 5 件のメモがあります。"
     },
     {
       "locale": "ja",
@@ -14913,7 +15777,7 @@
       "args": {
         "count": 21
       },
-      "text": "このフォルダー内の項目に関する以下の 21 件のメモに対応してください。"
+      "text": "このフォルダーには 21 件のメモがあります。"
     },
     {
       "locale": "ja",
@@ -14921,7 +15785,7 @@
       "args": {
         "count": 22
       },
-      "text": "このフォルダー内の項目に関する以下の 22 件のメモに対応してください。"
+      "text": "このフォルダーには 22 件のメモがあります。"
     },
     {
       "locale": "ja",
@@ -14929,13 +15793,7 @@
       "args": {
         "count": 101
       },
-      "text": "このフォルダー内の項目に関する以下の 101 件のメモに対応してください。"
-    },
-    {
-      "locale": "ja",
-      "key": "ai.handoff.one",
-      "args": {},
-      "text": "以下のメモに対応してください。"
+      "text": "このフォルダーには 101 件のメモがあります。"
     },
     {
       "locale": "ja",
@@ -14944,7 +15802,7 @@
         "thisKind": "<thisKind>",
         "count": 0
       },
-      "text": "<thisKind>に関する以下のメモ 0 件に対応してください。"
+      "text": "<thisKind>には 0 件のメモがあります。"
     },
     {
       "locale": "ja",
@@ -14953,7 +15811,7 @@
         "thisKind": "<thisKind>",
         "count": 1
       },
-      "text": "<thisKind>に関する以下のメモ 1 件に対応してください。"
+      "text": "<thisKind>には 1 件のメモがあります。"
     },
     {
       "locale": "ja",
@@ -14962,7 +15820,7 @@
         "thisKind": "<thisKind>",
         "count": 2
       },
-      "text": "<thisKind>に関する以下のメモ 2 件に対応してください。"
+      "text": "<thisKind>には 2 件のメモがあります。"
     },
     {
       "locale": "ja",
@@ -14971,7 +15829,7 @@
         "thisKind": "<thisKind>",
         "count": 5
       },
-      "text": "<thisKind>に関する以下のメモ 5 件に対応してください。"
+      "text": "<thisKind>には 5 件のメモがあります。"
     },
     {
       "locale": "ja",
@@ -14980,7 +15838,7 @@
         "thisKind": "<thisKind>",
         "count": 21
       },
-      "text": "<thisKind>に関する以下のメモ 21 件に対応してください。"
+      "text": "<thisKind>には 21 件のメモがあります。"
     },
     {
       "locale": "ja",
@@ -14989,7 +15847,7 @@
         "thisKind": "<thisKind>",
         "count": 22
       },
-      "text": "<thisKind>に関する以下のメモ 22 件に対応してください。"
+      "text": "<thisKind>には 22 件のメモがあります。"
     },
     {
       "locale": "ja",
@@ -14998,7 +15856,7 @@
         "thisKind": "<thisKind>",
         "count": 101
       },
-      "text": "<thisKind>に関する以下のメモ 101 件に対応してください。"
+      "text": "<thisKind>には 101 件のメモがあります。"
     },
     {
       "locale": "ja",
@@ -15015,6 +15873,14 @@
         "kind": "video"
       },
       "text": "この動画"
+    },
+    {
+      "locale": "ja",
+      "key": "ai.kind.this",
+      "args": {
+        "kind": "audio"
+      },
+      "text": "この音声"
     },
     {
       "locale": "ja",
@@ -15156,64 +16022,64 @@
       "locale": "ja",
       "key": "ai.handoff.mixed",
       "args": {
-        "parts": "<parts>",
-        "count": 0
+        "count": 0,
+        "parts": "<parts>"
       },
-      "text": "以下のメモに対応してください（<parts>、メモは合計 0 件）。"
+      "text": "メモは合計 0 件です（<parts>）。"
     },
     {
       "locale": "ja",
       "key": "ai.handoff.mixed",
       "args": {
-        "parts": "<parts>",
-        "count": 1
+        "count": 1,
+        "parts": "<parts>"
       },
-      "text": "以下のメモに対応してください（<parts>、メモは合計 1 件）。"
+      "text": "メモは合計 1 件です（<parts>）。"
     },
     {
       "locale": "ja",
       "key": "ai.handoff.mixed",
       "args": {
-        "parts": "<parts>",
-        "count": 2
+        "count": 2,
+        "parts": "<parts>"
       },
-      "text": "以下のメモに対応してください（<parts>、メモは合計 2 件）。"
+      "text": "メモは合計 2 件です（<parts>）。"
     },
     {
       "locale": "ja",
       "key": "ai.handoff.mixed",
       "args": {
-        "parts": "<parts>",
-        "count": 5
+        "count": 5,
+        "parts": "<parts>"
       },
-      "text": "以下のメモに対応してください（<parts>、メモは合計 5 件）。"
+      "text": "メモは合計 5 件です（<parts>）。"
     },
     {
       "locale": "ja",
       "key": "ai.handoff.mixed",
       "args": {
-        "parts": "<parts>",
-        "count": 21
+        "count": 21,
+        "parts": "<parts>"
       },
-      "text": "以下のメモに対応してください（<parts>、メモは合計 21 件）。"
+      "text": "メモは合計 21 件です（<parts>）。"
     },
     {
       "locale": "ja",
       "key": "ai.handoff.mixed",
       "args": {
-        "parts": "<parts>",
-        "count": 22
+        "count": 22,
+        "parts": "<parts>"
       },
-      "text": "以下のメモに対応してください（<parts>、メモは合計 22 件）。"
+      "text": "メモは合計 22 件です（<parts>）。"
     },
     {
       "locale": "ja",
       "key": "ai.handoff.mixed",
       "args": {
-        "parts": "<parts>",
-        "count": 101
+        "count": 101,
+        "parts": "<parts>"
       },
-      "text": "以下のメモに対応してください（<parts>、メモは合計 101 件）。"
+      "text": "メモは合計 101 件です（<parts>）。"
     },
     {
       "locale": "ja",
@@ -15460,7 +16326,17 @@
     {
       "locale": "ja",
       "key": "ai.handoff.section.timed",
-      "args": {},
+      "args": {
+        "kind": "audio"
+      },
+      "text": "時点コメント（音声のある時点または時間範囲に対するもの）"
+    },
+    {
+      "locale": "ja",
+      "key": "ai.handoff.section.timed",
+      "args": {
+        "kind": "something-else"
+      },
       "text": "時点コメント（動画のある時点または時間範囲に対するもので、位置の指定なし）"
     },
     {
@@ -16720,6 +17596,18 @@
     },
     {
       "locale": "ko",
+      "key": "capture.mode.shot",
+      "args": {},
+      "text": "스크린샷"
+    },
+    {
+      "locale": "ko",
+      "key": "capture.mode.record",
+      "args": {},
+      "text": "녹화"
+    },
+    {
+      "locale": "ko",
       "key": "capture.tip.withKey",
       "args": {
         "label": "<label>",
@@ -16750,6 +17638,72 @@
       "key": "capture.doneTip",
       "args": {},
       "text": "Enter"
+    },
+    {
+      "locale": "ko",
+      "key": "capture.record.barName",
+      "args": {},
+      "text": "화면 녹화"
+    },
+    {
+      "locale": "ko",
+      "key": "capture.record.start",
+      "args": {},
+      "text": "녹화 시작"
+    },
+    {
+      "locale": "ko",
+      "key": "capture.record.menu",
+      "args": {},
+      "text": "화면 녹화"
+    },
+    {
+      "locale": "ko",
+      "key": "capture.record.pause",
+      "args": {},
+      "text": "일시 중지"
+    },
+    {
+      "locale": "ko",
+      "key": "capture.record.resume",
+      "args": {},
+      "text": "다시 시작"
+    },
+    {
+      "locale": "ko",
+      "key": "capture.record.system",
+      "args": {},
+      "text": "시스템 소리"
+    },
+    {
+      "locale": "ko",
+      "key": "capture.record.microphone",
+      "args": {},
+      "text": "마이크"
+    },
+    {
+      "locale": "ko",
+      "key": "capture.record.discard",
+      "args": {},
+      "text": "녹화 삭제"
+    },
+    {
+      "locale": "ko",
+      "key": "capture.record.failed",
+      "args": {},
+      "text": "화면을 녹화하지 못했습니다"
+    },
+    {
+      "locale": "ko",
+      "key": "capture.record.failedBody",
+      "args": {},
+      "text": "녹화된 내용이 없습니다. 다시 시도하세요."
+    },
+    {
+      "locale": "ko",
+      "key": "capture.record.failedKept",
+      "args": {},
+      "text": "오류가 발생하기 전에 녹화한 부분은 저장되었습니다."
     },
     {
       "locale": "ko",
@@ -17090,14 +18044,64 @@
     {
       "locale": "ko",
       "key": "ai.capture.introNumbered",
-      "args": {},
-      "text": "이 스크린샷의 메모를 처리해 주세요(\"질문\"은 답변만 하면 됩니다). 이미지의 번호는 아래 메모와 일대일로 대응하며, 좌표는 스크린샷의 픽셀 위치입니다(왼쪽 위가 (0, 0)):"
+      "args": {
+        "count": 0
+      },
+      "text": "이 스크린샷에 메모가 0개 있습니다(\"질문\"은 답변만 하면 됩니다). 이미지의 번호는 아래 메모와 일대일로 대응하며, 좌표는 스크린샷의 픽셀 위치입니다(왼쪽 위가 (0, 0)):"
+    },
+    {
+      "locale": "ko",
+      "key": "ai.capture.introNumbered",
+      "args": {
+        "count": 1
+      },
+      "text": "이 스크린샷에 메모가 1개 있습니다(\"질문\"은 답변만 하면 됩니다). 이미지의 번호는 아래 메모와 일대일로 대응하며, 좌표는 스크린샷의 픽셀 위치입니다(왼쪽 위가 (0, 0)):"
+    },
+    {
+      "locale": "ko",
+      "key": "ai.capture.introNumbered",
+      "args": {
+        "count": 2
+      },
+      "text": "이 스크린샷에 메모가 2개 있습니다(\"질문\"은 답변만 하면 됩니다). 이미지의 번호는 아래 메모와 일대일로 대응하며, 좌표는 스크린샷의 픽셀 위치입니다(왼쪽 위가 (0, 0)):"
+    },
+    {
+      "locale": "ko",
+      "key": "ai.capture.introNumbered",
+      "args": {
+        "count": 5
+      },
+      "text": "이 스크린샷에 메모가 5개 있습니다(\"질문\"은 답변만 하면 됩니다). 이미지의 번호는 아래 메모와 일대일로 대응하며, 좌표는 스크린샷의 픽셀 위치입니다(왼쪽 위가 (0, 0)):"
+    },
+    {
+      "locale": "ko",
+      "key": "ai.capture.introNumbered",
+      "args": {
+        "count": 21
+      },
+      "text": "이 스크린샷에 메모가 21개 있습니다(\"질문\"은 답변만 하면 됩니다). 이미지의 번호는 아래 메모와 일대일로 대응하며, 좌표는 스크린샷의 픽셀 위치입니다(왼쪽 위가 (0, 0)):"
+    },
+    {
+      "locale": "ko",
+      "key": "ai.capture.introNumbered",
+      "args": {
+        "count": 22
+      },
+      "text": "이 스크린샷에 메모가 22개 있습니다(\"질문\"은 답변만 하면 됩니다). 이미지의 번호는 아래 메모와 일대일로 대응하며, 좌표는 스크린샷의 픽셀 위치입니다(왼쪽 위가 (0, 0)):"
+    },
+    {
+      "locale": "ko",
+      "key": "ai.capture.introNumbered",
+      "args": {
+        "count": 101
+      },
+      "text": "이 스크린샷에 메모가 101개 있습니다(\"질문\"은 답변만 하면 됩니다). 이미지의 번호는 아래 메모와 일대일로 대응하며, 좌표는 스크린샷의 픽셀 위치입니다(왼쪽 위가 (0, 0)):"
     },
     {
       "locale": "ko",
       "key": "ai.capture.introOverall",
       "args": {},
-      "text": "이 스크린샷을 참고하여 아래 전체 의견을 처리해 주세요:"
+      "text": "이 스크린샷에 전체 의견이 하나 있습니다:"
     },
     {
       "locale": "ko",
@@ -17288,6 +18292,12 @@
     },
     {
       "locale": "ko",
+      "key": "ai.anchor.sound",
+      "args": {},
+      "text": "오디오 트랙에 표시"
+    },
+    {
+      "locale": "ko",
       "key": "ai.earlier",
       "args": {},
       "text": " (이전 버전에 작성됨, 위치는 스냅샷 기준)"
@@ -17313,7 +18323,7 @@
       "locale": "ko",
       "key": "ai.positionHint",
       "args": {},
-      "text": "각 위치는 화면 안의 대략적인 위치로 시작하고, 괄호 안에 왼쪽 위 모서리를 기준으로 한 백분율이 이어집니다. px 값은 원본 항목의 픽셀이며 원점은 왼쪽 위입니다. 비디오 시간은 분:초.밀리초 형식입니다(1시간 이상이면 시:분:초.밀리초)."
+      "text": "각 위치는 화면 안의 대략적인 위치로 시작하고, 괄호 안에 왼쪽 위 모서리를 기준으로 한 백분율이 이어집니다. px 값은 원본 항목의 픽셀이며 원점은 왼쪽 위입니다. 시간은 분:초.밀리초 형식입니다(1시간 이상이면 시:분:초.밀리초)."
     },
     {
       "locale": "ko",
@@ -17451,7 +18461,7 @@
       "args": {
         "count": 0
       },
-      "text": "이 폴더의 항목에 관한 아래 메모 0개를 처리해 주세요."
+      "text": "이 폴더에 메모가 0개 있습니다."
     },
     {
       "locale": "ko",
@@ -17459,7 +18469,7 @@
       "args": {
         "count": 1
       },
-      "text": "이 폴더의 항목에 관한 아래 메모를 처리해 주세요."
+      "text": "이 폴더에 메모가 1개 있습니다."
     },
     {
       "locale": "ko",
@@ -17467,7 +18477,7 @@
       "args": {
         "count": 2
       },
-      "text": "이 폴더의 항목에 관한 아래 메모 2개를 처리해 주세요."
+      "text": "이 폴더에 메모가 2개 있습니다."
     },
     {
       "locale": "ko",
@@ -17475,7 +18485,7 @@
       "args": {
         "count": 5
       },
-      "text": "이 폴더의 항목에 관한 아래 메모 5개를 처리해 주세요."
+      "text": "이 폴더에 메모가 5개 있습니다."
     },
     {
       "locale": "ko",
@@ -17483,7 +18493,7 @@
       "args": {
         "count": 21
       },
-      "text": "이 폴더의 항목에 관한 아래 메모 21개를 처리해 주세요."
+      "text": "이 폴더에 메모가 21개 있습니다."
     },
     {
       "locale": "ko",
@@ -17491,7 +18501,7 @@
       "args": {
         "count": 22
       },
-      "text": "이 폴더의 항목에 관한 아래 메모 22개를 처리해 주세요."
+      "text": "이 폴더에 메모가 22개 있습니다."
     },
     {
       "locale": "ko",
@@ -17499,13 +18509,7 @@
       "args": {
         "count": 101
       },
-      "text": "이 폴더의 항목에 관한 아래 메모 101개를 처리해 주세요."
-    },
-    {
-      "locale": "ko",
-      "key": "ai.handoff.one",
-      "args": {},
-      "text": "아래 메모를 처리해 주세요."
+      "text": "이 폴더에 메모가 101개 있습니다."
     },
     {
       "locale": "ko",
@@ -17514,7 +18518,7 @@
         "thisKind": "<thisKind>",
         "count": 0
       },
-      "text": "<thisKind>에 관한 아래 메모 0개를 처리해 주세요."
+      "text": "<thisKind>에 메모가 0개 있습니다."
     },
     {
       "locale": "ko",
@@ -17523,7 +18527,7 @@
         "thisKind": "<thisKind>",
         "count": 1
       },
-      "text": "<thisKind>에 관한 아래 메모 1개를 처리해 주세요."
+      "text": "<thisKind>에 메모가 1개 있습니다."
     },
     {
       "locale": "ko",
@@ -17532,7 +18536,7 @@
         "thisKind": "<thisKind>",
         "count": 2
       },
-      "text": "<thisKind>에 관한 아래 메모 2개를 처리해 주세요."
+      "text": "<thisKind>에 메모가 2개 있습니다."
     },
     {
       "locale": "ko",
@@ -17541,7 +18545,7 @@
         "thisKind": "<thisKind>",
         "count": 5
       },
-      "text": "<thisKind>에 관한 아래 메모 5개를 처리해 주세요."
+      "text": "<thisKind>에 메모가 5개 있습니다."
     },
     {
       "locale": "ko",
@@ -17550,7 +18554,7 @@
         "thisKind": "<thisKind>",
         "count": 21
       },
-      "text": "<thisKind>에 관한 아래 메모 21개를 처리해 주세요."
+      "text": "<thisKind>에 메모가 21개 있습니다."
     },
     {
       "locale": "ko",
@@ -17559,7 +18563,7 @@
         "thisKind": "<thisKind>",
         "count": 22
       },
-      "text": "<thisKind>에 관한 아래 메모 22개를 처리해 주세요."
+      "text": "<thisKind>에 메모가 22개 있습니다."
     },
     {
       "locale": "ko",
@@ -17568,7 +18572,7 @@
         "thisKind": "<thisKind>",
         "count": 101
       },
-      "text": "<thisKind>에 관한 아래 메모 101개를 처리해 주세요."
+      "text": "<thisKind>에 메모가 101개 있습니다."
     },
     {
       "locale": "ko",
@@ -17585,6 +18589,14 @@
         "kind": "video"
       },
       "text": "이 비디오"
+    },
+    {
+      "locale": "ko",
+      "key": "ai.kind.this",
+      "args": {
+        "kind": "audio"
+      },
+      "text": "이 오디오"
     },
     {
       "locale": "ko",
@@ -17726,64 +18738,64 @@
       "locale": "ko",
       "key": "ai.handoff.mixed",
       "args": {
-        "parts": "<parts>",
-        "count": 0
+        "count": 0,
+        "parts": "<parts>"
       },
-      "text": "아래 메모를 처리해 주세요(<parts>, 메모 총 0개)."
+      "text": "메모가 총 0개 있습니다(<parts>)."
     },
     {
       "locale": "ko",
       "key": "ai.handoff.mixed",
       "args": {
-        "parts": "<parts>",
-        "count": 1
+        "count": 1,
+        "parts": "<parts>"
       },
-      "text": "아래 메모를 처리해 주세요(<parts>, 메모 총 1개)."
+      "text": "메모가 총 1개 있습니다(<parts>)."
     },
     {
       "locale": "ko",
       "key": "ai.handoff.mixed",
       "args": {
-        "parts": "<parts>",
-        "count": 2
+        "count": 2,
+        "parts": "<parts>"
       },
-      "text": "아래 메모를 처리해 주세요(<parts>, 메모 총 2개)."
+      "text": "메모가 총 2개 있습니다(<parts>)."
     },
     {
       "locale": "ko",
       "key": "ai.handoff.mixed",
       "args": {
-        "parts": "<parts>",
-        "count": 5
+        "count": 5,
+        "parts": "<parts>"
       },
-      "text": "아래 메모를 처리해 주세요(<parts>, 메모 총 5개)."
+      "text": "메모가 총 5개 있습니다(<parts>)."
     },
     {
       "locale": "ko",
       "key": "ai.handoff.mixed",
       "args": {
-        "parts": "<parts>",
-        "count": 21
+        "count": 21,
+        "parts": "<parts>"
       },
-      "text": "아래 메모를 처리해 주세요(<parts>, 메모 총 21개)."
+      "text": "메모가 총 21개 있습니다(<parts>)."
     },
     {
       "locale": "ko",
       "key": "ai.handoff.mixed",
       "args": {
-        "parts": "<parts>",
-        "count": 22
+        "count": 22,
+        "parts": "<parts>"
       },
-      "text": "아래 메모를 처리해 주세요(<parts>, 메모 총 22개)."
+      "text": "메모가 총 22개 있습니다(<parts>)."
     },
     {
       "locale": "ko",
       "key": "ai.handoff.mixed",
       "args": {
-        "parts": "<parts>",
-        "count": 101
+        "count": 101,
+        "parts": "<parts>"
       },
-      "text": "아래 메모를 처리해 주세요(<parts>, 메모 총 101개)."
+      "text": "메모가 총 101개 있습니다(<parts>)."
     },
     {
       "locale": "ko",
@@ -18030,7 +19042,17 @@
     {
       "locale": "ko",
       "key": "ai.handoff.section.timed",
-      "args": {},
+      "args": {
+        "kind": "audio"
+      },
+      "text": "시점 의견(오디오의 특정 시점이나 구간에 대한 의견)"
+    },
+    {
+      "locale": "ko",
+      "key": "ai.handoff.section.timed",
+      "args": {
+        "kind": "something-else"
+      },
       "text": "시점 의견(비디오의 특정 시점이나 구간에 대한 의견, 특정 위치 없음)"
     },
     {
@@ -19167,7 +20189,7 @@
       "locale": "pt-BR",
       "key": "capture.title",
       "args": {},
-      "text": "Captura de tela"
+      "text": "Captura"
     },
     {
       "locale": "pt-BR",
@@ -19344,6 +20366,18 @@
     },
     {
       "locale": "pt-BR",
+      "key": "capture.mode.shot",
+      "args": {},
+      "text": "Imagem"
+    },
+    {
+      "locale": "pt-BR",
+      "key": "capture.mode.record",
+      "args": {},
+      "text": "Gravação"
+    },
+    {
+      "locale": "pt-BR",
       "key": "capture.tip.withKey",
       "args": {
         "label": "<label>",
@@ -19374,6 +20408,72 @@
       "key": "capture.doneTip",
       "args": {},
       "text": "Enter"
+    },
+    {
+      "locale": "pt-BR",
+      "key": "capture.record.barName",
+      "args": {},
+      "text": "Gravação de tela"
+    },
+    {
+      "locale": "pt-BR",
+      "key": "capture.record.start",
+      "args": {},
+      "text": "Iniciar gravação"
+    },
+    {
+      "locale": "pt-BR",
+      "key": "capture.record.menu",
+      "args": {},
+      "text": "Gravar tela"
+    },
+    {
+      "locale": "pt-BR",
+      "key": "capture.record.pause",
+      "args": {},
+      "text": "Pausar"
+    },
+    {
+      "locale": "pt-BR",
+      "key": "capture.record.resume",
+      "args": {},
+      "text": "Retomar"
+    },
+    {
+      "locale": "pt-BR",
+      "key": "capture.record.system",
+      "args": {},
+      "text": "Som do sistema"
+    },
+    {
+      "locale": "pt-BR",
+      "key": "capture.record.microphone",
+      "args": {},
+      "text": "Microfone"
+    },
+    {
+      "locale": "pt-BR",
+      "key": "capture.record.discard",
+      "args": {},
+      "text": "Descartar gravação"
+    },
+    {
+      "locale": "pt-BR",
+      "key": "capture.record.failed",
+      "args": {},
+      "text": "Falha ao gravar a tela"
+    },
+    {
+      "locale": "pt-BR",
+      "key": "capture.record.failedBody",
+      "args": {},
+      "text": "Nada foi gravado. Tente novamente."
+    },
+    {
+      "locale": "pt-BR",
+      "key": "capture.record.failedKept",
+      "args": {},
+      "text": "A parte gravada antes do erro foi salva."
     },
     {
       "locale": "pt-BR",
@@ -19422,7 +20522,7 @@
       "locale": "pt-BR",
       "key": "capture.error.start",
       "args": {},
-      "text": "Não foi possível iniciar a captura de tela"
+      "text": "Não foi possível iniciar a captura"
     },
     {
       "locale": "pt-BR",
@@ -19691,7 +20791,7 @@
       "args": {
         "how": "<how>"
       },
-      "text": "<how>. Você pode alterar a pasta em Configurações → Captura de tela → Salvar capturas em."
+      "text": "<how>. Você pode alterar a pasta em Configurações → Captura → Salvar capturas em."
     },
     {
       "locale": "pt-BR",
@@ -19714,14 +20814,64 @@
     {
       "locale": "pt-BR",
       "key": "ai.capture.introNumbered",
-      "args": {},
-      "text": "Trate as notas desta captura de tela (uma “Pergunta” só precisa de resposta). Os números na imagem correspondem, um a um, às notas abaixo; as coordenadas são posições em pixels na captura de tela ((0, 0) é o canto superior esquerdo):"
+      "args": {
+        "count": 0
+      },
+      "text": "Há 0 nota nesta captura de tela (uma “Pergunta” só precisa de resposta). Os números na imagem correspondem, um a um, às notas abaixo; as coordenadas são posições em pixels na captura de tela ((0, 0) é o canto superior esquerdo):"
+    },
+    {
+      "locale": "pt-BR",
+      "key": "ai.capture.introNumbered",
+      "args": {
+        "count": 1
+      },
+      "text": "Há 1 nota nesta captura de tela (uma “Pergunta” só precisa de resposta). Os números na imagem correspondem, um a um, às notas abaixo; as coordenadas são posições em pixels na captura de tela ((0, 0) é o canto superior esquerdo):"
+    },
+    {
+      "locale": "pt-BR",
+      "key": "ai.capture.introNumbered",
+      "args": {
+        "count": 2
+      },
+      "text": "Há 2 notas nesta captura de tela (uma “Pergunta” só precisa de resposta). Os números na imagem correspondem, um a um, às notas abaixo; as coordenadas são posições em pixels na captura de tela ((0, 0) é o canto superior esquerdo):"
+    },
+    {
+      "locale": "pt-BR",
+      "key": "ai.capture.introNumbered",
+      "args": {
+        "count": 5
+      },
+      "text": "Há 5 notas nesta captura de tela (uma “Pergunta” só precisa de resposta). Os números na imagem correspondem, um a um, às notas abaixo; as coordenadas são posições em pixels na captura de tela ((0, 0) é o canto superior esquerdo):"
+    },
+    {
+      "locale": "pt-BR",
+      "key": "ai.capture.introNumbered",
+      "args": {
+        "count": 21
+      },
+      "text": "Há 21 notas nesta captura de tela (uma “Pergunta” só precisa de resposta). Os números na imagem correspondem, um a um, às notas abaixo; as coordenadas são posições em pixels na captura de tela ((0, 0) é o canto superior esquerdo):"
+    },
+    {
+      "locale": "pt-BR",
+      "key": "ai.capture.introNumbered",
+      "args": {
+        "count": 22
+      },
+      "text": "Há 22 notas nesta captura de tela (uma “Pergunta” só precisa de resposta). Os números na imagem correspondem, um a um, às notas abaixo; as coordenadas são posições em pixels na captura de tela ((0, 0) é o canto superior esquerdo):"
+    },
+    {
+      "locale": "pt-BR",
+      "key": "ai.capture.introNumbered",
+      "args": {
+        "count": 101
+      },
+      "text": "Há 101 notas nesta captura de tela (uma “Pergunta” só precisa de resposta). Os números na imagem correspondem, um a um, às notas abaixo; as coordenadas são posições em pixels na captura de tela ((0, 0) é o canto superior esquerdo):"
     },
     {
       "locale": "pt-BR",
       "key": "ai.capture.introOverall",
       "args": {},
-      "text": "Use esta captura de tela como referência e trate o comentário geral abaixo:"
+      "text": "Há um comentário geral sobre esta captura de tela:"
     },
     {
       "locale": "pt-BR",
@@ -19912,6 +21062,12 @@
     },
     {
       "locale": "pt-BR",
+      "key": "ai.anchor.sound",
+      "args": {},
+      "text": "Na faixa de áudio"
+    },
+    {
+      "locale": "pt-BR",
       "key": "ai.earlier",
       "args": {},
       "text": " (em uma versão anterior; vale a posição do instantâneo)"
@@ -19937,7 +21093,7 @@
       "locale": "pt-BR",
       "key": "ai.positionHint",
       "args": {},
-      "text": "Cada posição começa com uma localização aproximada na imagem, seguida, entre parênteses, de porcentagens medidas a partir do canto superior esquerdo; os valores em px são pixels do item original, com a origem no canto superior esquerdo; os tempos de vídeo são minutos:segundos.milissegundos (horas:minutos:segundos.milissegundos a partir de uma hora)."
+      "text": "Cada posição começa com uma localização aproximada na imagem, seguida, entre parênteses, de porcentagens medidas a partir do canto superior esquerdo; os valores em px são pixels do item original, com a origem no canto superior esquerdo; os tempos são minutos:segundos.milissegundos (horas:minutos:segundos.milissegundos a partir de uma hora)."
     },
     {
       "locale": "pt-BR",
@@ -20075,7 +21231,7 @@
       "args": {
         "count": 0
       },
-      "text": "Trate as 0 notas abaixo sobre os itens desta pasta."
+      "text": "Há 0 nota sobre esta pasta."
     },
     {
       "locale": "pt-BR",
@@ -20083,7 +21239,7 @@
       "args": {
         "count": 1
       },
-      "text": "Trate a nota abaixo sobre os itens desta pasta."
+      "text": "Há 1 nota sobre esta pasta."
     },
     {
       "locale": "pt-BR",
@@ -20091,7 +21247,7 @@
       "args": {
         "count": 2
       },
-      "text": "Trate as 2 notas abaixo sobre os itens desta pasta."
+      "text": "Há 2 notas sobre esta pasta."
     },
     {
       "locale": "pt-BR",
@@ -20099,7 +21255,7 @@
       "args": {
         "count": 5
       },
-      "text": "Trate as 5 notas abaixo sobre os itens desta pasta."
+      "text": "Há 5 notas sobre esta pasta."
     },
     {
       "locale": "pt-BR",
@@ -20107,7 +21263,7 @@
       "args": {
         "count": 21
       },
-      "text": "Trate as 21 notas abaixo sobre os itens desta pasta."
+      "text": "Há 21 notas sobre esta pasta."
     },
     {
       "locale": "pt-BR",
@@ -20115,7 +21271,7 @@
       "args": {
         "count": 22
       },
-      "text": "Trate as 22 notas abaixo sobre os itens desta pasta."
+      "text": "Há 22 notas sobre esta pasta."
     },
     {
       "locale": "pt-BR",
@@ -20123,13 +21279,7 @@
       "args": {
         "count": 101
       },
-      "text": "Trate as 101 notas abaixo sobre os itens desta pasta."
-    },
-    {
-      "locale": "pt-BR",
-      "key": "ai.handoff.one",
-      "args": {},
-      "text": "Trate a nota abaixo."
+      "text": "Há 101 notas sobre esta pasta."
     },
     {
       "locale": "pt-BR",
@@ -20138,7 +21288,7 @@
         "count": 0,
         "thisKind": "<thisKind>"
       },
-      "text": "Trate a nota abaixo sobre <thisKind>."
+      "text": "Há 0 nota sobre <thisKind>."
     },
     {
       "locale": "pt-BR",
@@ -20147,7 +21297,7 @@
         "count": 1,
         "thisKind": "<thisKind>"
       },
-      "text": "Trate a nota abaixo sobre <thisKind>."
+      "text": "Há 1 nota sobre <thisKind>."
     },
     {
       "locale": "pt-BR",
@@ -20156,7 +21306,7 @@
         "count": 2,
         "thisKind": "<thisKind>"
       },
-      "text": "Trate as 2 notas abaixo sobre <thisKind>."
+      "text": "Há 2 notas sobre <thisKind>."
     },
     {
       "locale": "pt-BR",
@@ -20165,7 +21315,7 @@
         "count": 5,
         "thisKind": "<thisKind>"
       },
-      "text": "Trate as 5 notas abaixo sobre <thisKind>."
+      "text": "Há 5 notas sobre <thisKind>."
     },
     {
       "locale": "pt-BR",
@@ -20174,7 +21324,7 @@
         "count": 21,
         "thisKind": "<thisKind>"
       },
-      "text": "Trate as 21 notas abaixo sobre <thisKind>."
+      "text": "Há 21 notas sobre <thisKind>."
     },
     {
       "locale": "pt-BR",
@@ -20183,7 +21333,7 @@
         "count": 22,
         "thisKind": "<thisKind>"
       },
-      "text": "Trate as 22 notas abaixo sobre <thisKind>."
+      "text": "Há 22 notas sobre <thisKind>."
     },
     {
       "locale": "pt-BR",
@@ -20192,7 +21342,7 @@
         "count": 101,
         "thisKind": "<thisKind>"
       },
-      "text": "Trate as 101 notas abaixo sobre <thisKind>."
+      "text": "Há 101 notas sobre <thisKind>."
     },
     {
       "locale": "pt-BR",
@@ -20209,6 +21359,14 @@
         "kind": "video"
       },
       "text": "este vídeo"
+    },
+    {
+      "locale": "pt-BR",
+      "key": "ai.kind.this",
+      "args": {
+        "kind": "audio"
+      },
+      "text": "este áudio"
     },
     {
       "locale": "pt-BR",
@@ -20350,64 +21508,64 @@
       "locale": "pt-BR",
       "key": "ai.handoff.mixed",
       "args": {
-        "parts": "<parts>",
-        "count": 0
+        "count": 0,
+        "parts": "<parts>"
       },
-      "text": "Trate as notas abaixo (<parts>; 0 nota no total)."
+      "text": "Há 0 nota no total (<parts>)."
     },
     {
       "locale": "pt-BR",
       "key": "ai.handoff.mixed",
       "args": {
-        "parts": "<parts>",
-        "count": 1
+        "count": 1,
+        "parts": "<parts>"
       },
-      "text": "Trate as notas abaixo (<parts>; 1 nota no total)."
+      "text": "Há 1 nota no total (<parts>)."
     },
     {
       "locale": "pt-BR",
       "key": "ai.handoff.mixed",
       "args": {
-        "parts": "<parts>",
-        "count": 2
+        "count": 2,
+        "parts": "<parts>"
       },
-      "text": "Trate as notas abaixo (<parts>; 2 notas no total)."
+      "text": "Há 2 notas no total (<parts>)."
     },
     {
       "locale": "pt-BR",
       "key": "ai.handoff.mixed",
       "args": {
-        "parts": "<parts>",
-        "count": 5
+        "count": 5,
+        "parts": "<parts>"
       },
-      "text": "Trate as notas abaixo (<parts>; 5 notas no total)."
+      "text": "Há 5 notas no total (<parts>)."
     },
     {
       "locale": "pt-BR",
       "key": "ai.handoff.mixed",
       "args": {
-        "parts": "<parts>",
-        "count": 21
+        "count": 21,
+        "parts": "<parts>"
       },
-      "text": "Trate as notas abaixo (<parts>; 21 notas no total)."
+      "text": "Há 21 notas no total (<parts>)."
     },
     {
       "locale": "pt-BR",
       "key": "ai.handoff.mixed",
       "args": {
-        "parts": "<parts>",
-        "count": 22
+        "count": 22,
+        "parts": "<parts>"
       },
-      "text": "Trate as notas abaixo (<parts>; 22 notas no total)."
+      "text": "Há 22 notas no total (<parts>)."
     },
     {
       "locale": "pt-BR",
       "key": "ai.handoff.mixed",
       "args": {
-        "parts": "<parts>",
-        "count": 101
+        "count": 101,
+        "parts": "<parts>"
       },
-      "text": "Trate as notas abaixo (<parts>; 101 notas no total)."
+      "text": "Há 101 notas no total (<parts>)."
     },
     {
       "locale": "pt-BR",
@@ -20654,7 +21812,17 @@
     {
       "locale": "pt-BR",
       "key": "ai.handoff.section.timed",
-      "args": {},
+      "args": {
+        "kind": "audio"
+      },
+      "text": "Comentários com marcação de tempo (sobre um momento ou intervalo do áudio)"
+    },
+    {
+      "locale": "pt-BR",
+      "key": "ai.handoff.section.timed",
+      "args": {
+        "kind": "something-else"
+      },
       "text": "Comentários com marcação de tempo (sobre um momento ou intervalo do vídeo, sem posição específica)"
     },
     {
@@ -22022,6 +23190,18 @@
     },
     {
       "locale": "ru",
+      "key": "capture.mode.shot",
+      "args": {},
+      "text": "Снимок"
+    },
+    {
+      "locale": "ru",
+      "key": "capture.mode.record",
+      "args": {},
+      "text": "Запись"
+    },
+    {
+      "locale": "ru",
       "key": "capture.tip.withKey",
       "args": {
         "label": "<label>",
@@ -22052,6 +23232,72 @@
       "key": "capture.doneTip",
       "args": {},
       "text": "Enter"
+    },
+    {
+      "locale": "ru",
+      "key": "capture.record.barName",
+      "args": {},
+      "text": "Запись экрана"
+    },
+    {
+      "locale": "ru",
+      "key": "capture.record.start",
+      "args": {},
+      "text": "Начать запись"
+    },
+    {
+      "locale": "ru",
+      "key": "capture.record.menu",
+      "args": {},
+      "text": "Запись экрана"
+    },
+    {
+      "locale": "ru",
+      "key": "capture.record.pause",
+      "args": {},
+      "text": "Пауза"
+    },
+    {
+      "locale": "ru",
+      "key": "capture.record.resume",
+      "args": {},
+      "text": "Продолжить"
+    },
+    {
+      "locale": "ru",
+      "key": "capture.record.system",
+      "args": {},
+      "text": "Системный звук"
+    },
+    {
+      "locale": "ru",
+      "key": "capture.record.microphone",
+      "args": {},
+      "text": "Микрофон"
+    },
+    {
+      "locale": "ru",
+      "key": "capture.record.discard",
+      "args": {},
+      "text": "Удалить запись"
+    },
+    {
+      "locale": "ru",
+      "key": "capture.record.failed",
+      "args": {},
+      "text": "Не удалось записать экран"
+    },
+    {
+      "locale": "ru",
+      "key": "capture.record.failedBody",
+      "args": {},
+      "text": "Ничего не записано. Повторите попытку."
+    },
+    {
+      "locale": "ru",
+      "key": "capture.record.failedKept",
+      "args": {},
+      "text": "Часть, записанная до ошибки, сохранена."
     },
     {
       "locale": "ru",
@@ -22392,14 +23638,64 @@
     {
       "locale": "ru",
       "key": "ai.capture.introNumbered",
-      "args": {},
-      "text": "Обработайте заметки на этом снимке экрана (на «Вопрос» достаточно ответить). Каждый номер на изображении соответствует заметке с тем же номером ниже; координаты — положение в пикселях на снимке экрана ((0, 0) — левый верхний угол):"
+      "args": {
+        "count": 0
+      },
+      "text": "На этом снимке экрана 0 заметок (на «Вопрос» достаточно ответить). Каждый номер на изображении соответствует заметке с тем же номером ниже; координаты — положение в пикселях на снимке экрана ((0, 0) — левый верхний угол):"
+    },
+    {
+      "locale": "ru",
+      "key": "ai.capture.introNumbered",
+      "args": {
+        "count": 1
+      },
+      "text": "На этом снимке экрана 1 заметка (на «Вопрос» достаточно ответить). Каждый номер на изображении соответствует заметке с тем же номером ниже; координаты — положение в пикселях на снимке экрана ((0, 0) — левый верхний угол):"
+    },
+    {
+      "locale": "ru",
+      "key": "ai.capture.introNumbered",
+      "args": {
+        "count": 2
+      },
+      "text": "На этом снимке экрана 2 заметки (на «Вопрос» достаточно ответить). Каждый номер на изображении соответствует заметке с тем же номером ниже; координаты — положение в пикселях на снимке экрана ((0, 0) — левый верхний угол):"
+    },
+    {
+      "locale": "ru",
+      "key": "ai.capture.introNumbered",
+      "args": {
+        "count": 5
+      },
+      "text": "На этом снимке экрана 5 заметок (на «Вопрос» достаточно ответить). Каждый номер на изображении соответствует заметке с тем же номером ниже; координаты — положение в пикселях на снимке экрана ((0, 0) — левый верхний угол):"
+    },
+    {
+      "locale": "ru",
+      "key": "ai.capture.introNumbered",
+      "args": {
+        "count": 21
+      },
+      "text": "На этом снимке экрана 21 заметка (на «Вопрос» достаточно ответить). Каждый номер на изображении соответствует заметке с тем же номером ниже; координаты — положение в пикселях на снимке экрана ((0, 0) — левый верхний угол):"
+    },
+    {
+      "locale": "ru",
+      "key": "ai.capture.introNumbered",
+      "args": {
+        "count": 22
+      },
+      "text": "На этом снимке экрана 22 заметки (на «Вопрос» достаточно ответить). Каждый номер на изображении соответствует заметке с тем же номером ниже; координаты — положение в пикселях на снимке экрана ((0, 0) — левый верхний угол):"
+    },
+    {
+      "locale": "ru",
+      "key": "ai.capture.introNumbered",
+      "args": {
+        "count": 101
+      },
+      "text": "На этом снимке экрана 101 заметка (на «Вопрос» достаточно ответить). Каждый номер на изображении соответствует заметке с тем же номером ниже; координаты — положение в пикселях на снимке экрана ((0, 0) — левый верхний угол):"
     },
     {
       "locale": "ru",
       "key": "ai.capture.introOverall",
       "args": {},
-      "text": "Используйте этот снимок экрана как образец и обработайте общий комментарий ниже:"
+      "text": "К этому снимку экрана есть общий комментарий:"
     },
     {
       "locale": "ru",
@@ -22590,6 +23886,12 @@
     },
     {
       "locale": "ru",
+      "key": "ai.anchor.sound",
+      "args": {},
+      "text": "На звуковой дорожке"
+    },
+    {
+      "locale": "ru",
       "key": "ai.earlier",
       "args": {},
       "text": " (относится к предыдущей версии; ориентируйтесь на положение на снимке)"
@@ -22615,7 +23917,7 @@
       "locale": "ru",
       "key": "ai.positionHint",
       "args": {},
-      "text": "Каждое положение начинается с примерного расположения в кадре, за которым в скобках указаны проценты, отсчитываемые от левого верхнего угла; значения в px — пиксели исходного элемента с началом координат в левом верхнем углу; время в видео записывается как минуты:секунды.миллисекунды (часы:минуты:секунды.миллисекунды — для одного часа и более)."
+      "text": "Каждое положение начинается с примерного расположения в кадре, за которым в скобках указаны проценты, отсчитываемые от левого верхнего угла; значения в px — пиксели исходного элемента с началом координат в левом верхнем углу; время записывается как минуты:секунды.миллисекунды (часы:минуты:секунды.миллисекунды — для одного часа и более)."
     },
     {
       "locale": "ru",
@@ -22753,7 +24055,7 @@
       "args": {
         "count": 0
       },
-      "text": "Обработайте 0 заметок ниже, относящихся к элементам этой папки."
+      "text": "Для этой папки есть 0 заметок."
     },
     {
       "locale": "ru",
@@ -22761,7 +24063,7 @@
       "args": {
         "count": 1
       },
-      "text": "Обработайте заметку ниже, относящуюся к элементам этой папки."
+      "text": "Для этой папки есть 1 заметка."
     },
     {
       "locale": "ru",
@@ -22769,7 +24071,7 @@
       "args": {
         "count": 2
       },
-      "text": "Обработайте 2 заметки ниже, относящиеся к элементам этой папки."
+      "text": "Для этой папки есть 2 заметки."
     },
     {
       "locale": "ru",
@@ -22777,7 +24079,7 @@
       "args": {
         "count": 5
       },
-      "text": "Обработайте 5 заметок ниже, относящихся к элементам этой папки."
+      "text": "Для этой папки есть 5 заметок."
     },
     {
       "locale": "ru",
@@ -22785,7 +24087,7 @@
       "args": {
         "count": 21
       },
-      "text": "Обработайте 21 заметку ниже, относящуюся к элементам этой папки."
+      "text": "Для этой папки есть 21 заметка."
     },
     {
       "locale": "ru",
@@ -22793,7 +24095,7 @@
       "args": {
         "count": 22
       },
-      "text": "Обработайте 22 заметки ниже, относящиеся к элементам этой папки."
+      "text": "Для этой папки есть 22 заметки."
     },
     {
       "locale": "ru",
@@ -22801,76 +24103,70 @@
       "args": {
         "count": 101
       },
-      "text": "Обработайте 101 заметку ниже, относящуюся к элементам этой папки."
-    },
-    {
-      "locale": "ru",
-      "key": "ai.handoff.one",
-      "args": {},
-      "text": "Обработайте заметку ниже."
+      "text": "Для этой папки есть 101 заметка."
     },
     {
       "locale": "ru",
       "key": "ai.handoff.material",
       "args": {
-        "count": 0,
-        "thisKind": "<thisKind>"
+        "thisKind": "<thisKind>",
+        "count": 0
       },
-      "text": "Обработайте 0 заметок ниже для <thisKind>."
+      "text": "Для <thisKind> есть 0 заметок."
     },
     {
       "locale": "ru",
       "key": "ai.handoff.material",
       "args": {
-        "count": 1,
-        "thisKind": "<thisKind>"
+        "thisKind": "<thisKind>",
+        "count": 1
       },
-      "text": "Обработайте 1 заметку ниже для <thisKind>."
+      "text": "Для <thisKind> есть 1 заметка."
     },
     {
       "locale": "ru",
       "key": "ai.handoff.material",
       "args": {
-        "count": 2,
-        "thisKind": "<thisKind>"
+        "thisKind": "<thisKind>",
+        "count": 2
       },
-      "text": "Обработайте 2 заметки ниже для <thisKind>."
+      "text": "Для <thisKind> есть 2 заметки."
     },
     {
       "locale": "ru",
       "key": "ai.handoff.material",
       "args": {
-        "count": 5,
-        "thisKind": "<thisKind>"
+        "thisKind": "<thisKind>",
+        "count": 5
       },
-      "text": "Обработайте 5 заметок ниже для <thisKind>."
+      "text": "Для <thisKind> есть 5 заметок."
     },
     {
       "locale": "ru",
       "key": "ai.handoff.material",
       "args": {
-        "count": 21,
-        "thisKind": "<thisKind>"
+        "thisKind": "<thisKind>",
+        "count": 21
       },
-      "text": "Обработайте 21 заметку ниже для <thisKind>."
+      "text": "Для <thisKind> есть 21 заметка."
     },
     {
       "locale": "ru",
       "key": "ai.handoff.material",
       "args": {
-        "count": 22,
-        "thisKind": "<thisKind>"
+        "thisKind": "<thisKind>",
+        "count": 22
       },
-      "text": "Обработайте 22 заметки ниже для <thisKind>."
+      "text": "Для <thisKind> есть 22 заметки."
     },
     {
       "locale": "ru",
       "key": "ai.handoff.material",
       "args": {
-        "count": 101,
-        "thisKind": "<thisKind>"
+        "thisKind": "<thisKind>",
+        "count": 101
       },
-      "text": "Обработайте 101 заметку ниже для <thisKind>."
+      "text": "Для <thisKind> есть 101 заметка."
     },
     {
       "locale": "ru",
@@ -22887,6 +24183,14 @@
         "kind": "video"
       },
       "text": "этого видео"
+    },
+    {
+      "locale": "ru",
+      "key": "ai.kind.this",
+      "args": {
+        "kind": "audio"
+      },
+      "text": "этого аудио"
     },
     {
       "locale": "ru",
@@ -23028,64 +24332,64 @@
       "locale": "ru",
       "key": "ai.handoff.mixed",
       "args": {
-        "parts": "<parts>",
-        "count": 0
+        "count": 0,
+        "parts": "<parts>"
       },
-      "text": "Обработайте заметки ниже (<parts>; всего: 0 заметок)."
+      "text": "Всего 0 заметок (<parts>)."
     },
     {
       "locale": "ru",
       "key": "ai.handoff.mixed",
       "args": {
-        "parts": "<parts>",
-        "count": 1
+        "count": 1,
+        "parts": "<parts>"
       },
-      "text": "Обработайте заметки ниже (<parts>; всего: 1 заметка)."
+      "text": "Всего 1 заметка (<parts>)."
     },
     {
       "locale": "ru",
       "key": "ai.handoff.mixed",
       "args": {
-        "parts": "<parts>",
-        "count": 2
+        "count": 2,
+        "parts": "<parts>"
       },
-      "text": "Обработайте заметки ниже (<parts>; всего: 2 заметки)."
+      "text": "Всего 2 заметки (<parts>)."
     },
     {
       "locale": "ru",
       "key": "ai.handoff.mixed",
       "args": {
-        "parts": "<parts>",
-        "count": 5
+        "count": 5,
+        "parts": "<parts>"
       },
-      "text": "Обработайте заметки ниже (<parts>; всего: 5 заметок)."
+      "text": "Всего 5 заметок (<parts>)."
     },
     {
       "locale": "ru",
       "key": "ai.handoff.mixed",
       "args": {
-        "parts": "<parts>",
-        "count": 21
+        "count": 21,
+        "parts": "<parts>"
       },
-      "text": "Обработайте заметки ниже (<parts>; всего: 21 заметка)."
+      "text": "Всего 21 заметка (<parts>)."
     },
     {
       "locale": "ru",
       "key": "ai.handoff.mixed",
       "args": {
-        "parts": "<parts>",
-        "count": 22
+        "count": 22,
+        "parts": "<parts>"
       },
-      "text": "Обработайте заметки ниже (<parts>; всего: 22 заметки)."
+      "text": "Всего 22 заметки (<parts>)."
     },
     {
       "locale": "ru",
       "key": "ai.handoff.mixed",
       "args": {
-        "parts": "<parts>",
-        "count": 101
+        "count": 101,
+        "parts": "<parts>"
       },
-      "text": "Обработайте заметки ниже (<parts>; всего: 101 заметка)."
+      "text": "Всего 101 заметка (<parts>)."
     },
     {
       "locale": "ru",
@@ -23332,7 +24636,17 @@
     {
       "locale": "ru",
       "key": "ai.handoff.section.timed",
-      "args": {},
+      "args": {
+        "kind": "audio"
+      },
+      "text": "Комментарии к моментам (к определённому моменту или интервалу аудио)"
+    },
+    {
+      "locale": "ru",
+      "key": "ai.handoff.section.timed",
+      "args": {
+        "kind": "something-else"
+      },
       "text": "Комментарии к моментам (к определённому моменту или интервалу видео, без указания положения)"
     },
     {
@@ -23985,7 +25299,7 @@
       "locale": "zh-CN",
       "key": "shell.tray.capture",
       "args": {},
-      "text": "截图批注"
+      "text": "截屏批注"
     },
     {
       "locale": "zh-CN",
@@ -24021,7 +25335,7 @@
       "args": {
         "keys": "<keys>"
       },
-      "text": "按 <keys> 可随时截图批注。"
+      "text": "按 <keys> 可随时截屏批注。"
     },
     {
       "locale": "zh-CN",
@@ -24185,7 +25499,7 @@
       "args": {
         "app": "<app>"
       },
-      "text": "截图批注需要先截取屏幕画面。<app>仅在截图时使用此权限，不会上传任何内容。"
+      "text": "截屏批注需要先截取屏幕画面。<app>仅在截屏时使用此权限，不会上传任何内容。"
     },
     {
       "locale": "zh-CN",
@@ -24469,7 +25783,7 @@
       "locale": "zh-CN",
       "key": "capture.title",
       "args": {},
-      "text": "截图批注"
+      "text": "截屏批注"
     },
     {
       "locale": "zh-CN",
@@ -24592,6 +25906,18 @@
     },
     {
       "locale": "zh-CN",
+      "key": "capture.mode.shot",
+      "args": {},
+      "text": "截图"
+    },
+    {
+      "locale": "zh-CN",
+      "key": "capture.mode.record",
+      "args": {},
+      "text": "录屏"
+    },
+    {
+      "locale": "zh-CN",
       "key": "capture.tip.withKey",
       "args": {
         "label": "<label>",
@@ -24609,7 +25935,7 @@
       "locale": "zh-CN",
       "key": "capture.tool.cancel",
       "args": {},
-      "text": "取消截图（Esc）"
+      "text": "取消截屏（Esc）"
     },
     {
       "locale": "zh-CN",
@@ -24622,6 +25948,72 @@
       "key": "capture.doneTip",
       "args": {},
       "text": "Enter"
+    },
+    {
+      "locale": "zh-CN",
+      "key": "capture.record.barName",
+      "args": {},
+      "text": "录屏"
+    },
+    {
+      "locale": "zh-CN",
+      "key": "capture.record.start",
+      "args": {},
+      "text": "开始录制"
+    },
+    {
+      "locale": "zh-CN",
+      "key": "capture.record.menu",
+      "args": {},
+      "text": "录屏"
+    },
+    {
+      "locale": "zh-CN",
+      "key": "capture.record.pause",
+      "args": {},
+      "text": "暂停"
+    },
+    {
+      "locale": "zh-CN",
+      "key": "capture.record.resume",
+      "args": {},
+      "text": "继续"
+    },
+    {
+      "locale": "zh-CN",
+      "key": "capture.record.system",
+      "args": {},
+      "text": "系统声音"
+    },
+    {
+      "locale": "zh-CN",
+      "key": "capture.record.microphone",
+      "args": {},
+      "text": "麦克风"
+    },
+    {
+      "locale": "zh-CN",
+      "key": "capture.record.discard",
+      "args": {},
+      "text": "放弃录制"
+    },
+    {
+      "locale": "zh-CN",
+      "key": "capture.record.failed",
+      "args": {},
+      "text": "录屏失败"
+    },
+    {
+      "locale": "zh-CN",
+      "key": "capture.record.failedBody",
+      "args": {},
+      "text": "未能录制，请重试。"
+    },
+    {
+      "locale": "zh-CN",
+      "key": "capture.record.failedKept",
+      "args": {},
+      "text": "出错前录下的部分已保存。"
     },
     {
       "locale": "zh-CN",
@@ -24670,7 +26062,7 @@
       "locale": "zh-CN",
       "key": "capture.error.start",
       "args": {},
-      "text": "无法启动截图批注"
+      "text": "无法启动截屏批注"
     },
     {
       "locale": "zh-CN",
@@ -24777,7 +26169,7 @@
       "args": {
         "how": "<how>"
       },
-      "text": "<how>。可在「设置 → 截图批注 → 截图保存位置」中更改文件夹。"
+      "text": "<how>。可在「设置 → 截屏批注 → 截图保存位置」中更改文件夹。"
     },
     {
       "locale": "zh-CN",
@@ -24800,14 +26192,16 @@
     {
       "locale": "zh-CN",
       "key": "ai.capture.introNumbered",
-      "args": {},
-      "text": "请按这张截图上的批注处理（「疑问」只需回答）。图上的序号与下列批注一一对应，坐标为截图中的像素位置（左上角为 0, 0）："
+      "args": {
+        "count": "<count>"
+      },
+      "text": "这张截图上有 <count> 条批注（「疑问」只需回答）。图上的序号与下列批注一一对应，坐标为截图中的像素位置（左上角为 0, 0）："
     },
     {
       "locale": "zh-CN",
       "key": "ai.capture.introOverall",
       "args": {},
-      "text": "请参照这张截图，按以下整体意见处理："
+      "text": "这张截图有一条整体意见："
     },
     {
       "locale": "zh-CN",
@@ -24950,6 +26344,12 @@
     },
     {
       "locale": "zh-CN",
+      "key": "ai.anchor.sound",
+      "args": {},
+      "text": "标在音轨上"
+    },
+    {
+      "locale": "zh-CN",
       "key": "ai.earlier",
       "args": {},
       "text": "（写在旧版本上，位置以截图为准）"
@@ -24975,7 +26375,7 @@
       "locale": "zh-CN",
       "key": "ai.positionHint",
       "args": {},
-      "text": "位置描述先给出画面中的大致方位，括号内为以左上角为原点的百分比；px 为素材原始像素，原点在左上角；视频时间格式为 分:秒.毫秒（一小时以上为 时:分:秒.毫秒）。"
+      "text": "位置描述先给出画面中的大致方位，括号内为以左上角为原点的百分比；px 为素材原始像素，原点在左上角；时间格式为 分:秒.毫秒（一小时以上为 时:分:秒.毫秒）。"
     },
     {
       "locale": "zh-CN",
@@ -25111,72 +26511,18 @@
       "locale": "zh-CN",
       "key": "ai.handoff.folder",
       "args": {
-        "count": 0
+        "count": "<count>"
       },
-      "text": "请按以下 0 条批注处理这个文件夹内的素材。"
-    },
-    {
-      "locale": "zh-CN",
-      "key": "ai.handoff.folder",
-      "args": {
-        "count": 1
-      },
-      "text": "请按以下批注处理这个文件夹内的素材。"
-    },
-    {
-      "locale": "zh-CN",
-      "key": "ai.handoff.folder",
-      "args": {
-        "count": 2
-      },
-      "text": "请按以下 2 条批注处理这个文件夹内的素材。"
-    },
-    {
-      "locale": "zh-CN",
-      "key": "ai.handoff.folder",
-      "args": {
-        "count": 5
-      },
-      "text": "请按以下 5 条批注处理这个文件夹内的素材。"
-    },
-    {
-      "locale": "zh-CN",
-      "key": "ai.handoff.folder",
-      "args": {
-        "count": 21
-      },
-      "text": "请按以下 21 条批注处理这个文件夹内的素材。"
-    },
-    {
-      "locale": "zh-CN",
-      "key": "ai.handoff.folder",
-      "args": {
-        "count": 22
-      },
-      "text": "请按以下 22 条批注处理这个文件夹内的素材。"
-    },
-    {
-      "locale": "zh-CN",
-      "key": "ai.handoff.folder",
-      "args": {
-        "count": 101
-      },
-      "text": "请按以下 101 条批注处理这个文件夹内的素材。"
-    },
-    {
-      "locale": "zh-CN",
-      "key": "ai.handoff.one",
-      "args": {},
-      "text": "请按以下批注处理素材。"
+      "text": "这个文件夹有 <count> 条批注。"
     },
     {
       "locale": "zh-CN",
       "key": "ai.handoff.material",
       "args": {
-        "count": "<count>",
-        "thisKind": "<thisKind>"
+        "thisKind": "<thisKind>",
+        "count": "<count>"
       },
-      "text": "请按以下 <count> 条批注处理<thisKind>。"
+      "text": "<thisKind>有 <count> 条批注。"
     },
     {
       "locale": "zh-CN",
@@ -25193,6 +26539,14 @@
         "kind": "video"
       },
       "text": "这个视频"
+    },
+    {
+      "locale": "zh-CN",
+      "key": "ai.kind.this",
+      "args": {
+        "kind": "audio"
+      },
+      "text": "这段音频"
     },
     {
       "locale": "zh-CN",
@@ -25238,10 +26592,10 @@
       "locale": "zh-CN",
       "key": "ai.handoff.mixed",
       "args": {
-        "parts": "<parts>",
-        "count": "<count>"
+        "count": "<count>",
+        "parts": "<parts>"
       },
-      "text": "请按以下批注处理素材（<parts>，共 <count> 条）。"
+      "text": "共 <count> 条批注，分属 <parts>。"
     },
     {
       "locale": "zh-CN",
@@ -25440,7 +26794,17 @@
     {
       "locale": "zh-CN",
       "key": "ai.handoff.section.timed",
-      "args": {},
+      "args": {
+        "kind": "audio"
+      },
+      "text": "时间点意见（针对音频的某一时刻或某一段）"
+    },
+    {
+      "locale": "zh-CN",
+      "key": "ai.handoff.section.timed",
+      "args": {
+        "kind": "something-else"
+      },
       "text": "时间点意见（针对视频的某一时刻或某一段，不指定位置）"
     },
     {
@@ -25556,7 +26920,7 @@
       "locale": "zh-CN",
       "key": "shell.tray.hotkeyFailed",
       "args": {},
-      "text": "截图快捷键未能启用"
+      "text": "截屏快捷键未能启用"
     },
     {
       "locale": "zh-CN",
@@ -26045,7 +27409,7 @@
       "locale": "zh-TW",
       "key": "shell.tray.capture",
       "args": {},
-      "text": "截圖批註"
+      "text": "螢幕批註"
     },
     {
       "locale": "zh-TW",
@@ -26081,7 +27445,7 @@
       "args": {
         "keys": "<keys>"
       },
-      "text": "按 <keys> 可隨時截圖批註。"
+      "text": "按 <keys> 可隨時擷取螢幕並加上批註。"
     },
     {
       "locale": "zh-TW",
@@ -26245,7 +27609,7 @@
       "args": {
         "app": "<app>"
       },
-      "text": "截圖批註需要先擷取螢幕畫面。<app>僅在截圖時使用此權限，不會上傳任何內容。"
+      "text": "螢幕批註需要先擷取螢幕畫面。<app>僅在擷取時使用此權限，不會上傳任何內容。"
     },
     {
       "locale": "zh-TW",
@@ -26529,7 +27893,7 @@
       "locale": "zh-TW",
       "key": "capture.title",
       "args": {},
-      "text": "截圖批註"
+      "text": "螢幕批註"
     },
     {
       "locale": "zh-TW",
@@ -26652,6 +28016,18 @@
     },
     {
       "locale": "zh-TW",
+      "key": "capture.mode.shot",
+      "args": {},
+      "text": "截圖"
+    },
+    {
+      "locale": "zh-TW",
+      "key": "capture.mode.record",
+      "args": {},
+      "text": "錄影"
+    },
+    {
+      "locale": "zh-TW",
       "key": "capture.tip.withKey",
       "args": {
         "label": "<label>",
@@ -26669,7 +28045,7 @@
       "locale": "zh-TW",
       "key": "capture.tool.cancel",
       "args": {},
-      "text": "取消截圖（Esc）"
+      "text": "取消擷取（Esc）"
     },
     {
       "locale": "zh-TW",
@@ -26682,6 +28058,72 @@
       "key": "capture.doneTip",
       "args": {},
       "text": "Enter"
+    },
+    {
+      "locale": "zh-TW",
+      "key": "capture.record.barName",
+      "args": {},
+      "text": "螢幕錄影"
+    },
+    {
+      "locale": "zh-TW",
+      "key": "capture.record.start",
+      "args": {},
+      "text": "開始錄製"
+    },
+    {
+      "locale": "zh-TW",
+      "key": "capture.record.menu",
+      "args": {},
+      "text": "螢幕錄影"
+    },
+    {
+      "locale": "zh-TW",
+      "key": "capture.record.pause",
+      "args": {},
+      "text": "暫停"
+    },
+    {
+      "locale": "zh-TW",
+      "key": "capture.record.resume",
+      "args": {},
+      "text": "繼續"
+    },
+    {
+      "locale": "zh-TW",
+      "key": "capture.record.system",
+      "args": {},
+      "text": "系統音效"
+    },
+    {
+      "locale": "zh-TW",
+      "key": "capture.record.microphone",
+      "args": {},
+      "text": "麥克風"
+    },
+    {
+      "locale": "zh-TW",
+      "key": "capture.record.discard",
+      "args": {},
+      "text": "捨棄錄影"
+    },
+    {
+      "locale": "zh-TW",
+      "key": "capture.record.failed",
+      "args": {},
+      "text": "螢幕錄影失敗"
+    },
+    {
+      "locale": "zh-TW",
+      "key": "capture.record.failedBody",
+      "args": {},
+      "text": "未能錄影，請再試一次。"
+    },
+    {
+      "locale": "zh-TW",
+      "key": "capture.record.failedKept",
+      "args": {},
+      "text": "發生錯誤前錄下的部分已儲存。"
     },
     {
       "locale": "zh-TW",
@@ -26730,7 +28172,7 @@
       "locale": "zh-TW",
       "key": "capture.error.start",
       "args": {},
-      "text": "無法啟動截圖批註"
+      "text": "無法啟動螢幕批註"
     },
     {
       "locale": "zh-TW",
@@ -26837,7 +28279,7 @@
       "args": {
         "how": "<how>"
       },
-      "text": "<how>。可在「設定 → 截圖批註 → 截圖儲存位置」中變更資料夾。"
+      "text": "<how>。可在「設定 → 螢幕批註 → 截圖儲存位置」中變更資料夾。"
     },
     {
       "locale": "zh-TW",
@@ -26860,14 +28302,16 @@
     {
       "locale": "zh-TW",
       "key": "ai.capture.introNumbered",
-      "args": {},
-      "text": "請依這張截圖上的批註處理（「疑問」只需回答）。圖上的序號與下列批註一一對應，座標為截圖中的像素位置（左上角為 0, 0）："
+      "args": {
+        "count": "<count>"
+      },
+      "text": "這張截圖上有 <count> 則批註（「疑問」只需回答）。圖上的序號與下列批註一一對應，座標為截圖中的像素位置（左上角為 0, 0）："
     },
     {
       "locale": "zh-TW",
       "key": "ai.capture.introOverall",
       "args": {},
-      "text": "請參照這張截圖，依以下整體意見處理："
+      "text": "這張截圖有一則整體意見："
     },
     {
       "locale": "zh-TW",
@@ -27010,6 +28454,12 @@
     },
     {
       "locale": "zh-TW",
+      "key": "ai.anchor.sound",
+      "args": {},
+      "text": "標在音軌上"
+    },
+    {
+      "locale": "zh-TW",
       "key": "ai.earlier",
       "args": {},
       "text": "（寫在舊版本上，位置以截圖為準）"
@@ -27035,7 +28485,7 @@
       "locale": "zh-TW",
       "key": "ai.positionHint",
       "args": {},
-      "text": "位置描述先給出畫面中的大致方位，括號內為以左上角為原點的百分比；px 為素材原始像素，原點在左上角；影片時間格式為 分:秒.毫秒（一小時以上為 時:分:秒.毫秒）。"
+      "text": "位置描述先給出畫面中的大致方位，括號內為以左上角為原點的百分比；px 為素材原始像素，原點在左上角；時間格式為 分:秒.毫秒（一小時以上為 時:分:秒.毫秒）。"
     },
     {
       "locale": "zh-TW",
@@ -27171,72 +28621,18 @@
       "locale": "zh-TW",
       "key": "ai.handoff.folder",
       "args": {
-        "count": 0
+        "count": "<count>"
       },
-      "text": "請依以下 0 則批註處理這個資料夾內的素材。"
-    },
-    {
-      "locale": "zh-TW",
-      "key": "ai.handoff.folder",
-      "args": {
-        "count": 1
-      },
-      "text": "請依以下批註處理這個資料夾內的素材。"
-    },
-    {
-      "locale": "zh-TW",
-      "key": "ai.handoff.folder",
-      "args": {
-        "count": 2
-      },
-      "text": "請依以下 2 則批註處理這個資料夾內的素材。"
-    },
-    {
-      "locale": "zh-TW",
-      "key": "ai.handoff.folder",
-      "args": {
-        "count": 5
-      },
-      "text": "請依以下 5 則批註處理這個資料夾內的素材。"
-    },
-    {
-      "locale": "zh-TW",
-      "key": "ai.handoff.folder",
-      "args": {
-        "count": 21
-      },
-      "text": "請依以下 21 則批註處理這個資料夾內的素材。"
-    },
-    {
-      "locale": "zh-TW",
-      "key": "ai.handoff.folder",
-      "args": {
-        "count": 22
-      },
-      "text": "請依以下 22 則批註處理這個資料夾內的素材。"
-    },
-    {
-      "locale": "zh-TW",
-      "key": "ai.handoff.folder",
-      "args": {
-        "count": 101
-      },
-      "text": "請依以下 101 則批註處理這個資料夾內的素材。"
-    },
-    {
-      "locale": "zh-TW",
-      "key": "ai.handoff.one",
-      "args": {},
-      "text": "請依以下批註處理素材。"
+      "text": "這個資料夾有 <count> 則批註。"
     },
     {
       "locale": "zh-TW",
       "key": "ai.handoff.material",
       "args": {
-        "count": "<count>",
-        "thisKind": "<thisKind>"
+        "thisKind": "<thisKind>",
+        "count": "<count>"
       },
-      "text": "請依以下 <count> 則批註處理<thisKind>。"
+      "text": "<thisKind>有 <count> 則批註。"
     },
     {
       "locale": "zh-TW",
@@ -27253,6 +28649,14 @@
         "kind": "video"
       },
       "text": "這部影片"
+    },
+    {
+      "locale": "zh-TW",
+      "key": "ai.kind.this",
+      "args": {
+        "kind": "audio"
+      },
+      "text": "這段音訊"
     },
     {
       "locale": "zh-TW",
@@ -27298,10 +28702,10 @@
       "locale": "zh-TW",
       "key": "ai.handoff.mixed",
       "args": {
-        "parts": "<parts>",
-        "count": "<count>"
+        "count": "<count>",
+        "parts": "<parts>"
       },
-      "text": "請依以下批註處理素材（<parts>，共 <count> 則）。"
+      "text": "共 <count> 則批註，分屬 <parts>。"
     },
     {
       "locale": "zh-TW",
@@ -27500,7 +28904,17 @@
     {
       "locale": "zh-TW",
       "key": "ai.handoff.section.timed",
-      "args": {},
+      "args": {
+        "kind": "audio"
+      },
+      "text": "時間點意見（針對音訊的某個時間點或某段時間範圍）"
+    },
+    {
+      "locale": "zh-TW",
+      "key": "ai.handoff.section.timed",
+      "args": {
+        "kind": "something-else"
+      },
       "text": "時間點意見（針對影片的某個時間點或某段時間範圍，不指定位置）"
     },
     {
@@ -27616,7 +29030,7 @@
       "locale": "zh-TW",
       "key": "shell.tray.hotkeyFailed",
       "args": {},
-      "text": "截圖快速鍵無法啟用"
+      "text": "擷取快速鍵無法啟用"
     },
     {
       "locale": "zh-TW",

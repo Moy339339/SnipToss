@@ -37,6 +37,8 @@ export function useSnapshots(opts: {
   const takeSnapshot = async (annotation: Annotation, home: string, report = true, file?: MaterialFile): Promise<unknown> => {
     const media = mediaRef.current;
     if (!media) return undefined;
+    // A sound file (played by a video element that has no picture): there is nothing to take a snapshot of, and its notes have none
+    if (media instanceof HTMLVideoElement && media.readyState >= 1 && !media.videoWidth) return undefined;
     try {
       if (media instanceof HTMLVideoElement && annotation.anchor.time) await seekForCapture(media, annotation.anchor.time.start);
       // The drawings on this frame go in too (file: the notes file as it will be, when it differs from the stored one, e.g. after undo).

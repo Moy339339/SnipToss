@@ -155,7 +155,7 @@ test("Settings: nine pages, the tray and start-at-login options on General, expe
   await focusStage(app);
   await app.page.keyboard.press("Control+,");
   const tabs = app.page.locator(".settings-tab");
-  await expect(tabs).toHaveText(["常规", "外观", "批注", "截图批注", "复制批注", "系统集成", "快捷键", "高级", "关于"]);
+  await expect(tabs).toHaveText(["常规", "外观", "批注", "截屏批注", "复制批注", "系统集成", "快捷键", "高级", "关于"]);
   const body = app.page.locator(".settings-body");
   await expect(body).toContainText("关闭窗口时保留在托盘");
   await expect(body).toContainText("登录 Windows 时启动");
@@ -249,7 +249,8 @@ test("an overall comment on a video applies to the whole video by default, with 
   await expect.poll(() => timeOf(app, "这一刻的字幕有错字")).toEqual({ start: 1 });
 });
 
-test("a mark on a video at a single moment: while paused it is only drawn on its own frame; during playback it is lit for 1 second from that moment (it used to still be drawn when paused at 2 seconds)", async ({ app }) => {
+/** A pin at 0.2 s on clip.mp4 (id t1me00); returns its number on the canvas */
+async function momentNote(app: App) {
   const file = join(app.project, ".sniptoss", "annotations", CLIP);
   const data = JSON.parse(readFileSync(file, "utf8"));
   data.annotations.push({
@@ -266,7 +267,11 @@ test("a mark on a video at a single moment: while paused it is only drawn on its
   writeFileSync(file, `${JSON.stringify(data, null, 2)}\n`);
   await app.open();
   await openClip(app);
-  const badge = app.page.locator('.annot-badge[data-id="t1me00"]');
+  return app.page.locator('.annot-badge[data-id="t1me00"]');
+}
+
+test("a mark on a video at a single moment: while paused it is only drawn on its own frame; during playback it is lit for 1 second from that moment (it used to still be drawn when paused at 2 seconds)", async ({ app }) => {
+  const badge = await momentNote(app);
   // Paused on that frame it is drawn; paused after 2.2 s it isn't (it used to linger for 3 seconds while paused)
   await seek(app, 0.2);
   await expect(badge).toHaveCount(1);
@@ -290,6 +295,30 @@ test("a mark on a video at a single moment: while paused it is only drawn on its
   // Select it (click it in the notes panel): the video jumps back to that frame and it is drawn
   await card(app, "t1me00").click();
   await expect(badge).toHaveCount(1);
+});
+
+test("during playback a mark at a single moment fades out over its lit second instead of going out at full strength; paused on its frame it is full", async ({
+  app,
+}) => {
+  const badge = await momentNote(app);
+  const opacity = () => badge.evaluate((el) => Number(getComputedStyle(el).opacity));
+  await seek(app, 0.2);
+  await expect(badge).toHaveCount(1);
+  expect(await opacity()).toBe(1);
+  // A quarter speed stretches the lit second to 4 s, so a slow machine still catches it partway faded
+  await app.page.evaluate(() => (document.querySelector("video")!.playbackRate = 0.25));
+  await focusStage(app);
+  await app.page.keyboard.press("Space");
+  await expect
+    .poll(async () => ((await badge.count()) ? opacity() : 2), { intervals: [50] }) // gone without being seen faded counts as a failure
+    .toBeLessThan(0.6);
+  expect(await opacity()).toBeGreaterThan(0);
+  await expect(badge).toHaveCount(0);
+  // Back on its frame, paused: full again (the fade only applies while playing)
+  await app.page.keyboard.press("Space");
+  await seek(app, 0.2);
+  await expect(badge).toHaveCount(1);
+  expect(await opacity()).toBe(1);
 });
 
 test("deleting hand-picked notes: after checking them, Delete at the bottom or the Delete key asks once and the deletion undoes in one step (cleanup doesn't depend on whether notes are resolved; the user picks by checking)", async ({ app }) => {

@@ -27,7 +27,7 @@ public class CaptureTests
         Assert.Equal("", s.PromptExtra);
         Assert.Equal(["out"], s.SkipDirs);
         // Non-boolean values use the default (images are listed by default), the same rule the UI uses when merging settings
-        Assert.Equal(["image", "video"], s.EnabledKinds.Order());
+        Assert.Equal(["audio", "image", "video"], s.EnabledKinds.Order());
     }
 
     [Fact]

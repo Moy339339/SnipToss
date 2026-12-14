@@ -138,7 +138,8 @@ enum CaptureOutput {
     /// region's number format could make an AI misread coordinates)
     static func handoffText(_ r: CaptureResult, notes: [Mark], file: String?, size: PixelSize, promptExtra: String) -> String {
         var lines: [String] = []
-        lines.append(ShellText.t(notes.isEmpty ? "ai.capture.introOverall" : "ai.capture.introNumbered"))
+        // The opening only says how many notes there are (the same as Windows)
+        lines.append(notes.isEmpty ? ShellText.t("ai.capture.introOverall") : ShellText.t("ai.capture.introNumbered", values: ["count": notes.count]))
         // A note that marks several places applies to each of them (the same as the main app's Copy as Text)
         if r.marks.contains(where: { $0.lead != nil }) { lines.append(ShellText.t("ai.manyHint")) }
         if hasDrawings(r) { lines.append(ShellText.t("ai.capture.drawings")) }

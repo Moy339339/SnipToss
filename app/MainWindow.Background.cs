@@ -12,6 +12,7 @@ sealed partial class MainWindow
     void ReleaseBackground()
     {
         hotkey?.Dispose();
+        recordHotkey?.Dispose();
         updateTimer?.Stop();
         tray?.Dispose();
         materials?.Dispose();
@@ -27,12 +28,16 @@ sealed partial class MainWindow
         Log.Info("Shutdown or logoff, exiting");
         quitting = true;
         CaptureSession.Current?.Cancel();
+        KeepRecording();
     }
 
     // ---------- Background: the Screen Capture global hotkey, the tray ----------
 
     GlobalHotKey? hotkey;
     string? hotkeyError;
+    /// <summary>The hotkey that goes straight to recording a region (none unless the user sets one in Settings → Screen Capture)</summary>
+    GlobalHotKey? recordHotkey;
+    string? recordHotkeyError;
     /// <summary>
     /// At this start the default hotkey that would type a character was replaced, and the user had been using it: the UI shows a notice once
     /// (the replacement is already saved in settings, so the next start doesn't replace or announce it again). Not set when the user had nothing to unlearn (see <see cref="CaptureSettings.HotkeyWorked"/>).
@@ -67,11 +72,24 @@ sealed partial class MainWindow
     /// <summary>The capture hotkey that is actually in effect (registered successfully), shown on the tray menu</summary>
     public string? ActiveHotkey => hotkey?.Current;
 
+    /// <summary>The recording hotkey in effect; null when none is set or it could not be registered</summary>
+    public string? ActiveRecordHotkey => recordHotkey?.Current;
+
+    /// <summary>The recording hotkey; the shell tests' test hooks send it a "pressed"</summary>
+    internal GlobalHotKey? RecordHotKey => recordHotkey;
+
     void StartBackground()
     {
         hotkey = new GlobalHotKey(() => StartCapture(fromButton: false));
+        recordHotkey = new GlobalHotKey(() => StartCapture(fromButton: false, record: true));
+        RecordingSession.Recorded = OpenRecording;
+        // Either hotkey ends a recording; the bar names the recording's own when there is one
+        RecordingSession.Hotkey = () => (recordHotkey?.Current ?? hotkey?.Current) is { } k ? GlobalHotKey.Pretty(k) : null;
         AvoidTypingHotkey(hotkey);
         hotkeyError = hotkey.Set(settings.Capture.Hotkey);
+        // After the capture hotkey: should both ever name the same keys, capture keeps them
+        recordHotkeyError = recordHotkey.Set(settings.Capture.RecordHotkey);
+        if (recordHotkeyError is not null) Log.Warn($"Screen recording hotkey could not be registered: {recordHotkeyError}");
         TellHotkeyChange();
         UpdateTray();
         // When started into the tray at login, the UI isn't loaded (no OnReady): after a few seconds the capture overlay is warmed up too, since pressing the hotkey to capture is exactly the case then
@@ -226,6 +244,7 @@ sealed partial class MainWindow
     {
         quitting = true;
         CaptureSession.Current?.Cancel();
+        KeepRecording();
         Close();
     }
 
@@ -234,21 +253,28 @@ sealed partial class MainWindow
     /// Hotkey / tray: capture the screen as it is now (if the window is in front it is captured too)
     /// </summary>
     /// <param name="fromTray">Clicked from the tray menu: wait the same moment, so the tray menu is gone from the screen before capturing (it used to capture immediately, and the menu could end up in the image)</param>
-    public void StartCapture(bool fromButton, bool fromTray = false)
+    /// <param name="record">Go straight to recording: the overlay offers only "Start Recording" for the selection (the recording hotkey, "Record Screen…" in the menus)</param>
+    public void StartCapture(bool fromButton, bool fromTray = false, bool record = false)
     {
+        // While a region is being recorded, the same hotkey (or button, or tray item) ends the recording: nothing on the recording's bar can take the keyboard, so this is its key
+        if (RecordingSession.Current is { } recording)
+        {
+            recording.Finish();
+            return;
+        }
         var hide = fromButton && settings.Capture.HideWindow && IsVisible && WindowState != WindowState.Minimized;
         if (!hide)
         {
             if (!fromTray)
             {
-                CaptureSession.Start(settings);
+                CaptureSession.Start(settings, record: record);
                 return;
             }
             var later = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(180) };
             later.Tick += (_, _) =>
             {
                 later.Stop();
-                CaptureSession.Start(settings);
+                CaptureSession.Start(settings, record: record);
             };
             later.Start();
             return;
@@ -260,9 +286,40 @@ sealed partial class MainWindow
         {
             wait.Stop();
             // If the capture overlay doesn't come up, Start cleans up itself (logs, calls done), and the window is still brought back
-            CaptureSession.Start(settings, ShowFromTray);
+            CaptureSession.Start(settings, ShowFromTray, record);
         };
         wait.Start();
+    }
+
+    /// <summary>
+    /// A screen recording was finished: the Screen Recordings folder joins the library (one project, as pasted images are), the window comes to the front
+    /// and the UI opens the new video, ready to annotate
+    /// </summary>
+    async void OpenRecording(string file)
+    {
+        ShowFromTray();
+        Opened(await Library.AddAsync(settings, [RecordingEntry(file)]) with { Focus = file });
+    }
+
+    /// <summary>
+    /// What joins the library for a recording: the app's own Screen Recordings folder as a whole (it holds nothing else); from a folder the user chose
+    /// (which may hold anything) only the recording itself
+    /// </summary>
+    static string RecordingEntry(string file) =>
+        string.Equals(System.IO.Path.GetDirectoryName(file), AppPaths.RecordingsDir, StringComparison.OrdinalIgnoreCase) ? AppPaths.RecordingsDir : file;
+
+    /// <summary>Quitting while a region is being recorded: the file is closed and kept, and its folder is put in the library (there is no time to open it now; it is there at the next start)</summary>
+    void KeepRecording()
+    {
+        if (RecordingSession.Current?.FinishNow() is not { } file) return;
+        try
+        {
+            Library.Add(settings, [RecordingEntry(file)]);
+        }
+        catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException)
+        {
+            Log.Warn("The Screen Recordings folder could not be added to the library while quitting", ex);
+        }
     }
 
     // Settings → Screen Capture
@@ -278,6 +335,12 @@ sealed partial class MainWindow
         notesInImage = settings.Capture.NotesInImage,
         folder = settings.Capture.Folder ?? "",
         defaultFolder = CaptureSettings.DefaultFolder,
+        recordHotkey = settings.Capture.RecordHotkey,
+        recordHotkeyError,
+        recordSystemSound = settings.Capture.RecordSystemSound,
+        recordMicrophone = settings.Capture.RecordMicrophone,
+        recordingFolder = settings.Capture.RecordingFolder ?? "",
+        defaultRecordingFolder = AppPaths.RecordingsDir,
         autostart = Autostart.IsOn(),
     };
 
@@ -289,8 +352,16 @@ sealed partial class MainWindow
         // Try to register the hotkey first and save it only if that worked (it used to save first and register after, so an occupied one was written to settings and failed again at the next start)
         string? keyError = null;
         if (newKey is not null && hotkey is not null) keyError = hotkey.Set(newKey);
+        // The recording hotkey the same way: registered first, saved only if that worked
+        var newRecordKey = Str("recordHotkey")?.Trim();
+        string? recordKeyError = null;
+        if (newRecordKey is not null && recordHotkey is not null) recordKeyError = recordHotkey.Set(newRecordKey);
         settings.Update(s =>
         {
+            if (newRecordKey is not null && recordKeyError is null) s.Capture.RecordHotkey = newRecordKey;
+            if (Bool("recordSystemSound") is { } system) s.Capture.RecordSystemSound = system;
+            if (Bool("recordMicrophone") is { } microphone) s.Capture.RecordMicrophone = microphone;
+            if (Str("recordingFolder") is { } recordings) s.Capture.RecordingFolder = recordings.Trim().Length > 0 ? recordings.Trim() : null;
             if (newKey is not null && keyError is null)
             {
                 s.Capture.Hotkey = newKey;
@@ -303,6 +374,7 @@ sealed partial class MainWindow
             if (Str("folder") is { } folder) s.Capture.Folder = folder.Trim().Length > 0 ? folder.Trim() : null;
         });
         if (newKey is not null) hotkeyError = keyError;
+        if (newRecordKey is not null) recordHotkeyError = recordKeyError;
         if (Bool("keepInTray") is not null) UpdateTray();
         if (Bool("autostart") is { } auto) Autostart.Set(auto);
         return CaptureState();
@@ -317,6 +389,7 @@ sealed partial class MainWindow
         Title = WindowTitle(Core is { } core && IsOwnUi(core.Source) ? core.DocumentTitle : null);
         tray?.Relabel();
         if (hotkeyError is not null && !hotkeyPaused) hotkeyError = hotkey?.Set(settings.Capture.Hotkey);
+        if (recordHotkeyError is not null && !hotkeyPaused) recordHotkeyError = recordHotkey?.Set(settings.Capture.RecordHotkey);
         try
         {
             ShellIntegration.RefreshLabel();
@@ -332,6 +405,7 @@ sealed partial class MainWindow
     {
         hotkeyPaused = pause;
         hotkeyError = hotkey?.Set(pause ? null : settings.Capture.Hotkey);
+        recordHotkeyError = recordHotkey?.Set(pause ? null : settings.Capture.RecordHotkey);
     }
 
     /// <summary>The UI is recording a hotkey (the old one is paused). If the page reloads meanwhile, the recording box is gone and can't send "done recording": restored on load</summary>

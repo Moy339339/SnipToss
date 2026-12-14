@@ -138,6 +138,8 @@ function checkAnchor(anchor: Obj, at: string, want: (at: string, value: unknown,
     else anchor.shapes.forEach((s, i) => checkShape(s, `${at}.shapes[${i}]`, want));
   }
   if (anchor.shape !== undefined) checkShape(anchor.shape, `${at}.shape`, want);
+  // On the sound (from 1.7.0): only true means anything, and only on a note with a time and no shapes
+  if (anchor.sound !== undefined && anchor.sound !== true) delete anchor.sound;
 }
 
 function checkShape(s: unknown, sat: string, want: (at: string, value: unknown, expected: string) => void) {

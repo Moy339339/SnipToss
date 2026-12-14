@@ -21,7 +21,7 @@ test("on the Mac, the settings pages speak of macOS, Finder, the Dock and the me
   await app.open();
   await app.page.keyboard.press("Meta+,");
   const body = app.page.locator(".settings-body");
-  for (const tab of ["常规", "截图批注", "系统集成", "高级"]) {
+  for (const tab of ["常规", "截屏批注", "系统集成", "高级"]) {
     await openTab(app, tab);
     await expect(body).not.toContainText(/Windows|资源管理器|托盘|注册表/);
   }

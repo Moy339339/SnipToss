@@ -188,8 +188,9 @@ foreach ($h in $found) {
             iconic  = [ShellTest.Win]::IsIconic($h)
             # WS_EX_TOPMOST
             topmost = ([ShellTest.Win]::GetWindowLongPtr($h, -20).ToInt64() -band 0x8) -ne 0
-            # the desktop compositor doesn't draw it (a restored window stays hidden until it has painted, MainWindow.ShowWithoutFlash)
-            cloaked = $cloak -ne 0
+            # the app keeps the desktop compositor from drawing it (a restored window stays hidden until it has painted, MainWindow.ShowWithoutFlash):
+            # DWM_CLOAKED_APP only; a window on another virtual desktop is cloaked by the shell too (SNIPTOSS_TEST_DESKTOP), which doesn't count here
+            cloaked = ($cloak -band 1) -ne 0
             rect    = & $rect $r
             client  = @{ x = $c.X; y = $c.Y }
             monitor = & $rect $m.Monitor

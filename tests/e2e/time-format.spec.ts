@@ -1,4 +1,4 @@
-// How video times are shown (Settings → Annotations → Video time format, or a click on the time in the playback bar): seconds, timecode or
+// How video times are shown (Settings → Annotations → Time format, or a click on the time in the playback bar): seconds, timecode or
 // frame numbers. Timecode and frames need a constant frame rate read from the file header; other videos stay in seconds. Notes keep
 // seconds, record the frame rate (material.frame_rate), and the text for AI gives frames whatever the display is
 
@@ -83,14 +83,14 @@ test("in frames, the note box and the card show frame numbers; the notes file ke
   await expect.poll(() => app.review()).toContain("00:01.000（第 15 帧）");
 });
 
-test("Settings → Annotations → Video time format switches the display too", async ({ app }) => {
+test("Settings → Annotations → Time format switches the display too", async ({ app }) => {
   await app.open();
   await openVideo(app, "clip.mp4");
   await seek(app, 2);
   await focusStage(app);
   await app.page.keyboard.press("Control+,");
   await app.page.locator(".settings-tab", { hasText: /^批注$/ }).click();
-  const row = app.page.locator(".set-row", { has: app.page.locator(".set-label", { hasText: new RegExp(`^${escapeRegExp("视频时间格式")}$`) }) });
+  const row = app.page.locator(".set-row", { has: app.page.locator(".set-label", { hasText: new RegExp(`^${escapeRegExp("时间格式")}$`) }) });
   await expect(row.locator(".seg.is-on")).toHaveText("秒");
   await row.locator(".seg", { hasText: "时间码" }).click();
   await app.page.keyboard.press("Escape");
