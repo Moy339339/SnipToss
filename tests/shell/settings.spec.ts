@@ -41,7 +41,8 @@ test("Test instances leave the startup entry alone: the switch is refused with t
 
 test("Page reloads while recording the capture hotkey: the hotkey comes back instead of staying paused", async ({ shell }) => {
   await shell.launch();
-  await shell.callHost("captureHotkeyPause", { pause: true });
+  // Waits for the reply: reloading before the pause has been applied would leave nothing to restore
+  await shell.ask("captureHotkeyPause", { pause: true });
   await shell.page.evaluate(() => location.reload());
   await waitFor("the log to say the hotkey was restored", () => shell.log().some((l) => l.includes("Page reloaded while recording the hotkey: Screen Capture hotkey restored")));
   await expect(shell.page.locator(".lib-row").first()).toBeVisible();

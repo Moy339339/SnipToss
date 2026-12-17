@@ -48,7 +48,31 @@ test("Before the scan result arrives, the project row does not say it has no ann
   await expect(project).toBeVisible();
   expect(await project.innerText()).not.toContain("不含可批注的素材");
   await expect(app.page).toHaveTitle("hero.png", { timeout: 5000 });
-  await expect(app.page.locator(".footer-stats")).toHaveText("1 个项目 · 2 张图片 · 1 个视频");
+  await expect.poll(() => app.footerStats()).toBe("1 个项目 · 2 张图片 · 1 个视频");
+});
+
+test("In a narrow library the counts at the bottom left switch to a shorter form instead of being cut off, with the full breakdown in the tooltip", async ({ app }) => {
+  // The narrowest library (180): the full breakdown next to the version doesn't fit
+  await app.page.addInitScript(() =>
+    localStorage.setItem("sniptoss.panels", JSON.stringify({ left: { width: 180, collapsed: false }, right: { width: 336, collapsed: false } })),
+  );
+  await app.open();
+  const stats = app.page.locator(".footer-stats");
+  const full = "1 个项目 · 2 张图片 · 1 个视频";
+  await expect(stats).not.toHaveText("");
+  await expect(stats).not.toHaveText(full);
+  expect(["2 张图片 · 1 个视频", "3 个素材"]).toContain(await stats.innerText());
+  await expect(stats).toHaveAttribute("title", full);
+  // What is shown is whole, not cut off with "…"
+  expect(await stats.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  // Widened by dragging the edge: the full breakdown comes back and the tooltip goes away
+  const sash = (await app.page.locator(".sash-left").boundingBox())!;
+  await app.page.mouse.move(sash.x + sash.width / 2, sash.y + sash.height / 2);
+  await app.page.mouse.down();
+  await app.page.mouse.move(sash.x + 240, sash.y + sash.height / 2, { steps: 6 });
+  await app.page.mouse.up();
+  await expect(stats).toHaveText(full);
+  await expect(stats).not.toHaveAttribute("title");
 });
 
 test("After a confirm dialog or context menu closes, keyboard focus returns to the list so ↓ and Delete keep working", async ({ app }) => {

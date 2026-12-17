@@ -170,7 +170,14 @@ test("Capture hotkey that worked last time fails to register (here a malformed h
   writeFileSync(file, JSON.stringify({ ...s, Capture: { ...s.Capture, Hotkey: "Ctrl+Alt+NoSuchKey", HotkeyCustom: true, HotkeyWorked: true } }, null, 2));
   await shell.launch({ tray: true });
   // Remembered as not working: the next start says nothing (the Capture button keeps a dot instead)
-  await waitFor("the failure to be recorded", () => JSON.parse(readFileSync(file, "utf8")).Capture.HotkeyWorked === false);
+  // The app may be writing the file right now (EBUSY, or half written): that read counts as not yet
+  await waitFor("the failure to be recorded", () => {
+    try {
+      return JSON.parse(readFileSync(file, "utf8")).Capture.HotkeyWorked === false;
+    } catch {
+      return false;
+    }
+  });
   expect(shell.windowShown()).toBe(false);
   // The UI loads only when the window is first shown, and the tray is read through it: bring the window up from outside, then connect
   expect(await shell.second([])).toBe(0);

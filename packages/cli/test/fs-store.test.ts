@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { existsSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { cp, mkdir, mkdtemp, open, readdir, readFile, rename, rm, stat, utimes, writeFile } from "node:fs/promises";
@@ -354,11 +354,36 @@ describe("fs-store", () => {
     });
   });
 
+  /**
+   * Whether a deny entry stops this process from deleting a file. Not when the backup and restore privileges are enabled in its token:
+   * a Cygwin-based shell (Git Bash, for one) enables them for an elevated administrator, child processes inherit them, and Node opens
+   * files with backup semantics, which go past deny entries. The two tests below can't set up "no permission" then, so they skip
+   */
+  function denyEntriesHold() {
+    const dir = mkdtempSync(join(tmpdir(), "acl-"));
+    const file = join(dir, "probe");
+    writeFileSync(file, "");
+    const user = spawnSync("whoami", { encoding: "utf8" }).stdout.trim();
+    spawnSync("icacls", [file, "/deny", `${user}:(D)`]);
+    spawnSync("icacls", [dir, "/deny", `${user}:(DC)`]);
+    try {
+      rmSync(file);
+      return false;
+    } catch {
+      return true;
+    } finally {
+      spawnSync("icacls", [dir, "/remove:d", user]);
+      spawnSync("icacls", [file, "/remove:d", user]);
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
+
   // If a stale lock that cannot be deleted just went on to the next round without checking the time limit, it would spin forever. The
   // read-only attribute does not block it (Node clears it before deleting), so deletion is denied through permissions
   it.skipIf(process.platform !== "win32")(
     "withFileLock: a stale lock that cannot be deleted (no permission) waits until the time limit and then fails, without spinning",
-    async () => {
+    async (ctx) => {
+      if (!denyEntriesHold()) return ctx.skip();
       await withProject(async (_root, dir) => {
         const dead = spawnSync(process.execPath, ["-e", "process.stdout.write(String(process.pid))"], { encoding: "utf8" }).stdout;
         const lock = join(dir, ".a.json.lock");
@@ -387,7 +412,8 @@ describe("fs-store", () => {
 
   it.skipIf(process.platform !== "win32")(
     "withFileLock: when the folder is not writable it fails after a little over a second, not the full ten",
-    async () => {
+    async (ctx) => {
+      if (!denyEntriesHold()) return ctx.skip();
       await withProject(async (_root, dir) => {
         const user = spawnSync("whoami", { encoding: "utf8" }).stdout.trim();
         // Deny only "create files, create subfolders, delete what is inside": icacls's W includes SYNCHRONIZE, and denying that blocks even reading

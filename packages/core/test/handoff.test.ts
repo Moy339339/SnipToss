@@ -234,10 +234,37 @@ describe("renderHandoff", () => {
     expect(text).toContain("### 整体意见（针对整个文件，不指定位置）\n\n1. 修改\n整体音量再大一些");
     expect(text).not.toContain("snapshots/");
     expect(text).not.toContain("标在音轨上");
+    // How times are written, without the part about places in the frame and pixels (there is no frame)
+    expect(text).toContain("时间格式为 分:秒.毫秒（一小时以上为 时:分:秒.毫秒）。");
+    expect(text).not.toContain("px");
+    expect(text).not.toContain("画面中的大致方位");
     expect(core.renderHandoff([sound], en).split("\n")[0]).toBe("There are 3 notes on this audio file.");
     const review = renderReview([{ material: sound.material, annotations: sound.items.map((x) => x.annotation) }]);
     expect(review).toContain("## 配音/旁白.mp3  ·  音频 · 00:28.319");
     expect(review).toContain("### [s00001] 修改 · 00:11.894–00:16.425\n");
+    expect(review).toContain("即 .sniptoss 所在的文件夹）。时间格式为 分:秒.毫秒");
+    expect(review).not.toContain("px");
+  });
+
+  it("how places and times are written is said only as far as the notes need it: the whole of it for a place on the picture, nothing for overall comments alone", () => {
+    const image = (items: HandoffMaterial["items"]): HandoffMaterial => ({
+      material: { path: "hero.png", kind: "image", sha256: "0", width: 1600, height: 900 },
+      root: "E:\\a",
+      items,
+    });
+    const placed = renderHandoff([image([{ annotation: note("aaaaaa", "按钮再大一点"), index: 1 }])]);
+    expect(placed).toContain("位置描述先给出画面中的大致方位");
+    const overall = image([{ annotation: note("bbbbbb", "整体偏暗", { anchor: {} }), index: 1 }]);
+    const text = renderHandoff([overall]);
+    expect(text).not.toContain("位置描述");
+    expect(text).not.toContain("时间格式");
+    // No empty line is left where the hint was
+    expect(text).not.toContain("\n\n\n");
+    const review = renderReview([{ material: overall.material, annotations: [overall.items[0].annotation] }]);
+    expect(review).toContain("即 .sniptoss 所在的文件夹）。\n");
+    expect(core.renderReview([{ material: overall.material, annotations: [overall.items[0].annotation] }], en)).toContain(
+      "(the folder that contains .sniptoss).\n",
+    );
   });
 
   it("whole-folder comments are not split into sections (the group heading already says it is the whole folder)", () => {

@@ -23,6 +23,13 @@ export const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 // The performance budget (npm run perf) measures a release-style build (ReadyToRun, self-contained) in .app-r2r:
 // playwright.perf.config.ts sets SNIPTOSS_SHELL_EXE
 export const EXE = process.env.SNIPTOSS_SHELL_EXE ?? join(ROOT, "tests", "shell", ".app", "SnipToss.exe");
+// In an elevated process WebView2 ignores the WEBVIEW2_* environment variables, so the debugging port never opens and every test would
+// time out waiting for it. `net session` succeeds only when elevated
+if (process.platform === "win32" && spawnSync("net", ["session"], { stdio: "ignore" }).status === 0) {
+  throw new Error(
+    "The shell tests can't run in an elevated (administrator) process: WebView2 ignores WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS there, so the UI's debugging port never opens. Run them from a terminal that is not elevated.",
+  );
+}
 const FIXTURE = join(ROOT, "tests", "e2e", "fixtures", "project");
 export const CLI = join(ROOT, "packages", "cli", "dist", "index.js");
 const APP_URL = "https://app.sniptoss.example/";

@@ -110,13 +110,17 @@ func installLibraryMethods(
 
     // ---------- Dialogs ----------
 
-    bridge.register("pickFiles") { _ in
+    // The button says what happens, not the system's Open: Add for items to add; with a title the dialog asks where one item went (a moved
+    // file), and it says Choose
+    bridge.register("pickFiles") { params in
+        let title = ((params as? [String: Any])?["title"] as? String).flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 }
         let urls = onMain { () -> [URL] in
             let panel = NSOpenPanel()
-            panel.message = ShellText.t("shell.dialog.addFiles")
+            panel.message = title ?? ShellText.t("shell.dialog.addFiles")
+            panel.prompt = ShellText.t(title == nil ? "shell.dialog.add" : "shell.dialog.choose")
             panel.canChooseFiles = true
             panel.canChooseDirectories = false
-            panel.allowsMultipleSelection = true
+            panel.allowsMultipleSelection = title == nil
             let types = MaterialKinds.extensions.compactMap { UTType(filenameExtension: String($0.dropFirst())) }
             if !types.isEmpty { panel.allowedContentTypes = types }
             return panel.runModal() == .OK ? panel.urls : []
@@ -124,15 +128,19 @@ func installLibraryMethods(
         return urls.map { $0.path }
     }
 
-    // The UI passes its own title when asking where screenshots are stored (Settings > Screen Capture)
+    // The UI passes its own title when asking for a place (where screenshots are stored in Settings > Screen Capture, where a moved folder
+    // went): then the button says Choose; without one the folder is added, and it says Add
     bridge.register("pickFolder") { params in
         var message = ShellText.t("shell.dialog.addFolder")
+        var prompt = ShellText.t("shell.dialog.add")
         if let title = (params as? [String: Any])?["title"] as? String, !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             message = title
+            prompt = ShellText.t("shell.dialog.choose")
         }
         let chosen = onMain { () -> String? in
             let panel = NSOpenPanel()
             panel.message = message
+            panel.prompt = prompt
             panel.canChooseFiles = false
             panel.canChooseDirectories = true
             panel.canCreateDirectories = true

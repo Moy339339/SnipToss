@@ -44,6 +44,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate {
     private var statusItem: StatusItemController?
     private var smoke: SmokeRun?
     private var changeWatch: ChangeWatch?
+    /// Ends the GPU process, then the page's process, when the page stops answering (PageWatch)
+    private var pageWatch: PageWatch?
     private var windowController: WindowController?
     private var nativeMenus: NativeMenus?
     private var hotkey: GlobalHotKey?
@@ -167,6 +169,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate {
             show: { [weak self] in runOnMain { self?.showMainWindow() } })
         // Ask the library's volumes now, in the background, so the first scan finds the answers ready
         Volumes.prefetch(settings.library.map { $0.path })
+        // The WAV copies for the player: old and excess ones go, once, after the window is up
+        DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 10) { PlayableAudio.prune() }
         // Merge entries that another folder entry's scan already reaches (duplicates from adding a subfolder before its parent). Done before
         // the page loads so the first library read sees the result; only volumes that already answered are touched, the rest wait for a later start
         let merged = Library.tidy(settings, reachable: { Volumes.known($0) == true })
@@ -175,7 +179,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate {
         let config = WKWebViewConfiguration()
         let media = MediaAccess(roots: { settings.library.map { $0.path } }, homes: { homes.all })
         let scheme = FileSchemeHandler(
-            resolve: hostResolver(ui: uiResolver(root: root), media: media.resolve),
+            resolve: hostResolver(ui: uiResolver(root: root), media: { url in
+                guard let file = media.resolve(url) else { return nil }
+                // The player's WAV: the same samples in a movie (PlayableAudio says why); the WAV itself when that can't be made
+                guard MediaURL.playable(url), PlayableAudio.applies(to: file) else { return file }
+                return PlayableAudio.file(for: file) ?? file
+            }),
             extraHeaders: { url in url.host?.lowercased() == MediaURL.host ? MediaURL.responseHeaders : [:] })
         config.setURLSchemeHandler(scheme, forURLScheme: uiScheme)
         config.userContentController.add(bridge, name: "bridge")
@@ -188,7 +197,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate {
         web = DropWebView(frame: NSRect(x: 0, y: 0, width: 1280, height: 800), configuration: config, dropped: dropped)
         // Told when a page starts loading: what was opened from outside waits for the new page again
         web.navigationDelegate = self
-        if ProcessInfo.processInfo.environment["SNIPTOSS_INSPECTABLE"] == "1" { web.isInspectable = true }
+        if ProcessInfo.processInfo.environment["SNIPTOSS_INSPECTABLE"] == "1" {
+            web.isInspectable = true
+        } else if Self.smokeMode == nil {
+            // Not while the page may stand at a breakpoint, nor on the slow machines of the smoke runs
+            pageWatch = PageWatch(web: web)
+        }
         bridge.webView = web
 
         window = NSWindow(
@@ -405,6 +419,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate {
         nativeMenus?.pageReloading()
     }
 
+    /// When the page's process ended (it crashed, or the system ended it), as on Windows when WebView2's page process exits
+    private var pageEnds: [Date] = []
+
+    /// The page's process ended: load the page again (notes are on disk as soon as they are written, an unsent note is kept by the page,
+    /// the list and the item in view come back by themselves). The third time within a minute it stops and says so, so a page that
+    /// crashes as it starts does not flash on and on
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        let now = Date()
+        pageEnds = pageEnds.filter { now.timeIntervalSince($0) < 60 } + [now]
+        guard pageEnds.count < 3 else {
+            Log.error("The page's process ended 3 times within a minute; it is not loaded again")
+            let alert = NSAlert()
+            alert.alertStyle = .critical
+            alert.messageText = ShellText.t("shell.ui.title", ["app": ShellText.t("brand.name")])
+            alert.informativeText = ShellText.t("shell.ui.failedBody", ["what": ShellText.t("shell.ui.crashLoop")])
+            alert.beginSheetModal(for: window)
+            return
+        }
+        Log.error("The page's process ended; loading the page again")
+        webView.load(URLRequest(url: URL(string: "\(uiScheme)://\(uiHost)/index.html")!))
+    }
+
     // MARK: Window state
 
     /// Keeps the change watchers in step with what the user can see: they pause while the app is hidden or the window is minimized or
@@ -442,5 +478,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate {
         // A session without a display (the CI runner) reports every window as covered, which would pause the watchers the smoke runs use
         if ProcessInfo.processInfo.environment["SNIPTOSS_SMOKE_OUT"] != nil { shown = true }
         changeWatch?.setVisible(shown)
+        pageWatch?.setVisible(shown)
     }
 }

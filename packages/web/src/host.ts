@@ -152,7 +152,8 @@ interface Methods {
   addDropped: [void, AddResult];
   /** Ctrl+V: files copied in File Explorer (same as dragging them in) or an image (saved into the "Pasted images" folder) from the clipboard */
   pasteClipboard: [void, AddResult];
-  pickFiles: [void, string[]];
+  /** title: when the dialog asks where something went (a moved item) rather than for items to add; the Mac's button then says Choose, not Add */
+  pickFiles: [{ title?: string }, string[]];
   /** Put the sample picture that ships with the app into the Sample folder (appInfo.sampleDir), add that folder to the library and locate the picture */
   addSample: [void, AddResult];
   /** title: the dialog title (if omitted, "Add Item Folder") */

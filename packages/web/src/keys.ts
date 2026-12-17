@@ -168,11 +168,11 @@ export function keyName(e: KeyboardEvent, byPosition = true, mac = platform === 
   // Some environments report AltGr as Ctrl+Alt; those two modifiers are not added here. Letters are different (AltGr+E types €, that is
   // typing, not a shortcut)
   const altGr = altGraph && printable && !/^\p{L}$/u.test(key);
-  // Mac: the Command key is the "Ctrl" of the shortcut names; the real Control key is a modifier of its own that no shortcut uses (the system
-  // and text fields use Control+letters for moving the caret)
+  // Mac: the Command key is the "Ctrl" of the shortcut names; the real Control key is a modifier of its own, written first ("Control+Ctrl+F"
+  // is ⌃⌘F, the Mac's full-screen key). Alone it is in no shortcut: the system and text fields use Control+letters for moving the caret
   if (mac) {
+    if (e.ctrlKey) mods.push("Control");
     if (e.metaKey && !altGr) mods.push("Ctrl");
-    else if (e.ctrlKey) mods.push("Control");
   } else if ((e.ctrlKey || e.metaKey) && !altGr) mods.push("Ctrl");
   if (e.altKey && !altGr) mods.push("Alt");
   if (e.shiftKey && (digit || !printable || /[A-Z]/.test(key))) mods.push("Shift");

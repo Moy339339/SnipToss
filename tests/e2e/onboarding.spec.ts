@@ -271,7 +271,7 @@ test("Next does each step for the user: the rectangle picked, the sample's headl
   expect(app.host.entries).toHaveLength(0);
 });
 
-test("Skip on the first-run dialog (or Esc) adds nothing and counts as having seen the guide: it doesn't start by itself on the first item added (where Next would write sample notes into the user's project); Help → Tutorial runs it on the sample, which leaves the list again", async ({
+test("Skip on the first-run dialog (or Esc) adds nothing and counts as having seen the guide: it doesn't start by itself on the first item added (where Next would write sample notes into the user's project); Help → Tutorial runs it on the sample, which leaves the list again; Capture's hint still comes, once an item is on the canvas", async ({
   app,
 }) => {
   await firstLaunch(app);
@@ -280,12 +280,18 @@ test("Skip on the first-run dialog (or Esc) adds nothing and counts as having se
   await expect(app.page.locator(".welcome")).toBeVisible();
   expect(calls(app, "addSample")).toHaveLength(0);
   await expect.poll(() => seen(app)).toEqual(expect.arrayContaining(["welcome", "tour"]));
+  // Not over the empty welcome page, right after the dialog was turned down
+  await app.page.waitForTimeout(1200);
+  await expect(hint(app, "capture")).toHaveCount(0);
 
   app.host.nextPickFiles = [join(app.project, "assets", "poster.jpg")];
   await app.page.locator(".welcome").getByRole("button", { name: "添加文件", exact: true }).click();
   await expect(app.page).toHaveTitle("poster.jpg");
   await app.page.waitForTimeout(1500);
   await expect(guide(app)).toHaveCount(0);
+  // Skipping the guide is not skipping Screen Capture: its hint comes once there is an item on the canvas
+  await expect(hint(app, "capture")).toBeVisible();
+  await expect.poll(() => seen(app)).toContain("hint.capture");
 
   // Help → Tutorial: on the sample picture, not on poster.jpg
   await app.page.locator(".menubar-item", { hasText: "帮助" }).click();
@@ -479,6 +485,16 @@ test("where the shell doesn't record (the Mac), the new-feature bubble about rec
 });
 
 // ---------- Hints ----------
+
+test("someone who skipped or left the guide in an earlier session and never saw Capture's hint gets it once, when an item is on the canvas", async ({
+  app,
+}) => {
+  app.host.prefs = { onboarding: seenAllBut("hint.capture") };
+  await app.open();
+  await app.page.locator(".lib-row", { hasText: "poster.jpg" }).click();
+  await expect(hint(app, "capture")).toBeVisible();
+  await expect.poll(() => seen(app)).toContain("hint.capture");
+});
 
 test("the first time a note is saved, a hint appears once next to Copy as Text; pressing elsewhere closes it and that press still takes effect; editing a note or saving another doesn't bring it back", async ({ app }) => {
   // The notes panel lists only this item: poster.jpg has no notes yet, so the copy button isn't there (this is how a new project looks the first time)

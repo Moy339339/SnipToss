@@ -271,6 +271,8 @@ final class CaptureOverlay: NSView, OverlayView {
     override func mouseUp(with event: NSEvent) {
         guard !isClosed else { return }
         state.endOp()
+        // The magnifier is for placing a corner: once the selection or its resizing is let go it goes at once, not on the next move
+        if !state.magnifierVisible { magnifier.isHidden = true }
     }
 
     // Taken on release, as on Windows; the press is kept here so it does not ask for a context menu

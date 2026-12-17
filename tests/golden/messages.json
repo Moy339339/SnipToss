@@ -557,6 +557,18 @@
     },
     {
       "locale": "de",
+      "key": "shell.dialog.add",
+      "args": {},
+      "text": "Hinzufügen"
+    },
+    {
+      "locale": "de",
+      "key": "shell.dialog.choose",
+      "args": {},
+      "text": "Auswählen"
+    },
+    {
+      "locale": "de",
       "key": "shell.dialog.supported",
       "args": {},
       "text": "Unterstützte Dateien"
@@ -1812,6 +1824,12 @@
       "key": "ai.positionHint",
       "args": {},
       "text": "Jede Position beginnt mit einer groben Lage im Bild, gefolgt von Prozentwerten in Klammern, gemessen von der oberen linken Ecke; px-Werte sind Pixel des Originalelements mit dem Ursprung oben links; Zeitangaben haben das Format Minuten:Sekunden.Millisekunden (ab einer Stunde Stunden:Minuten:Sekunden.Millisekunden)."
+    },
+    {
+      "locale": "de",
+      "key": "ai.timeHint",
+      "args": {},
+      "text": "Zeitangaben haben das Format Minuten:Sekunden.Millisekunden (ab einer Stunde Stunden:Minuten:Sekunden.Millisekunden)."
     },
     {
       "locale": "de",
@@ -3327,6 +3345,18 @@
     },
     {
       "locale": "en",
+      "key": "shell.dialog.add",
+      "args": {},
+      "text": "Add"
+    },
+    {
+      "locale": "en",
+      "key": "shell.dialog.choose",
+      "args": {},
+      "text": "Choose"
+    },
+    {
+      "locale": "en",
       "key": "shell.dialog.supported",
       "args": {},
       "text": "Supported files"
@@ -4582,6 +4612,12 @@
       "key": "ai.positionHint",
       "args": {},
       "text": "Each position starts with a rough location in the frame, followed in parentheses by percentages measured from the top-left corner; px values are pixels of the original item, with the origin at the top left; times are minutes:seconds.milliseconds (hours:minutes:seconds.milliseconds for one hour or longer)."
+    },
+    {
+      "locale": "en",
+      "key": "ai.timeHint",
+      "args": {},
+      "text": "Times are minutes:seconds.milliseconds (hours:minutes:seconds.milliseconds for one hour or longer)."
     },
     {
       "locale": "en",
@@ -6097,6 +6133,18 @@
     },
     {
       "locale": "es",
+      "key": "shell.dialog.add",
+      "args": {},
+      "text": "Agregar"
+    },
+    {
+      "locale": "es",
+      "key": "shell.dialog.choose",
+      "args": {},
+      "text": "Seleccionar"
+    },
+    {
+      "locale": "es",
       "key": "shell.dialog.supported",
       "args": {},
       "text": "Archivos compatibles"
@@ -7352,6 +7400,12 @@
       "key": "ai.positionHint",
       "args": {},
       "text": "Cada posición empieza con una ubicación aproximada en la imagen, seguida entre paréntesis de porcentajes medidos desde la esquina superior izquierda; los valores en px son píxeles del elemento original, con el origen en la esquina superior izquierda; los tiempos se escriben como minutos:segundos.milisegundos (horas:minutos:segundos.milisegundos si duran una hora o más)."
+    },
+    {
+      "locale": "es",
+      "key": "ai.timeHint",
+      "args": {},
+      "text": "Los tiempos se escriben como minutos:segundos.milisegundos (horas:minutos:segundos.milisegundos si duran una hora o más)."
     },
     {
       "locale": "es",
@@ -8867,6 +8921,18 @@
     },
     {
       "locale": "fr",
+      "key": "shell.dialog.add",
+      "args": {},
+      "text": "Ajouter"
+    },
+    {
+      "locale": "fr",
+      "key": "shell.dialog.choose",
+      "args": {},
+      "text": "Choisir"
+    },
+    {
+      "locale": "fr",
       "key": "shell.dialog.supported",
       "args": {},
       "text": "Fichiers pris en charge"
@@ -10122,6 +10188,12 @@
       "key": "ai.positionHint",
       "args": {},
       "text": "Chaque position commence par un emplacement approximatif dans le cadre, suivi entre parenthèses de pourcentages mesurés depuis le coin supérieur gauche. Les valeurs en px sont des pixels de l’élément d’origine, l’origine étant en haut à gauche. Les temps sont au format minutes:secondes.millisecondes (heures:minutes:secondes.millisecondes à partir d’une heure)."
+    },
+    {
+      "locale": "fr",
+      "key": "ai.timeHint",
+      "args": {},
+      "text": "Les temps sont au format minutes:secondes.millisecondes (heures:minutes:secondes.millisecondes à partir d’une heure)."
     },
     {
       "locale": "fr",
@@ -11637,6 +11709,18 @@
     },
     {
       "locale": "it",
+      "key": "shell.dialog.add",
+      "args": {},
+      "text": "Aggiungi"
+    },
+    {
+      "locale": "it",
+      "key": "shell.dialog.choose",
+      "args": {},
+      "text": "Scegli"
+    },
+    {
+      "locale": "it",
       "key": "shell.dialog.supported",
       "args": {},
       "text": "File supportati"
@@ -12892,6 +12976,12 @@
       "key": "ai.positionHint",
       "args": {},
       "text": "Ogni posizione inizia con un'indicazione approssimativa nell'immagine, seguita tra parentesi dalle percentuali misurate dall'angolo in alto a sinistra; i valori in px sono pixel dell'elemento originale, con origine in alto a sinistra; i tempi sono minuti:secondi.millisecondi (ore:minuti:secondi.millisecondi da un'ora in su)."
+    },
+    {
+      "locale": "it",
+      "key": "ai.timeHint",
+      "args": {},
+      "text": "I tempi sono minuti:secondi.millisecondi (ore:minuti:secondi.millisecondi da un'ora in su)."
     },
     {
       "locale": "it",
@@ -14407,6 +14497,18 @@
     },
     {
       "locale": "ja",
+      "key": "shell.dialog.add",
+      "args": {},
+      "text": "追加"
+    },
+    {
+      "locale": "ja",
+      "key": "shell.dialog.choose",
+      "args": {},
+      "text": "選択"
+    },
+    {
+      "locale": "ja",
       "key": "shell.dialog.supported",
       "args": {},
       "text": "サポートされているファイル"
@@ -15608,6 +15710,12 @@
       "key": "ai.positionHint",
       "args": {},
       "text": "各位置は、まず画面内のおおよその場所を示し、続く括弧内に左上隅を基準にしたパーセンテージを示します。px の値は元の項目のピクセル数で、原点は左上です。再生位置は 分:秒.ミリ秒 の形式です（1 時間以上の場合は 時:分:秒.ミリ秒）。"
+    },
+    {
+      "locale": "ja",
+      "key": "ai.timeHint",
+      "args": {},
+      "text": "再生位置は 分:秒.ミリ秒 の形式です（1 時間以上の場合は 時:分:秒.ミリ秒）。"
     },
     {
       "locale": "ja",
@@ -17123,6 +17231,18 @@
     },
     {
       "locale": "ko",
+      "key": "shell.dialog.add",
+      "args": {},
+      "text": "추가"
+    },
+    {
+      "locale": "ko",
+      "key": "shell.dialog.choose",
+      "args": {},
+      "text": "선택"
+    },
+    {
+      "locale": "ko",
       "key": "shell.dialog.supported",
       "args": {},
       "text": "지원되는 파일"
@@ -18324,6 +18444,12 @@
       "key": "ai.positionHint",
       "args": {},
       "text": "각 위치는 화면 안의 대략적인 위치로 시작하고, 괄호 안에 왼쪽 위 모서리를 기준으로 한 백분율이 이어집니다. px 값은 원본 항목의 픽셀이며 원점은 왼쪽 위입니다. 시간은 분:초.밀리초 형식입니다(1시간 이상이면 시:분:초.밀리초)."
+    },
+    {
+      "locale": "ko",
+      "key": "ai.timeHint",
+      "args": {},
+      "text": "시간은 분:초.밀리초 형식입니다(1시간 이상이면 시:분:초.밀리초)."
     },
     {
       "locale": "ko",
@@ -19839,6 +19965,18 @@
     },
     {
       "locale": "pt-BR",
+      "key": "shell.dialog.add",
+      "args": {},
+      "text": "Adicionar"
+    },
+    {
+      "locale": "pt-BR",
+      "key": "shell.dialog.choose",
+      "args": {},
+      "text": "Escolher"
+    },
+    {
+      "locale": "pt-BR",
       "key": "shell.dialog.supported",
       "args": {},
       "text": "Arquivos compatíveis"
@@ -21094,6 +21232,12 @@
       "key": "ai.positionHint",
       "args": {},
       "text": "Cada posição começa com uma localização aproximada na imagem, seguida, entre parênteses, de porcentagens medidas a partir do canto superior esquerdo; os valores em px são pixels do item original, com a origem no canto superior esquerdo; os tempos são minutos:segundos.milissegundos (horas:minutos:segundos.milissegundos a partir de uma hora)."
+    },
+    {
+      "locale": "pt-BR",
+      "key": "ai.timeHint",
+      "args": {},
+      "text": "Os tempos são minutos:segundos.milissegundos (horas:minutos:segundos.milissegundos a partir de uma hora)."
     },
     {
       "locale": "pt-BR",
@@ -22663,6 +22807,18 @@
     },
     {
       "locale": "ru",
+      "key": "shell.dialog.add",
+      "args": {},
+      "text": "Добавить"
+    },
+    {
+      "locale": "ru",
+      "key": "shell.dialog.choose",
+      "args": {},
+      "text": "Выбрать"
+    },
+    {
+      "locale": "ru",
       "key": "shell.dialog.supported",
       "args": {},
       "text": "Поддерживаемые файлы"
@@ -23918,6 +24074,12 @@
       "key": "ai.positionHint",
       "args": {},
       "text": "Каждое положение начинается с примерного расположения в кадре, за которым в скобках указаны проценты, отсчитываемые от левого верхнего угла; значения в px — пиксели исходного элемента с началом координат в левом верхнем углу; время записывается как минуты:секунды.миллисекунды (часы:минуты:секунды.миллисекунды — для одного часа и более)."
+    },
+    {
+      "locale": "ru",
+      "key": "ai.timeHint",
+      "args": {},
+      "text": "Время записывается как минуты:секунды.миллисекунды (часы:минуты:секунды.миллисекунды — для одного часа и более)."
     },
     {
       "locale": "ru",
@@ -25433,6 +25595,18 @@
     },
     {
       "locale": "zh-CN",
+      "key": "shell.dialog.add",
+      "args": {},
+      "text": "添加"
+    },
+    {
+      "locale": "zh-CN",
+      "key": "shell.dialog.choose",
+      "args": {},
+      "text": "选择"
+    },
+    {
+      "locale": "zh-CN",
       "key": "shell.dialog.supported",
       "args": {},
       "text": "支持的素材"
@@ -26376,6 +26550,12 @@
       "key": "ai.positionHint",
       "args": {},
       "text": "位置描述先给出画面中的大致方位，括号内为以左上角为原点的百分比；px 为素材原始像素，原点在左上角；时间格式为 分:秒.毫秒（一小时以上为 时:分:秒.毫秒）。"
+    },
+    {
+      "locale": "zh-CN",
+      "key": "ai.timeHint",
+      "args": {},
+      "text": "时间格式为 分:秒.毫秒（一小时以上为 时:分:秒.毫秒）。"
     },
     {
       "locale": "zh-CN",
@@ -27543,6 +27723,18 @@
     },
     {
       "locale": "zh-TW",
+      "key": "shell.dialog.add",
+      "args": {},
+      "text": "新增"
+    },
+    {
+      "locale": "zh-TW",
+      "key": "shell.dialog.choose",
+      "args": {},
+      "text": "選擇"
+    },
+    {
+      "locale": "zh-TW",
       "key": "shell.dialog.supported",
       "args": {},
       "text": "支援的素材"
@@ -28486,6 +28678,12 @@
       "key": "ai.positionHint",
       "args": {},
       "text": "位置描述先給出畫面中的大致方位，括號內為以左上角為原點的百分比；px 為素材原始像素，原點在左上角；時間格式為 分:秒.毫秒（一小時以上為 時:分:秒.毫秒）。"
+    },
+    {
+      "locale": "zh-TW",
+      "key": "ai.timeHint",
+      "args": {},
+      "text": "時間格式為 分:秒.毫秒（一小時以上為 時:分:秒.毫秒）。"
     },
     {
       "locale": "zh-TW",

@@ -449,7 +449,7 @@ test("Sound files are listed and counted as audio; Settings → Advanced can lea
   put(app, "voice.wav", "voice.ogg");
   await app.open();
   await expect(row(app, "voice.wav")).toHaveCount(1);
-  await expect(app.page.locator(".footer-stats")).toContainText("2 个音频");
+  await expect.poll(() => app.footerStats()).toContain("2 个音频");
   await app.page.keyboard.press("Control+,");
   await app.page.locator(".settings-tab", { hasText: "高级" }).click();
   const kind = app.page.locator(".set-row", { hasText: "mp3 wav m4a flac ogg" });

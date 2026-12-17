@@ -564,7 +564,7 @@ export function useLibrary() {
       return r;
     }, [refreshEntries]),
     pickFiles: useCallback(async () => {
-      const paths = await call("pickFiles");
+      const paths = await call("pickFiles", {});
       return paths.length ? afterAdd(await call("libraryAdd", { paths })) : undefined;
     }, [afterAdd]),
     /** The sample picture that ships with the app (the shell copies it into its Sample folder); that folder may already be in the library */

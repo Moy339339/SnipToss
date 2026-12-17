@@ -8,7 +8,7 @@ import AppKit
 enum MainMenu {
     /// - Parameter edit: false leaves the Edit menu out, to find out what a text box does without it (the smoke run for the key experiment)
     static func build(openSettings: Selector, openAbout: Selector, edit: Bool = true) -> NSMenu {
-        let bar = NSMenu()
+        let bar = MenuBar()
         bar.addItem(submenu(appMenu(openSettings: openSettings, openAbout: openAbout)))
         if edit { bar.addItem(submenu(editMenu())) }
         let window = windowMenu()

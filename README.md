@@ -6,7 +6,7 @@ Telling your AI what to fix shouldn't be a writing test. Mark it on the image, o
 
 ![The headline "Telling your AI what to fix shouldn't be a writing test". Below it, on the left a chat box with a long typed description of three things to change in an illustration; on the right the same three things as one picture: the illustration with three numbered marks and the three notes underneath.](docs/images/hero.png)
 
-**[Download for Windows](https://github.com/Moy339339/SnipToss/releases/latest)** · Windows 11 · **[Download for Mac](https://github.com/Moy339339/SnipToss/releases/tag/v1.6.1)** · macOS 14 or later, version 1.6.1 · [Install notes](#install) · [Release notes](https://github.com/Moy339339/SnipToss/releases/latest)
+**[Download for Windows](https://github.com/Moy339339/SnipToss/releases/latest)** · Windows 11 · **[Download for Mac](https://github.com/Moy339339/SnipToss/releases/latest)** · macOS 14 or later · [Install notes](#install) · [Release notes](https://github.com/Moy339339/SnipToss/releases/latest)
 
 ## You've probably been here
 
@@ -64,7 +64,7 @@ Show the time as seconds, timecode or frame numbers, and click a number above th
 
 ![A sample coffee ad open in SnipToss with its sound drawn as a waveform under the picture: a box over the stretch where the music drowns out the voice, a box over a long pause and a pin on a click, numbered 1 to 3, with the three notes in the panel on the right.](docs/images/feature-sound.png)
 
-A video's playback bar shows its sound as a waveform. Pin a moment or box a stretch of it with the same tools you use on the picture; these notes are numbered along with the rest. Sound files (MP3, WAV, M4A, FLAC, Ogg) open as a large waveform of their own. `Ctrl` + scroll zooms in. Windows only for now.
+A video's playback bar shows its sound as a waveform. Pin a moment or box a stretch of it with the same tools you use on the picture; these notes are numbered along with the rest. Sound files (MP3, WAV, M4A, FLAC, Ogg) open as a large waveform of their own. `Ctrl` + scroll zooms in.
 
 ### Capture anything on the screen
 
@@ -126,9 +126,9 @@ The builds are not code-signed. If Windows SmartScreen says "Windows protected y
 
 ### Mac
 
-Needs macOS 14 or later, on Apple silicon or Intel. Download `SnipToss-1.6.1-mac-universal.dmg` from the [1.6.1 release](https://github.com/Moy339339/SnipToss/releases/tag/v1.6.1), open it and drag SnipToss onto Applications. Always open it from Applications.
+Needs macOS 14 or later, on Apple silicon or Intel. Download `SnipToss-<version>-mac-universal.dmg` from [Releases](https://github.com/Moy339339/SnipToss/releases), open it and drag SnipToss onto Applications. Always open it from Applications.
 
-The Mac version is 1.6.1 for now: screen recording and marks on the sound aren't on the Mac yet.
+Screen recording isn't on the Mac yet.
 
 The app is signed with the project's own certificate but not notarized by Apple, so macOS blocks it the first time: open it, click **Done**, then in **System Settings → Privacy & Security** click **Open Anyway** and enter your login password. Each new version needs this once.
 

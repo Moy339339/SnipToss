@@ -42,6 +42,8 @@ enum ShellText {
         case "shell.menu.selectAll": return "Select All"
         case "shell.dialog.addFiles": return "Add Files"
         case "shell.dialog.addFolder": return "Add Folder"
+        case "shell.dialog.add": return "Add"
+        case "shell.dialog.choose": return "Choose"
         case "shell.dialog.exportDiagnostics": return "Export Diagnostics Package"
         case "shell.autostart.needsApproval":
             return "To open \(arg("app")) at login, turn it on in System Settings → General → Login Items."

@@ -643,6 +643,7 @@ kbd {
   white-space: nowrap;
 }
 .footer-stats {
+  flex: 1; /* takes the whole room left of the version: FitText measures it to pick the longest text that fits */
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;

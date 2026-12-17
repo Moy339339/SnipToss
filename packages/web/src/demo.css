@@ -91,6 +91,23 @@
   height: 1.5px;
   background: var(--muted);
 }
+/* The Mac's title bar: the system's three window buttons at the top left, in the system's colors, and Screen Capture at the right end */
+.dm-light {
+  top: 8px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ff5f57;
+}
+.dm-light:nth-child(2) {
+  background: #febc2e;
+}
+.dm-light:nth-child(3) {
+  background: #28c840;
+}
+.dm-tb.is-mac .dm-cap {
+  right: 10px;
+}
 
 /* ---- library ---- */
 .dm-lib {

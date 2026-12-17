@@ -351,19 +351,58 @@ final class NativeMenusTests: SnipTestCase {
         XCTAssertTrue(pageItem(bar, 0, 2).isSeparatorItem)
     }
 
-    func testAShortcutThatIsNotRegisteredIsWrittenAfterTheTitle() {
+    func testAShortcutThatDoesNotActThroughTheMenuIsDrawnByTheSystemToo() {
         let (menus, bar, _) = makeMenus()
         menus.apply(message())
-        for (menu, index, title) in [(2, 1, "Next Note  ]"), (3, 0, "Whole-Image Note  N"), (4, 0, "Play  Space"), (0, 1, "Add from Clipboard  ⌘V")] {
+        for (menu, index, title, key) in [(2, 1, "Next Note", "]"), (3, 0, "Whole-Image Note", "n"), (4, 0, "Play", " ")] {
             let shown = pageItem(bar, menu, index)
             XCTAssertEqual(shown.title, title)
-            XCTAssertEqual(shown.keyEquivalent, "", title)
+            XCTAssertEqual(shown.keyEquivalent, key, title)
+            XCTAssertEqual(shown.keyEquivalentModifierMask, [], title)
+            XCTAssertEqual((shown.representedObject as? MenuTag)?.keyDrawnOnly, true, title)
         }
-        // The function key is registered, so the system draws it
+        // The key of a standard Edit item is written after the title: drawn on this item, the system would leave it off Paste
+        let fromClipboard = pageItem(bar, 0, 1)
+        XCTAssertEqual(fromClipboard.title, "Add from Clipboard  ⌘V")
+        XCTAssertEqual(fromClipboard.keyEquivalent, "")
+        // The function key acts through the menu
         let refresh = pageItem(bar, 0, 3)
         XCTAssertEqual(refresh.title, "Refresh List")
         XCTAssertEqual(refresh.keyEquivalent, "\u{F708}")
         XCTAssertEqual(refresh.keyEquivalentModifierMask, [])
+        XCTAssertEqual((refresh.representedObject as? MenuTag)?.keyDrawnOnly, false)
+    }
+
+    func testAKeyNameWithoutAKeyEquivalentIsWrittenAfterTheTitle() {
+        let (menus, bar, _) = makeMenus()
+        menus.apply(message(1, [NativeMenu(label: "File", entries: [item("0.0", "Odd", shortcut: sc("MediaPlay"))])]))
+        XCTAssertEqual(pageItem(bar, 0, 0).title, "Odd  MediaPlay")
+        XCTAssertEqual(pageItem(bar, 0, 0).keyEquivalent, "")
+    }
+
+    private func keyDown(_ chars: String, _ flags: NSEvent.ModifierFlags = [], code: UInt16) -> NSEvent {
+        NSEvent.keyEvent(
+            with: .keyDown, location: .zero, modifierFlags: flags, timestamp: 0, windowNumber: 0, context: nil, characters: chars,
+            charactersIgnoringModifiers: chars, isARepeat: false, keyCode: code)!
+    }
+
+    func testTheBarLetsADrawnOnlyKeyGoOnAndPutsItsKeyBack() {
+        let recorder = Recorder()
+        let bar = MenuBar()
+        for title in ["SnipToss", "Edit", "Window"] {
+            let top = NSMenuItem()
+            top.submenu = NSMenu(title: title)
+            bar.addItem(top)
+        }
+        let (menus, _, _) = makeMenus(bar: bar, recorder: recorder)
+        menus.apply(message())
+        // N is only drawn: the menu does not take it, and the item keeps its key afterwards
+        XCTAssertFalse(bar.performKeyEquivalent(with: keyDown("n", code: 45)))
+        XCTAssertTrue(recorder.events.isEmpty)
+        XCTAssertEqual(pageItem(bar, 3, 0).keyEquivalent, "n")
+        // ⌘O acts through the menu
+        XCTAssertTrue(bar.performKeyEquivalent(with: keyDown("o", [.command], code: 31)))
+        XCTAssertEqual(recorder.events.first?.payload["id"] as? String, "0.0")
     }
 
     func testTextThatIsNotAShortcutIsAddedToTheTitle() {

@@ -131,6 +131,26 @@ test("opening an image: the window title and the header show the file name follo
   await expect(app.page.locator(".hdr-meta")).toHaveText("视频 · 320×180 · 26 KB");
 });
 
+test("a file name too long for the header loses its middle, keeping the end and the extension, and comes back whole when there is room", async ({
+  app,
+}) => {
+  const long = "launch-teaser-final-cut-for-the-landing-page-and-the-store-listing-version-three.png";
+  copyFileSync(join(app.project, "assets", "hero.png"), join(app.project, "assets", long));
+  app.host.expanded = [join(app.project, "assets")];
+  app.host.selected = join(app.project, "assets", long);
+  await app.page.setViewportSize({ width: 1280, height: 800 });
+  await app.open();
+  const name = app.page.locator(".hdr-name");
+  await expect(name).toHaveText(/^launch-.+….*three\.png$/);
+  // Cut only in the middle, not again at the end by CSS
+  expect(await name.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
+  await expect(app.page.locator(".hdr-file")).toHaveAttribute("title", new RegExp(`${long.replace(/\./g, "\\.")}$`));
+  await app.page.setViewportSize({ width: 2400, height: 900 });
+  await expect(name).toHaveText(long);
+  await app.page.setViewportSize({ width: 1280, height: 800 });
+  await expect(name).toHaveText(/….*three\.png$/);
+});
+
 test("with entries in the library but no item selected, the middle of the canvas asks you to pick one on the left and the header says no item is selected; while the list is still loading nothing is written", async ({ app }) => {
   const empty = join(app.temp, "empty");
   mkdirSync(empty);

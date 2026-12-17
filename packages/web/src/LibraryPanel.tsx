@@ -8,7 +8,7 @@ import { useShortcuts } from "./commandKeys";
 import { prevProjectPinned, type FolderTarget, type Library, type Project } from "./library";
 import { ContextMenu } from "./Menu";
 import { Wordmark } from "./Wordmark";
-import { VersionTag } from "./LibraryParts";
+import { FitText, VersionTag } from "./LibraryParts";
 import { useFreshMarks } from "./freshMarks";
 import { useShownRows } from "./libraryFilter";
 import { useVirtualRows } from "./virtualRows";
@@ -205,6 +205,27 @@ export function LibraryPanel(props: {
     return c;
   }, [library.ordered]);
 
+  // The counts at the bottom left, longest first; the footer shows the first that fits next to the version (FitText).
+  // Each kind is a whole sentence with plurals ("2 images"), not "kind name + number" pieces: word order, plurals and whether it can be
+  // abbreviated are up to the message in each language (e.g. the Russian word for "images" is long and would be cut off)
+  const kindCounts = KIND_ORDER.filter((k) => counts[k]).map((k) =>
+    intl.formatMessage({ id: "library.stats.kind" }, { kind: k, count: counts[k] }),
+  );
+  const footerStats =
+    library.loaded && library.projects.length > 0
+      ? [
+          ...new Set(
+            [
+              [intl.formatMessage({ id: "library.stats.projects" }, { count: library.projects.length }), ...kindCounts].join(" · "),
+              kindCounts.join(" · "),
+              kindCounts.length > 1
+                ? intl.formatMessage({ id: "library.stats.items" }, { count: KIND_ORDER.reduce((n, k) => n + (counts[k] ?? 0), 0) })
+                : "",
+            ].filter(Boolean),
+          ),
+        ]
+      : [];
+
   return (
     // The list's actions are all in the context menu (no dropdown buttons in the title bar). Right-click on a row offers that item's
     // actions plus Clear; right-click elsewhere offers the whole list's actions. contextmenu can also come from the keyboard: with the
@@ -325,21 +346,7 @@ export function LibraryPanel(props: {
       </div>
       <div className="sidebar-footer">
         {/* Nothing is written until the list has loaded (at startup it used to flash "the list is empty" first) */}
-        <span className="footer-stats">
-          {!library.loaded
-            ? ""
-            : library.projects.length > 0
-              ? [
-                  intl.formatMessage({ id: "library.stats.projects" }, { count: library.projects.length }),
-                  // A whole sentence with plurals ("2 images"), not "kind name + number" pieces: word order, plurals and whether it can
-                  // be abbreviated are up to the message in each language (e.g. the Russian word for "images" is long and would be cut
-                  // off)
-                  ...KIND_ORDER.filter((k) => counts[k]).map((k) =>
-                    intl.formatMessage({ id: "library.stats.kind" }, { kind: k, count: counts[k] }),
-                  ),
-                ].join(" · ")
-              : null}
-        </span>
+        <FitText className="footer-stats" texts={footerStats} />
         <VersionTag info={props.appInfo} />
       </div>
       {menu && <ContextMenu x={menu.x} y={menu.y} items={menuItems(menu.row)} focusFirst={menu.keyboard} onClose={closeMenu} />}

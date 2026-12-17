@@ -1,6 +1,7 @@
 import { useState, type RefObject } from "react";
 import { useIntl } from "react-intl";
 import { DATA_DIR } from "@sniptoss/core";
+import { shortcutHint } from "./commands";
 import { cssZoom } from "./cssZoom";
 import type { useFreshMarks } from "./freshMarks";
 import { homeJoin, type LibraryEntry, type MaterialEntry } from "./host";
@@ -137,7 +138,8 @@ export function useLibraryMenu(opts: {
     {
       label: intl.formatMessage({ id: "library.menu.refresh" }),
       icon: <RefreshIcon />,
-      hint: "F5",
+      // The platform's default key (⌘R on the Mac), like the other hints of this menu
+      hint: shortcutHint("file.refresh", {}),
       onClick: on.refresh,
       disabled: library.entries.length === 0,
     },

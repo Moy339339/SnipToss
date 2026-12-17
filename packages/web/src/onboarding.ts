@@ -302,8 +302,11 @@ export function useOnboarding(opts: {
     return whenIdle(250, () => pinStill());
   }, [pinHint]);
 
-  // Also on a Mac that has not allowed screen recording yet: it is asked the first time Screen Capture is used, which this hint leads to
-  const captureHint = tips && guided && !step && !hint && !seen.includes(hintKey("capture"));
+  // Also on a Mac that has not allowed screen recording yet: it is asked the first time Screen Capture is used, which this hint leads to.
+  // Right after the guide; for someone who skipped it (the first-run dialog's Skip) or left it in an earlier session, once there is an item
+  // on the canvas. Without that, Skip meant never hearing about Screen Capture, one of the app's two ways in
+  const afterGuide = guided || (seen.includes(TOUR) && !!opts.current);
+  const captureHint = tips && afterGuide && !step && !hint && !welcoming && !seen.includes(hintKey("capture"));
   useEffect(() => {
     if (!captureHint) return;
     return whenIdle(800, () => showHintLater("capture"));

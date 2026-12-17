@@ -4,6 +4,35 @@ All notable changes to SnipToss Desktop are listed here: SnipToss for Windows an
 
 The annotation data format has its own version (`"schema": "sniptoss/5"`); its history is in [docs/annotation-format.md](docs/annotation-format.md).
 
+## [1.7.1] — 2026-12-17
+
+This version is for Windows and Mac. SnipToss for Mac comes up from 1.6.1 and also gets what 1.7.0 added that isn't marked Windows: the waveform on videos and the notes on it, and sound files as items to annotate.
+
+### Added
+
+- Mac: Finder's Open With and the Dock icon take sound files.
+
+### Changed
+
+- Mac: refreshing the library is ⌘R. F5 still works, but on a Mac keyboard it needs fn (alone it is dictation or keyboard brightness).
+- Mac: full screen is ⌃⌘F, the Mac's own key for it. F11 still works, but alone it is Show Desktop on a Mac keyboard.
+- Mac: Window → Maximize is called Zoom, and Settings → Screen Capture names the key that clears the shortcut as the Mac keyboard does (Delete), not Backspace.
+- Mac: the shortcuts in the menu bar all sit in the column on the right, in line with the ⌘ shortcuts, instead of after some of the names.
+- Mac: the open dialogs' button says Add when adding files or a folder, and Choose when the dialog asks where something is (a moved item, the folder for screenshots), instead of Open.
+- Mac: the little window in the animations (first-run dialog, tutorial, hints) has the Mac's window buttons at the top left and no menus, like the real one.
+- Copy as Text and REVIEW.md explain how places and times are written only as far as the notes need it: for a sound file, or timestamped comments alone, just the time format, without the part about the frame and pixels; for overall comments alone, nothing.
+- Updated the WebView2 SDK, the message formatting libraries (react-intl, intl-messageformat) and the build and test tools to their latest minor releases.
+
+### Fixed
+
+- The counts at the bottom left of the library were cut off next to the version number in a narrow library, hiding how many videos and sound files there are. When the full line doesn't fit, a shorter one takes its place (first without the number of projects, then just the number of items), with the full line in the tooltip.
+- A long file name above the canvas was cut at the end, hiding its extension. It now loses its middle instead, as in the library.
+- Skipping the tutorial in the first-run dialog meant never seeing the hint about Screen Capture. It now comes once, when there is an item on the canvas.
+- Mac: playing a WAV file could freeze the window for good, or stop every player in it. The player now gets the same sound in a format the system reads safely, and if the window stops answering anyway, the app gets it going again within seconds.
+- Mac: Play on a video or sound file that had been played to the end and was opened again did nothing. It now starts over, as it does right after playing to the end.
+- Mac: the whole interface could be selected like text, so a right-click on a library row highlighted a word of its name. Only notes and other text meant for copying can be selected now, as on Windows.
+- Mac, Screen Capture: after a region was selected the magnifier stayed beside the toolbar until the mouse moved. It now goes when the button is released.
+
 ## [1.7.0] — 2026-12-14
 
 This version is for Windows only. SnipToss for Mac stays at 1.6.1 for now; its update check doesn't offer this release.
@@ -248,6 +277,7 @@ First public release.
 - Portable version: with a `data` folder next to the app, all data stays in it and the registry is never touched.
 - Command-line tool `sniptoss` (list, review, resolve, wontfix); its messages follow the system display language.
 
+[1.7.1]: https://github.com/Moy339339/SnipToss/releases/tag/v1.7.1
 [1.7.0]: https://github.com/Moy339339/SnipToss/releases/tag/v1.7.0
 [1.6.1]: https://github.com/Moy339339/SnipToss/releases/tag/v1.6.1
 [1.6.0]: https://github.com/Moy339339/SnipToss/releases/tag/v1.6.0

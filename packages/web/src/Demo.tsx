@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useRef } from "react";
 import "./demo.css";
+import { platform } from "./host";
 import { reduceMotion } from "./typeScale";
 
 /**
@@ -87,8 +88,13 @@ const COPY = { x: 676, y: 432 };
 const RECT_TOOL = { x: 231, y: 39 };
 const WHOLE_TOOL = { x: 330, y: 39 };
 const NOTE_WHOLE = { x: 262, y: 64 };
+/**
+ * The miniature's title bar is the user's own: on the Mac the system's three window buttons at the top left and the menus in the screen's
+ * menu bar, so Screen Capture sits at the right end; elsewhere the app's menus at the left and the three window buttons at the right
+ */
+const MAC = platform === "mac";
 /** Screen Capture: its button in the title bar, what is dragged over on the screen, the place boxed in it, its note, and "Done" on the bar under the selection */
-const CAP_BUTTON = { x: 627, y: 12 };
+const CAP_BUTTON = { x: MAC ? 683 : 627, y: 12 };
 const CAP_SEL = { x: 330, y: 70, w: 220, h: 156 };
 const CAP_BOX = { x: 454, y: 107, w: 36, h: 102 };
 const CAP_NOTE = { x: 497, y: 112 };
@@ -959,19 +965,29 @@ export function Demo(props: { scene: DemoScene; onPhase?: (n: 1 | 2 | 3) => void
   return (
     <div ref={root} className="demo is-still" data-scene={props.scene} style={{ aspectRatio: `${view.w} / ${view.h}` }} aria-hidden="true">
       <div className="dm-scene" data-d="scene">
-        <div className="dm-tb">
-          <div className="dm-logo" />
-          {[28, 56, 84].map((left) => (
-            <div key={left} className="dm-menu" style={{ left }} />
-          ))}
+        <div className={MAC ? "dm-tb is-mac" : "dm-tb"}>
+          {MAC ? (
+            [9, 21, 33].map((left) => <div key={left} className="dm-light" style={{ left }} />)
+          ) : (
+            <>
+              <div className="dm-logo" />
+              {[28, 56, 84].map((left) => (
+                <div key={left} className="dm-menu" style={{ left }} />
+              ))}
+            </>
+          )}
           <div className="dm-cap" data-d="cap">
             <i />
             <b />
           </div>
-          <div className="dm-win" style={{ right: 44 }} />
-          <div className="dm-win" style={{ right: 27, top: 8, height: 7, background: "none", border: "1.5px solid var(--muted)" }} />
-          <div className="dm-win" style={{ right: 10, transform: "rotate(45deg)" }} />
-          <div className="dm-win" style={{ right: 10, transform: "rotate(-45deg)" }} />
+          {!MAC && (
+            <>
+              <div className="dm-win" style={{ right: 44 }} />
+              <div className="dm-win" style={{ right: 27, top: 8, height: 7, background: "none", border: "1.5px solid var(--muted)" }} />
+              <div className="dm-win" style={{ right: 10, transform: "rotate(45deg)" }} />
+              <div className="dm-win" style={{ right: 10, transform: "rotate(-45deg)" }} />
+            </>
+          )}
         </div>
         <div className="dm-lib">
           <div className="dm-head" />

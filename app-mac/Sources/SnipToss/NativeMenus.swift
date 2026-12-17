@@ -116,23 +116,35 @@ extension MenusMessage {
 
 // MARK: Keys
 
-/// Which shortcuts become the item's real key equivalent, and how the others are written
+/// Which shortcuts act through the menu, and how a shortcut is written where the system cannot draw it
 ///
 /// A real key equivalent is taken by the menu before a key reaches a text box, so one without Command can swallow a letter the user is
-/// typing: the page's "N" (whole-image note) would eat every n typed into a note. Only shortcuts that cannot be typed are registered: those with
-/// Command, and the function keys. The rest are drawn after the title, as the page's Windows menus draw them on the right. Whether plain
-/// keys are safe to register is asked of the real thing by the key experiment of the smoke run (KeyExperiment.swift); this one function is
-/// where the answer goes
+/// typing: the page's "N" (whole-image note) would eat every n typed into a note. Only shortcuts that cannot be typed act through the menu
+/// (`registers`): those with Command, and the function keys. The rest are given to their items too, so the system draws them in the same
+/// column, but only drawn (MenuBar); a key the system has no key equivalent for is written after the title. Whether plain keys are safe to
+/// register is asked of the real thing by the key experiment of the smoke run (KeyExperiment.swift); this one function is where the answer goes
 enum MenuKeys {
     /// Command + these keys belong to the standard Edit items (Cut, Copy, Paste, Select All), which must win in a text box. The page's own
-    /// items with the same keys ("Add from Clipboard" is ⌘V) are only drawn, and the page still handles those keys itself in front of the page
+    /// items with the same keys ("Add from Clipboard" is ⌘V) have them written after the title, and the page still handles those keys itself
+    /// in front of the page
     private static let reserved: Set<String> = ["x", "c", "v", "a"]
 
     static func registers(_ s: NativeShortcut) -> Bool {
         guard keyEquivalent(s.key) != nil else { return false }
         if functionKeyNumber(s.key) != nil { return true }
         guard s.cmd else { return false }
-        return !(s.cmd && !s.alt && !s.shift && !s.ctrl && reserved.contains(s.key))
+        return !isEditKey(s)
+    }
+
+    /// ⌘X, ⌘C, ⌘V or ⌘A: the key of a standard Edit item. Given to another item as well, the system would draw it on that one only (the
+    /// first in the bar), and Paste in the Edit menu would show no ⌘V; so such an item has it written after its title
+    static func isEditKey(_ s: NativeShortcut) -> Bool {
+        s.cmd && !s.alt && !s.shift && !s.ctrl && reserved.contains(s.key)
+    }
+
+    /// The key equivalent the item is given, to act or only to be drawn (nil: written after the title instead)
+    static func drawnKey(_ s: NativeShortcut) -> String? {
+        isEditKey(s) ? nil : keyEquivalent(s.key)
     }
 
     /// The `keyEquivalent` string for a key name as the page writes it (a lower case letter or digit, a mark, ArrowUp, Enter, F5 ...)
@@ -265,11 +277,37 @@ final class MenuTag: NSObject {
     let id: String
     let version: Int
     let role: NativeRole?
+    /// The item's key equivalent is there to be drawn only: the key is the page's (MenuKeys.registers, MenuBar)
+    let keyDrawnOnly: Bool
 
-    init(id: String, version: Int, role: NativeRole?) {
+    init(id: String, version: Int, role: NativeRole?, keyDrawnOnly: Bool = false) {
         self.id = id
         self.version = version
         self.role = role
+        self.keyDrawnOnly = keyDrawnOnly
+    }
+}
+
+/// The main menu. The system draws the shortcuts of the page's items in the column on the right, as in any Mac app, but only some may act
+/// through the menu (MenuKeys.registers): a key equivalent is taken by the menu before the key reaches a text box, so one without ⌘ would
+/// swallow letters being typed. While the menu looks for the item of a key, the items whose key is only drawn put it aside, so such a key
+/// goes on as if the item had none: to the page, which acts on it itself, or to the text box. All of them, whatever the key: matching a key to an item is the system's business (it also matches by key position for
+/// layouts that do not type Latin letters), and a key it matched to a drawn-only item would be lost to the text box
+final class MenuBar: NSMenu {
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        var aside: [(item: NSMenuItem, key: String)] = []
+        func walk(_ menu: NSMenu) {
+            for item in menu.items {
+                if let tag = item.representedObject as? MenuTag, tag.keyDrawnOnly, !item.keyEquivalent.isEmpty {
+                    aside.append((item, item.keyEquivalent))
+                    item.keyEquivalent = ""
+                }
+                if let submenu = item.submenu { walk(submenu) }
+            }
+        }
+        walk(self)
+        defer { for (item, key) in aside { item.keyEquivalent = key } }
+        return super.performKeyEquivalent(with: event)
     }
 }
 
@@ -421,11 +459,13 @@ final class NativeMenus: NSObject {
         menuItem.state = item.checked ? .on : .off
         let enabled = Self.isEnabled(item, modal: modal)
         menuItem.isEnabled = enabled
-        menuItem.representedObject = MenuTag(id: item.id, version: version, role: item.role)
-        if let s = item.shortcut, MenuKeys.registers(s), let key = MenuKeys.keyEquivalent(s.key) {
+        // Every shortcut the system can draw is given to the item; the ones that must not act through the menu are only drawn (MenuBar)
+        if let s = item.shortcut, let key = MenuKeys.drawnKey(s) {
+            menuItem.representedObject = MenuTag(id: item.id, version: version, role: item.role, keyDrawnOnly: !MenuKeys.registers(s))
             menuItem.keyEquivalent = key
             menuItem.keyEquivalentModifierMask = MenuKeys.modifierMask(s)
         } else {
+            menuItem.representedObject = MenuTag(id: item.id, version: version, role: item.role)
             menuItem.keyEquivalent = ""
             menuItem.keyEquivalentModifierMask = []
         }
@@ -441,12 +481,12 @@ final class NativeMenus: NSObject {
         }
     }
 
-    /// The label, then what the item shows besides it that the system cannot draw on the right: a shortcut that is not registered, or a
-    /// text such as a count
+    /// The label, then what the item shows besides it that the system does not draw on the right: a shortcut with a key it has no key
+    /// equivalent for, or the key of a standard Edit item (MenuKeys.drawnKey), or a text such as a count
     static func title(of item: NativeItem) -> String {
         var suffix: String?
         if let s = item.shortcut {
-            if !MenuKeys.registers(s) { suffix = MenuKeys.text(s) }
+            if MenuKeys.drawnKey(s) == nil { suffix = MenuKeys.text(s) }
         } else {
             suffix = item.hintText
         }

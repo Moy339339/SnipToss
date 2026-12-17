@@ -109,9 +109,11 @@ const plistValue = (value, depth) => {
 };
 const entry = (key, value) => `  <key>${key}</key>\n${plistValue(value, 1)}`;
 /**
- * The file types the app opens (MaterialKinds.swift) and folders: Finder lists the app under Open With, and files or folders dropped onto
- * its Dock icon reach application(_:open:). Rank Alternate: the app never becomes the default app for a type. APNG is public.png, the JPEG
- * spellings are public.jpeg; a type macOS does not declare (Matroska) is still matched by the extension
+ * The file types the app opens (MaterialKinds.swift: images, videos, sound files) and folders: Finder lists the app under Open With, and
+ * files or folders dropped onto its Dock icon reach application(_:open:). Rank Alternate: the app never becomes the default app for a type.
+ * APNG is public.png, the JPEG spellings are public.jpeg. macOS declares no type for Matroska, and a player that declares its own
+ * (io.iina.mkv, say) gives .mkv files that type: Matroska is matched by the extension, in an entry of its own, since a type's
+ * extensions are ignored when the entry lists content types
  */
 const DOCUMENT_TYPES = [
   {
@@ -136,8 +138,22 @@ const DOCUMENT_TYPES = [
     CFBundleTypeName: "Video",
     CFBundleTypeRole: "Viewer",
     LSHandlerRank: "Alternate",
-    LSItemContentTypes: ["public.mpeg-4", "org.webmproject.webm", "com.apple.quicktime-movie", "com.apple.m4v-video", "org.matroska.mkv"],
-    CFBundleTypeExtensions: ["mkv"],
+    LSItemContentTypes: ["public.mpeg-4", "org.webmproject.webm", "com.apple.quicktime-movie", "com.apple.m4v-video"],
+  },
+  { CFBundleTypeName: "Matroska", CFBundleTypeRole: "Viewer", LSHandlerRank: "Alternate", CFBundleTypeExtensions: ["mkv"] },
+  {
+    CFBundleTypeName: "Audio",
+    CFBundleTypeRole: "Viewer",
+    LSHandlerRank: "Alternate",
+    // Opus files are org.xiph.ogg-audio, the same as .ogg
+    LSItemContentTypes: [
+      "public.mp3",
+      "com.microsoft.waveform-audio",
+      "com.apple.m4a-audio",
+      "org.xiph.flac",
+      "org.xiph.ogg-audio",
+      "public.aac-audio",
+    ],
   },
   { CFBundleTypeName: "Folder", CFBundleTypeRole: "Viewer", LSHandlerRank: "Alternate", LSItemContentTypes: ["public.folder"] },
 ];

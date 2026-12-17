@@ -42,7 +42,9 @@ const csp = (): Plugin => ({
 export default defineConfig({
   plugins: [react(), csp()],
   server: { port: 5173, strictPort: true },
-  build: { target: "chrome120" },
+  // The CSS is also read by the Mac's WebKit (macOS 14 and later have WebKit 17), which still needs prefixes such as -webkit-user-select:
+  // without it the whole interface was selectable there, and a right-click selected a word under the pointer
+  build: { target: "chrome120", cssTarget: ["chrome120", "safari17"] },
   define: {
     __APP_VERSION__: JSON.stringify(version),
     // The release date: the day only, counted in one fixed time zone (US Pacific, so it is the same date wherever the build runs), and no

@@ -32,6 +32,8 @@ export interface Command {
   global?: true;
   /** The key the Mac's native menu gives the item while the keys are unchanged, when it differs from the first listed one (⌘= rather than ⌘+, which needs Shift) */
   menuKey?: string;
+  /** Default keys on the Mac, where they differ from `keys` (a function key that a Mac keyboard reaches only with fn has the Mac's usual key first) */
+  mac?: string[];
 }
 
 const c = <const I extends string>(id: I, label: string, group: CommandGroup, keys: string[], extra: Partial<Command> = {}) => ({
@@ -66,13 +68,15 @@ const TABLE = [
   c("file.addFolder", "sc.addFolder", "global", ["Ctrl+Shift+O"]),
   c("file.paste", "sc.paste", "global", ["Ctrl+V"]),
   c("file.find", "shortcuts.find", "global", ["Ctrl+P"]),
-  c("file.refresh", "sc.refresh", "global", ["F5"]),
+  // ⌘R on the Mac, where F5 needs fn (pressed alone it is the keyboard's dictation or backlight key)
+  c("file.refresh", "sc.refresh", "global", ["F5"], { mac: ["Ctrl+R", "F5"] }),
   c("view.prevItem", "menu.view.prevItem", "global", ["Ctrl+ArrowUp"]),
   c("view.nextItem", "menu.view.nextItem", "global", ["Ctrl+ArrowDown"]),
   c("view.toggleLeft", "sc.toggleLeft", "global", ["Ctrl+B"]),
   c("view.toggleRight", "sc.toggleRight", "global", ["Ctrl+Alt+B"]),
   c("view.toggleBoth", "sc.toggleBoth", "global", ["Ctrl+\\"]),
-  c("window.fullscreen", "sc.fullscreen", "global", ["F11"]),
+  // ⌃⌘F on the Mac, the system's own full-screen key; F11 alone is Show Desktop there
+  c("window.fullscreen", "sc.fullscreen", "global", ["F11"], { mac: ["Control+Ctrl+F", "F11"] }),
   c("app.settings", "sc.settings", "global", ["Ctrl+,"]),
   c("app.shortcuts", "sc.shortcuts", "global", ["?", "F1"]),
   fixed(
@@ -204,7 +208,13 @@ const TABLE = [
 /** The id of a command in the table: what useCommands, runCommand and the menus name commands by (a typo does not compile) */
 export type CommandId = (typeof TABLE)[number]["id"];
 
-export const COMMANDS: readonly Command[] = TABLE;
+/** A command as it is on one platform: with the Mac's own default keys where it has them */
+function onPlatform(cmd: Command, mac: boolean): Command {
+  return mac && cmd.mac ? { ...cmd, keys: cmd.mac } : cmd;
+}
+
+/** The table with this platform's default keys (commandsFor filters it to this platform's commands) */
+export const COMMANDS: readonly Command[] = TABLE.map((x: Command) => onPlatform(x, platform === "mac"));
 
 const BY_ID = new Map(COMMANDS.map((x) => [x.id, x]));
 
@@ -245,7 +255,7 @@ export function commandName(cmd: Command, t: (id: string, values?: Record<string
 
 /** The commands of this platform */
 export function commandsFor(mac = platform === "mac"): Command[] {
-  return COMMANDS.filter((x) => !x.only || x.only === (mac ? "mac" : "windows"));
+  return TABLE.filter((x: Command) => !x.only || x.only === (mac ? "mac" : "windows")).map((x: Command) => onPlatform(x, mac));
 }
 
 /** Keys changed in Settings: command id → its keys ([] = no shortcut). Commands not listed use their defaults */

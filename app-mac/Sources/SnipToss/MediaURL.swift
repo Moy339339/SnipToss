@@ -27,6 +27,11 @@ enum MediaURL {
         return "\(uiScheme)://\(host)\(encoded)"
     }
 
+    /// The page's player asks with `play=1` in the query: a version the system's player reads safely, where there is one (PlayableAudio)
+    static func playable(_ url: URL) -> Bool {
+        URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.contains { $0.name == "play" && $0.value == "1" } ?? false
+    }
+
     /// The path an address names, decoded; nil for an address that is not on the `media` host
     static func path(from url: URL) -> String? {
         guard url.scheme == uiScheme, url.host?.lowercased() == host else { return nil }

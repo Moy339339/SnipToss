@@ -110,6 +110,19 @@ describe("the command table", () => {
     expect(activeKeys(zoom, { "view.zoomIn": ["Ctrl+Shift+Z"] })).toEqual(["Ctrl+Shift+Z"]);
     expect(keysOf(zoom, {})).toEqual(["Ctrl++"]);
   });
+  it("a command can have other default keys on the Mac: ⌘R refreshes and ⌃⌘F goes full screen there, the function keys kept", () => {
+    const keys = (id: string, mac: boolean) => commandsFor(mac).find((x) => x.id === id)?.keys;
+    expect(keys("file.refresh", false)).toEqual(["F5"]);
+    expect(keys("file.refresh", true)).toEqual(["Ctrl+R", "F5"]);
+    expect(keys("window.fullscreen", false)).toEqual(["F11"]);
+    expect(keys("window.fullscreen", true)).toEqual(["Control+Ctrl+F", "F11"]);
+    // Every other command has the same defaults on both
+    const others = (mac: boolean) =>
+      commandsFor(mac)
+        .filter((x) => !["file.refresh", "window.fullscreen"].includes(x.id) && !x.only)
+        .map((x) => [x.id, x.keys]);
+    expect(others(true)).toEqual(others(false));
+  });
   it("the same keys as the default in another order still count as changed; the same keys in the same order do not", () => {
     const redo = commandById("edit.redo");
     expect(isChanged(redo, { "edit.redo": ["Ctrl+Shift+Z", "Ctrl+Y"] })).toBe(false);

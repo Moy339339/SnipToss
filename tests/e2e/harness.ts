@@ -130,6 +130,11 @@ export interface App {
    * (editing notes does not wait for it, so polling must not fail on a missing file)
    */
   review(): string;
+  /**
+   * The full counts line at the bottom left of the library. When it doesn't fit next to the version a shorter one is shown and the
+   * full line moves to the tooltip, and at the default width that depends on the digits, so tests read whichever holds the full line
+   */
+  footerStats(): Promise<string>;
   /** In this test the UI is expected to log errors (e.g. a save is made to fail); only messages containing `expected` are let through */
   allowLogErrors(expected: string): void;
 }
@@ -191,6 +196,7 @@ export const test = base.extend<{ app: App }>({
         return (await el.boundingBox())!;
       },
     review: () => (existsSync(join(project, ".sniptoss", "REVIEW.md")) ? readFileSync(join(project, ".sniptoss", "REVIEW.md"), "utf8") : ""),
+      footerStats: () => page.locator(".footer-stats").evaluate((el) => (el as HTMLElement).title || el.textContent || ""),
       allowLogErrors: (expected) => void allowed.push(expected),
     });
 

@@ -73,9 +73,11 @@ test("on the Mac the capture shortcut is recorded with Control, Command, Option 
   const input = app.page.locator(".hotkey-input").first();
   // The default on the Mac, ⌃⌥⌘A, with one keycap for each part
   await expect(input.locator("kbd")).toHaveText(["⌃", "⌥", "⌘", "A"]);
-  // The description is one sentence on clearing it (the note that other apps lose the same shortcut was dropped from the page)
+  // The description is one sentence on clearing it, naming the key as a Mac keyboard does (the note that other apps lose the same
+  // shortcut was dropped from the page)
   const keyRow = app.page.locator(".set-row", { hasText: "快捷键" }).first();
-  await expect(keyRow).toContainText("按 Backspace 清除。");
+  await expect(keyRow).toContainText("按 Delete 键清除。");
+  await expect(keyRow).not.toContainText("Backspace");
   await expect(keyRow).not.toContainText("其他程序中相同的快捷键会失效");
   await input.click();
   // Option alone and Shift alone are refused, with the reason in the box; the box keeps waiting

@@ -120,6 +120,8 @@ describe("keyName on the Mac", () => {
     expect(mac({ key: "o", code: "KeyO", metaKey: true, shiftKey: true })).toBe("Ctrl+Shift+O");
     expect(mac({ key: "o", code: "KeyO", ctrlKey: true })).toBe("Control+O");
     expect(mac({ key: "a", code: "KeyA", ctrlKey: true })).not.toBe("Ctrl+A");
+    // Both: Control first, then Command (⌃⌘F, full screen), not taken for ⌘F
+    expect(mac({ key: "f", code: "KeyF", ctrlKey: true, metaKey: true })).toBe("Control+Ctrl+F");
   });
 
   it("Option goes by the key position: Option changes the character a key types", () => {

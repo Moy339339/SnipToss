@@ -58,7 +58,7 @@ test("Footer stats list the kinds in a fixed order (images first), regardless of
     { path: app.project, pinned: false },
   ];
   await app.open();
-  await expect(app.page.locator(".footer-stats")).toHaveText("2 个项目 · 2 张图片 · 2 个视频");
+  await expect.poll(() => app.footerStats()).toBe("2 个项目 · 2 张图片 · 2 个视频");
 });
 
 test("Copying from a folder row's context menu does not count the folder comment as an item in the toast", async ({ app }) => {
@@ -438,12 +438,12 @@ test("Note counts: an item row shows its open note count and nothing for 0; a co
 
 test("Footer stats read \"N projects · a images · b videos\"; a project without items shows only the project count", async ({ app }) => {
   await app.open();
-  await expect(app.page.locator(".footer-stats")).toHaveText("1 个项目 · 2 张图片 · 1 个视频");
+  await expect.poll(() => app.footerStats()).toBe("1 个项目 · 2 张图片 · 1 个视频");
   const empty = join(app.temp, "empty");
   mkdirSync(empty);
   app.host.entries = [{ path: empty, pinned: false }];
   await app.page.reload();
-  await expect(app.page.locator(".footer-stats")).toHaveText("1 个项目");
+  await expect.poll(() => app.footerStats()).toBe("1 个项目");
 });
 
 test("The version tag reads the version (\"v1.1.0 Beta N\" for a beta, \"v1.1.0\" for a release) and its tooltip gives the product name, the version and the release date (no time of day); on a mismatch it reads \"≠ app v1.0.0 Beta M\" and asks to reinstall", async ({ app }) => {

@@ -290,6 +290,16 @@ function categoryHint(used: AnnotationCategory[], t: Translate): string[] {
   return [t("ai.categoryHint", { list: list.join(t("ai.categoryHint.separator")) })];
 }
 
+/**
+ * How positions and times are written, for the notes the text is about: all of it when a note marks a place on the picture; only the time
+ * format when the notes are at moments without a place (a sound file, timestamped comments), so the reader isn't told about frames and
+ * pixels that aren't there; nothing when they have neither
+ */
+function placeHint(list: readonly Annotation[], t: Translate): string {
+  if (list.some((a) => shapesOf(a).length > 0)) return t("ai.positionHint");
+  return list.some((a) => a.anchor.time) ? t("ai.timeHint") : "";
+}
+
 /** The name of the project folder (notes folder): the last path segment; for a drive root, the drive letter */
 const projectName = (root: string) => trimTrailingSeparators(root).split(/[\\/]/).pop() || root;
 
@@ -342,7 +352,14 @@ export function renderHandoff(list: HandoffMaterial[], t: Translate, options: Ha
   // attached" when every note really has
   const shots = items.filter((i) => i.annotation.snapshot).length;
   const shotHint = shots === 0 ? "" : shots === total ? t("ai.handoff.shotsAll", { count: total }) : t("ai.handoff.shotsSome");
-  out.push(t("ai.handoff.hints", { shots: shotHint, position: t("ai.positionHint") }).trim());
+  const hints = t("ai.handoff.hints", {
+    shots: shotHint,
+    position: placeHint(
+      items.map((i) => i.annotation),
+      t,
+    ),
+  }).trim();
+  if (hints) out.push(hints);
   out.push(
     ...frameHint(
       groups.some(
@@ -475,7 +492,12 @@ export function renderReview(
         open.flatMap((g) => g.list.map((a) => a.category)),
         t,
       ),
-      t("ai.review.paths", { position: t("ai.positionHint") }),
+      t("ai.review.paths", {
+        position: placeHint(
+          open.flatMap((g) => g.list),
+          t,
+        ),
+      }).trim(),
       ...frameHint(
         open.some((g) => {
           const earlier = new Set(options.earlier?.[g.material.path] ?? []);

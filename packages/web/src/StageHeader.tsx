@@ -3,6 +3,7 @@ import { useIntl } from "react-intl";
 import type { Tool } from "./annotate";
 import { baseName, type MaterialEntry } from "./host";
 import { formatSize } from "./formatSize";
+import { MidName } from "./LibraryParts";
 import {
   ArrowIcon,
   ClockIcon,
@@ -84,7 +85,8 @@ export function StageHeader(props: {
         <div className="hdr-file" title={m?.path}>
           {m ? (
             <>
-              <span className="hdr-name">{name}</span>
+              {/* A long name loses its middle, not its end: the extension is what tells files apart */}
+              <MidName name={name} className="hdr-name" inParent />
               <span className="hdr-meta">
                 {t(`kind.${m.kind}`)}
                 {props.dims && props.dims.w > 0 && ` · ${props.dims.w}×${props.dims.h}`} · {formatSize(m.size)}

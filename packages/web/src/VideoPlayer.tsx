@@ -3,7 +3,7 @@ import { useIntl } from "react-intl";
 import { fpsLabel, onSound, type Annotation } from "@sniptoss/core";
 import { Ambient } from "./Ambient";
 import type { Tool } from "./annotate";
-import { logError } from "./host";
+import { logError, platform } from "./host";
 import { useCommands, useShortcuts } from "./commandKeys";
 import { placeStyle } from "./markColors";
 import { landing, paintStroke, soundHost, strokeTool, type Landing, type ScreenPt, type SoundHost, type StrokeTool } from "./soundBox";
@@ -41,6 +41,18 @@ export interface SeekRequest {
   /** Makes a request count even when the same time is requested twice in a row */
   nonce: number;
 }
+
+/**
+ * The address the player loads a sound file from. The Mac shell is asked for a version its system player reads safely (`play=1`): it
+ * hands a WAV over in a QuickTime movie, the same samples (the system's WAVE reader can deadlock WebKit's media process when the file
+ * comes from the app's own scheme; PlayableAudio.swift). The waveform still reads the file itself
+ */
+function playableSrc(src: string) {
+  return platform === "mac" ? `${src}${src.includes("?") ? "&" : "?"}play=1` : src;
+}
+
+/** Seconds before the end that still count as standing at the end when Play is pressed (less than a frame) */
+const END_SLACK = 0.01;
 
 /**
  * A video player with a custom control bar. A sound file is played by it too (`audio`): there is no picture, so the bar itself, drawn
@@ -348,8 +360,12 @@ export function VideoPlayer(props: {
     });
   const toggle = () => {
     const v = video.current!;
-    if (v.paused || v.ended) play(v);
-    else v.pause();
+    if (v.paused || v.ended) {
+      // Standing at the very end starts over, as it does right after playing to the end. Coming back to an item that was played to the
+      // end puts the player there again, but the element does not count that as ended, and play() would stop at once
+      if (v.duration && v.currentTime >= v.duration - END_SLACK) v.currentTime = 0;
+      play(v);
+    } else v.pause();
   };
   // A double-click on the canvas zooms, but the two single clicks before it each already toggled play / pause, so a paused picture would advance a few frames.
   // Record the state from before the first click of a run of clicks and return to it on double-click
@@ -1028,7 +1044,7 @@ export function VideoPlayer(props: {
         props.onMedia?.(el);
       }}
       className={props.audio ? "audio-media" : "zoom-media"}
-      src={props.src}
+      src={props.audio ? playableSrc(props.src) : props.src}
       crossOrigin="anonymous"
       preload="auto"
       loop={prefs.loop}

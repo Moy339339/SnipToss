@@ -77,9 +77,8 @@ export function useLibraryActions(opts: {
   const relocateEntry = async (entry: LibraryEntry) => {
     const name = baseName(entry.path);
     try {
-      const to = MATERIAL_FILE.test(name)
-        ? (await call("pickFiles"))[0]
-        : await call("pickFolder", { title: intl.formatMessage({ id: "library.relocate.title" }, { name }) });
+      const title = intl.formatMessage({ id: "library.relocate.title" }, { name });
+      const to = MATERIAL_FILE.test(name) ? (await call("pickFiles", { title }))[0] : await call("pickFolder", { title });
       if (!to) return;
       const r = await library.relocate(entry.path, to);
       if (r.reloading) return;
