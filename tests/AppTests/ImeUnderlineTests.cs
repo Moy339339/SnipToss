@@ -50,7 +50,9 @@ public class ImeUnderlineTests
             var box = LaidOut(text);
             var started = DateTime.UtcNow;
             var lines = ImeUnderline.Lines(box, 0, text.Length);
-            Assert.True(DateTime.UtcNow - started < TimeSpan.FromSeconds(2));
+            // The loop this guards against never returns; the bound only has to be finite. A cold CI machine has taken over 2 s for the
+            // first layout of this text (font fallback for the Chinese), so it is generous
+            Assert.True(DateTime.UtcNow - started < TimeSpan.FromSeconds(15));
             // One underline per visual line, none of them under the line break itself
             Assert.Equal(box.LineCount, lines.Count);
             Assert.All(lines, l => Assert.True(l.To.X > l.From.X));
