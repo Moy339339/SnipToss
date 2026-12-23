@@ -64,7 +64,7 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4402.50" />
     <!-- ICU MessageFormat for the messages (plurals by CLDR rules, select); reads the same messages as the UI's intl-messageformat (docs/adr/0001-i18n.md item 3) -->
-    <PackageReference Include="MessageFormat" Version="8.0.0" />
+    <PackageReference Include="MessageFormat" Version="8.0.1" />
   </ItemGroup>
 
   <!-- Messages (the same files as the UI) are embedded in the app: Locale.cs reads locales.<language>.json -->
