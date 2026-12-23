@@ -32,7 +32,7 @@
     "node": ">=22"
   },
   "devDependencies": {
-    "@playwright/test": "^1.66.0",
+    "@playwright/test": "^1.66.1",
     "@resvg/resvg-js": "^2.6.2",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.3",
@@ -40,10 +40,10 @@
     "@vitejs/plugin-react": "^6.3.1",
     "@vitest/coverage-v8": "^5.1.2",
     "ajv": "^8.20.0",
-    "oxlint": "~1.94.0",
+    "oxlint": "~1.98.0",
     "prettier": "^3.10.2",
     "subset-font": "^2.10.0",
-    "typescript": "^7.0.2",
+    "typescript": "^7.1.2",
     "vite": "^8.4.2",
     "vitest": "^5.1.2"
   }
