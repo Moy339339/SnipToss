@@ -4,6 +4,23 @@ All notable changes to SnipToss Desktop are listed here: SnipToss for Windows an
 
 The annotation data format has its own version (`"schema": "sniptoss/5"`); its history is in [docs/annotation-format.md](docs/annotation-format.md).
 
+## [Unreleased]
+
+## [1.7.2] — 2026-12-26
+
+This version is for Windows and Mac.
+
+### Added
+
+- Windows: the shortcut for screen recording is listed in Settings → Keyboard Shortcuts too, and in the shortcut list (`?`) once it is set. When another program already uses the shortcut you record for Screen Capture or recording, that page now says so.
+
+### Fixed
+
+- Screen Capture could end by itself the moment the mouse button was released: the selection disappeared and the screenshot was copied before anything could be marked. It happened with tools that translate or look up selected text, which press Ctrl+C (⌘C) themselves after every mouse drag; the capture took that for your own "done". A copy key that another program sends within a second after the button is released is now ignored; yours works as before. ([#34](https://github.com/Moy339339/SnipToss/issues/34))
+- When the drive of the open item was unplugged and plugged in again, or the item changed while the library was being checked, it could take up to 10 seconds to notice.
+- Mac: moving the pointer across a waveform that has marks on it no longer leaves thin vertical lines behind.
+- Windows: updated the .NET runtime that comes with the app to 10.0.16, which has the security fixes of November and December.
+
 ## [1.7.1] — 2026-12-17
 
 This version is for Windows and Mac. SnipToss for Mac comes up from 1.6.1 and also gets what 1.7.0 added that isn't marked Windows: the waveform on videos and the notes on it, and sound files as items to annotate.
@@ -277,6 +294,7 @@ First public release.
 - Portable version: with a `data` folder next to the app, all data stays in it and the registry is never touched.
 - Command-line tool `sniptoss` (list, review, resolve, wontfix); its messages follow the system display language.
 
+[1.7.2]: https://github.com/Moy339339/SnipToss/releases/tag/v1.7.2
 [1.7.1]: https://github.com/Moy339339/SnipToss/releases/tag/v1.7.1
 [1.7.0]: https://github.com/Moy339339/SnipToss/releases/tag/v1.7.0
 [1.6.1]: https://github.com/Moy339339/SnipToss/releases/tag/v1.6.1

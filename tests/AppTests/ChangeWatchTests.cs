@@ -154,6 +154,45 @@ public class ChangeWatchTests
         double expected
     ) => Assert.Equal(TimeSpan.FromSeconds(expected), MaterialWatcher.NextFullIn(TimeSpan.FromSeconds(took), TimeSpan.FromSeconds(scanTook), unanswered));
 
+    [Fact]
+    public void A_file_checked_on_its_own_while_a_full_scan_ran_keeps_what_that_check_recorded()
+    {
+        var files = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["E:\\a\\open.png"] = "offline", // recorded by the check while the scan was running
+            ["E:\\a\\other.png"] = "10:1",
+            ["E:\\a\\gone.png"] = "10:1",
+        };
+        var seen = new Dictionary<string, string> { ["E:\\a\\open.png"] = "10:1", ["E:\\a\\other.png"] = "20:2", ["E:\\a\\new.png"] = "5:5" };
+        MaterialWatcher.TakeScan(files, seen, ["E:\\A\\open.png", "E:\\a\\never-recorded.png"], [], []);
+        Assert.Equal("offline", files["E:\\a\\open.png"]);
+        Assert.Equal("20:2", files["E:\\a\\other.png"]);
+        Assert.Equal("5:5", files["E:\\a\\new.png"]);
+        Assert.Equal(3, files.Count); // what the scan no longer sees is forgotten, and nothing is made up
+    }
+
+    [Fact]
+    public void Files_the_scan_could_not_see_because_their_drive_is_gone_or_silent_are_not_forgotten()
+    {
+        var files = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["U:\\stick\\open.png"] = "offline", // the check of the open file has found the drive gone
+            ["U:\\stick\\other.png"] = "10:1",
+            ["U:\\single.png"] = "10:1",
+            ["N:\\share\\a.png"] = "10:1",
+            ["E:\\a\\gone.png"] = "10:1",
+        };
+        MaterialWatcher.TakeScan(files, new Dictionary<string, string> { ["E:\\a\\here.png"] = "5:5" }, [], ["N:\\share"], ["U:\\stick", "U:\\single.png"]);
+        // Offline: the drive coming back is then a change of the open file, announced at its next check
+        Assert.Equal("offline", files["U:\\stick\\open.png"]);
+        Assert.Equal("offline", files["U:\\stick\\other.png"]);
+        Assert.Equal("offline", files["U:\\single.png"]);
+        // No answer yet: as it was
+        Assert.Equal("10:1", files["N:\\share\\a.png"]);
+        Assert.False(files.ContainsKey("E:\\a\\gone.png"));
+        Assert.Equal(5, files.Count);
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("E:\\a\u0000b.png")]

@@ -130,6 +130,49 @@ test("a key that can't be changed is refused with its reason, which stays after 
   await expect(pill).not.toHaveAttribute("title");
 });
 
+test("the two global shortcuts, screen capture and recording, are set and cleared here too: a key another program holds says so, and the shortcut list shows them once they are set", async ({
+  app,
+}) => {
+  await app.open();
+  await openKeys(app);
+  const start = keyRow(app, "capture.start");
+  const record = keyRow(app, "capture.startRecord");
+  await expect(start.locator(".key-pill")).toHaveText("CtrlAltA");
+  await expect(record.locator(".set-label")).toHaveText("开始录屏");
+  await expect(record.locator(".key-pill")).toHaveText("未设置");
+  await expect(record.locator(".key-trash")).toHaveCount(0);
+
+  app.host.hotkeyTaken.add("Ctrl+Alt+K");
+  await record.locator(".key-pill").click();
+  await app.page.keyboard.press("Control+Alt+KeyK");
+  await expect(record.locator(".text-danger")).toHaveText("Ctrl Alt K 已被其他程序占用，请更换快捷键");
+  expect(app.host.capture.recordHotkey).toBe("");
+  await record.locator(".key-pill").click();
+  await app.page.keyboard.press("Control+Alt+KeyR");
+  await expect.poll(() => app.host.capture.recordHotkey).toBe("Ctrl+Alt+R");
+  await expect(record.locator(".key-pill")).toHaveText("CtrlAltR");
+  await expect(record.locator(".text-danger")).toHaveCount(0);
+  // The other one is untouched, and neither is stored among the page's own keys
+  expect(app.host.capture.hotkey).toBe("Ctrl+Alt+A");
+  expect(app.host.prefs?.keybindings).toBeUndefined();
+  await closeSettings(app);
+
+  await focusStage(app);
+  await app.page.keyboard.press("F1");
+  const listed = app.page.locator(".sheet-grid .shortcut-row", { hasText: "开始录屏" });
+  await expect(listed.locator("kbd")).toHaveText(["Ctrl", "Alt", "R"]);
+  await app.page.keyboard.press("Escape");
+
+  await openKeys(app);
+  await record.locator(".key-trash").click();
+  await expect.poll(() => app.host.capture.recordHotkey).toBe("");
+  await closeSettings(app);
+  await focusStage(app);
+  await app.page.keyboard.press("F1");
+  await expect(app.page.locator(".sheet-grid .shortcut-row", { hasText: "开始截屏批注" })).toHaveCount(1);
+  await expect(listed).toHaveCount(0);
+});
+
 test("the Hand tool on another key: a tap picks it, and H no longer does", async ({ app }) => {
   await app.open();
   await openKeys(app);

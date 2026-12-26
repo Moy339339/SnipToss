@@ -86,7 +86,15 @@ protocol OverlayHost: AnyObject {
 
     func requestCancel()
 
-    func finish()
+    func finish(by way: CaptureEnding)
+}
+
+/// How a capture was finished (the log says it)
+enum CaptureEnding: String {
+    case copyKey = "copy key"
+    case returnKey = "Return"
+    case button = "button"
+    case doubleClick = "double click"
 }
 
 /// The last color and thickness used (shared by displays and captures through `shared`; the color is also kept across restarts, see
@@ -368,7 +376,7 @@ final class OverlayStateMachine {
                 commitNote(finishing: true)
             }
             commitText()
-            host.finish()
+            host.finish(by: .doubleClick)
             return false
         }
         unpick()  // a click anywhere first drops the picked mark; if the click hits a mark it is picked again
@@ -1076,7 +1084,7 @@ final class OverlayStateMachine {
         case .keypad(let n)? where plain && sel != nil && n >= 1 && n <= ToolPrefs.colors.count:
             setColor(ToolPrefs.colors[n - 1])
         case .enter?:
-            host.finish()  // works when the selection is on another display too (finish looks for the layer that has drawings)
+            host.finish(by: .returnKey)  // works when the selection is on another display too (finish looks for the layer that has drawings)
         case .left?:
             nudge(shift ? -10 : -1, 0)
         case .right?:
@@ -1087,7 +1095,7 @@ final class OverlayStateMachine {
             nudge(0, shift ? 10 : 1)
         default:
             if name == "Ctrl+C" {
-                host.finish()
+                host.finish(by: .copyKey)
                 return true
             }
             // The keys that can be changed (Settings → Keyboard Shortcuts): the tools, the overall comment, undo. The overlay has no redo,

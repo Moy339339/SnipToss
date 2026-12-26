@@ -133,6 +133,8 @@ sealed class MaterialWatcher : IDisposable
     /// so if an agent changed it just before that, the changed version became the baseline and was never announced
     /// </summary>
     readonly Dictionary<string, string> files = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>The files looked at on their own (CheckCurrent) since the running full scan started: what the scan read about them may be older</summary>
+    readonly HashSet<string> checkedDuringScan = new(StringComparer.OrdinalIgnoreCase);
     DateTime nextFull = DateTime.MinValue;
     DateTime lastFull = DateTime.MinValue;
     bool scanning;
@@ -191,6 +193,7 @@ sealed class MaterialWatcher : IDisposable
             if (await Task.Run(() => SignatureFor(Volumes.Known(path), () => FileSignature(path))) is not { } sig) return;
             var known = files.GetValueOrDefault(path);
             files[path] = sig;
+            if (scanning) checkedDuringScan.Add(path);
             if (known is not null && known != sig && EntryOf(path) is { } entry)
             {
                 signatures.Remove(entry); // the next full scan only records it again, so the same change isn't announced twice
@@ -214,6 +217,7 @@ sealed class MaterialWatcher : IDisposable
     {
         if (scanning) return;
         scanning = true;
+        checkedDuringScan.Clear();
         var started = lastFull = DateTime.UtcNow;
         nextFull = started + FullEvery;
         var unanswered = false;
@@ -232,18 +236,21 @@ sealed class MaterialWatcher : IDisposable
             var now = await Task.Run(() => entries.Select((e, i) => (entry: e, sig: SignatureFor(there[i], () => EntrySignature(e, kinds, skip, seen)))).ToList());
             scanTook = DateTime.UtcNow - scanStarted;
             var dirty = new List<string>();
+            var noAnswer = new List<string>();
+            var offline = new List<string>();
             foreach (var (entry, sig) in now)
             {
                 if (sig is null)
                 {
                     unanswered = true; // its drive hasn't answered yet: keep what was recorded and decide next round
+                    noAnswer.Add(entry);
                     continue;
                 }
+                if (sig == Offline) offline.Add(entry);
                 if (signatures.TryGetValue(entry, out var old) && old != sig) dirty.Add(entry);
                 signatures[entry] = sig;
             }
-            files.Clear();
-            foreach (var (path, sig) in seen) files[path] = sig;
+            TakeScan(files, seen, checkedDuringScan, noAnswer, offline);
             foreach (var gone in signatures.Keys.Except(entries, StringComparer.OrdinalIgnoreCase).ToList()) signatures.Remove(gone);
             if (dirty.Count > 0) changed(dirty);
         }
@@ -256,6 +263,35 @@ sealed class MaterialWatcher : IDisposable
             nextFull = DateTime.UtcNow + NextFullIn(DateTime.UtcNow - started, scanTook, unanswered);
             scanning = false;
         }
+    }
+
+    /// <summary>
+    /// What is known about each file after a full scan: what the scan saw, plus the records it must not wipe, because the open file is compared against them
+    /// (a wiped one made a drive that came back go unnoticed until the next full scan, up to 10 seconds later):
+    /// the files checked on their own while the scan ran keep what that check recorded, which is at least as new; the files of an entry whose drive did not
+    /// answer keep their records; and the files of an entry whose drive is not there are offline
+    /// </summary>
+    internal static void TakeScan(
+        Dictionary<string, string> files,
+        IReadOnlyDictionary<string, string> seen,
+        IReadOnlyCollection<string> checkedMeanwhile,
+        IReadOnlyCollection<string> unanswered,
+        IReadOnlyCollection<string> offline
+    )
+    {
+        static bool Under(string path, IReadOnlyCollection<string> entries) => entries.Any(e => Library.Same(e, path) || Library.Inside(path, e));
+        var kept = new List<(string, string)>();
+        if (unanswered.Count > 0 || offline.Count > 0)
+            foreach (var (path, sig) in files)
+            {
+                if (seen.ContainsKey(path)) continue;
+                if (Under(path, unanswered)) kept.Add((path, sig));
+                else if (Under(path, offline)) kept.Add((path, Offline));
+            }
+        kept.AddRange(checkedMeanwhile.Where(files.ContainsKey).Select(p => (p, files[p])));
+        files.Clear();
+        foreach (var (path, sig) in seen) files[path] = sig;
+        foreach (var (path, sig) in kept) files[path] = sig;
     }
 
     /// <summary>

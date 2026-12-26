@@ -589,6 +589,7 @@
   "sc.settings": "Configurações",
   "sc.shortcuts": "Atalhos de teclado",
   "sc.capture.start": "Iniciar uma captura",
+  "sc.capture.startRecord": "Iniciar uma gravação",
   "sc.capture.select": "Selecionar uma janela / arrastar uma área",
   "sc.capture.draw": "Retângulo / elipse / seta / caneta",
   "sc.capture.mosaicText": "Pixelizar / texto",

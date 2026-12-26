@@ -589,6 +589,7 @@
   "sc.settings": "Impostazioni",
   "sc.shortcuts": "Tasti di scelta rapida",
   "sc.capture.start": "Avvia un'acquisizione dello schermo",
+  "sc.capture.startRecord": "Avvia una registrazione dello schermo",
   "sc.capture.select": "Seleziona una finestra / trascina un'area",
   "sc.capture.draw": "Rettangolo / ellisse / freccia / penna",
   "sc.capture.mosaicText": "Pixelizza / testo",

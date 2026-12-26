@@ -885,11 +885,9 @@ final class ChangeWatchTests: SnipTestCase {
         watcher.start()
         watcher.flush()
 
-        // The clock stays where it is, so no full scan is due and only the open file is looked at: a full scan on its own queue could
-        // otherwise replace what the open file's check has just recorded, and which of the two finishes last is not fixed. That ordering
-        // is a known weakness shared with the Windows shell (at worst one change to the open file is announced by the next full scan
-        // instead of a second sooner); a fix for both has to keep entries recorded after the scan began, and then this test can be widened
+        // A full scan is due as well, on its own queue: whichever of the two finishes last, the open file stays recorded as offline
         writeText(bytes(200), to: hero)
+        clock.advance(10)
         watcher.tick()
         watcher.flush()
         XCTAssertTrue(entries.all.isEmpty, "offline before and offline now: nothing to announce, and the disk was not looked at")
@@ -903,6 +901,84 @@ final class ChangeWatchTests: SnipTestCase {
         watcher.tick()
         watcher.flush()
         XCTAssertEqual(entries.all.count, 1)
+    }
+
+    func testAFullScanOfAVolumeThatIsNotThereKeepsTheOpenFileRecordedAsOffline() {
+        let dir = makeTempDir()
+        let folder = dir + "/assets"
+        let hero = folder + "/hero.png"
+        writeText(bytes(100), to: hero)
+        let connected = Flag(false)
+        let clock = FakeClock()
+        let entries = Entries()
+        let watcher = MaterialWatcher(
+            settings: makeSettings(library: [folder], selected: hero), clock: { clock.now() },
+            volumes: WatchVolumes(wait: { _ in }, known: { _ in connected.isOn }), changed: { entries.record($0) })
+        watcher.start()
+        watcher.flush()
+        // One after the other: the open file's check records it as offline, then a full scan runs
+        watcher.tick()
+        watcher.flush()
+        clock.advance(10)
+        watcher.windowActivated()
+        watcher.flush()
+
+        connected.isOn = true
+        watcher.tick()
+        watcher.flush()
+        XCTAssertEqual(entries.all, [[folder]], "announced at the next beat, not up to ten seconds later")
+    }
+
+    func testWhatTheOpenFilesCheckRecordsDuringAFullScanIsNotReplacedByWhatTheScanSaw() {
+        let dir = makeTempDir()
+        let folder = dir + "/assets"
+        let other = dir + "/other"
+        let hero = folder + "/hero.png"
+        writeText(bytes(100), to: hero)
+        writeText(bytes(10), to: other + "/b.png")
+        let connected = Flag(true)
+        let holding = Flag(false)
+        let reached = DispatchSemaphore(value: 0)
+        let goOn = DispatchSemaphore(value: 0)
+        let clock = FakeClock()
+        let entries = Entries()
+        let told = expectation(description: "the open file's volume went away")
+        let watcher = MaterialWatcher(
+            settings: makeSettings(library: [folder, other], selected: hero), clock: { clock.now() },
+            volumes: WatchVolumes(
+                wait: { _ in },
+                known: { path in
+                    // The second entry is asked about once the first has been scanned: the full scan is held there, half done
+                    if path == other, holding.isOn {
+                        reached.signal()
+                        goOn.wait()
+                    }
+                    return path == other || connected.isOn
+                }),
+            changed: {
+                entries.record($0)
+                if entries.all.count == 1 { told.fulfill() }
+            })
+        watcher.start()
+        watcher.flush()
+
+        holding.isOn = true
+        clock.advance(10)
+        watcher.windowActivated()
+        reached.wait()
+        holding.isOn = false
+        // The scan has seen the file; now its volume goes away, and the open file's check notices
+        connected.isOn = false
+        watcher.tick()
+        wait(for: [told], timeout: 10)
+        goOn.signal()
+        watcher.flush()
+        XCTAssertEqual(entries.all, [[folder]])
+
+        connected.isOn = true
+        watcher.tick()
+        watcher.flush()
+        XCTAssertEqual(entries.all, [[folder], [folder]], "back again: announced at the next beat")
     }
 
     func testAVolumeThatHasNotAnsweredYetIsNeitherGoneNorBackWhenItDoes() {

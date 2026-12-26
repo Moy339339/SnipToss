@@ -38,7 +38,7 @@ Specific conventions:
 - Layer 3: `tests/e2e/`. Playwright drives **the Edge that ships with the system** (`channel: "msedge"`) — WebView2 is the Edge engine, so this is closest to the real app and needs no separate browser download.
   UI files and items are served from disk by intercepting requests to `*.sniptoss.example` (same addresses as the real app, so the CSP applies as it does there); the clipboard is replaced by a fake clipboard in the page.
   `npm run e2e`: the 7 core-workflow cases took about 9 seconds.
-- Lint uses oxlint, not ESLint (TS 7 has no JS API, so typescript-eslint cannot run); see `.oxlintrc.json`.
+- Lint uses oxlint, not ESLint (TS 7 has no JS API, so typescript-eslint cannot run); see `.oxlintrc.json` and `scripts/lint.mjs`.
 - Layer 4: `tests/shell/`. `npm run e2e:shell` first builds the UI and builds the shell to `tests/shell/.app` (it does not touch the everyday `app/bin`),
   then runs `playwright.shell.config.ts`. The fixture `harness.ts` starts a test instance per case: temporary settings (capture hotkey cleared, tray hint marked as seen),
   debugging port 0 + reading `DevToolsActivePort`, `taskkill /T` to clean up, and no `[ERROR]` allowed in the log. The earlier manual script `scripts/check-write-race.mjs` was folded in and deleted.

@@ -589,6 +589,7 @@
   "sc.settings": "Settings",
   "sc.shortcuts": "Keyboard shortcuts",
   "sc.capture.start": "Start a screen capture",
+  "sc.capture.startRecord": "Start a screen recording",
   "sc.capture.select": "Select a window / drag an area",
   "sc.capture.draw": "Rectangle / ellipse / arrow / pen",
   "sc.capture.mosaicText": "Pixelate / text",

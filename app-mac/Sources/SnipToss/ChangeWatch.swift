@@ -234,6 +234,8 @@ final class MaterialWatcher {
     /// against this; comparing it with its state at its first check instead would take a change made just before that check for the
     /// starting point, and never announce it
     private var files: [String: String] = [:]
+    /// The files the open file's check recorded since the last full scan began: that scan does not replace them (`fullCheck`)
+    private var checkedSinceScan: Set<String> = []
     private var nextFull = -TimeInterval.infinity
     private var lastFull = -TimeInterval.infinity
     private var scanning = false
@@ -343,6 +345,7 @@ final class MaterialWatcher {
         lock.lock()
         let before = files[key]
         files[key] = signature
+        checkedSinceScan.insert(key)
         lock.unlock()
         guard let known = before, known != signature, let entry = entryOf(path) else { return }
         // The next full scan only records it again, so the same change is not announced twice
@@ -357,6 +360,7 @@ final class MaterialWatcher {
         lock.lock()
         lastFull = started
         nextFull = started + MaterialWatcher.fullEvery
+        checkedSinceScan = []
         lock.unlock()
         var scanTook: TimeInterval = 0
         var anyUnanswered = false
@@ -395,19 +399,30 @@ final class MaterialWatcher {
         var dirty: [String] = []
         lock.lock()
         var unanswered: [String] = []
+        var gone: [String] = []
         for result in results {
             let key = Library.key(result.entry)
             guard let signature = result.signature else {
                 unanswered.append(key)
                 continue
             }
+            if signature == MaterialWatcher.offline { gone.append(key) }
             if let old = signatures[key], old != signature { dirty.append(result.entry) }
             signatures[key] = signature
         }
-        // The files of an entry that did not answer keep their records: the open file is compared against them
-        for (path, signature) in files where seen[path] == nil && unanswered.contains(where: { path == $0 || Library.keyInside(path, $0) }) {
-            seen[path] = signature
+        // What the open file is compared against has to outlive a scan that did not see the file. An entry that did not answer: its files
+        // keep their records. An entry that is not connected: its files are offline, so the open file is announced when the volume is back
+        func inside(_ path: String, _ entries: [String]) -> Bool { entries.contains { path == $0 || Library.keyInside(path, $0) } }
+        for (path, signature) in files where seen[path] == nil {
+            if inside(path, unanswered) {
+                seen[path] = signature
+            } else if inside(path, gone) {
+                seen[path] = MaterialWatcher.offline
+            }
         }
+        // The open file's check looked after this scan began, so what it recorded is at least as new. Replaced by what the scan saw, a
+        // change could be announced twice, or one still to come (the volume back again) not at all until the next full scan
+        for path in checkedSinceScan { seen[path] = files[path] }
         files = seen
         let listed = Set(entries.map { Library.key($0) })
         signatures = signatures.filter { listed.contains($0.key) }

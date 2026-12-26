@@ -589,6 +589,7 @@
   "sc.settings": "설정",
   "sc.shortcuts": "바로 가기 키",
   "sc.capture.start": "화면 캡처 시작",
+  "sc.capture.startRecord": "화면 녹화 시작",
   "sc.capture.select": "창 선택 / 영역 끌기",
   "sc.capture.draw": "사각형 / 타원 / 화살표 / 펜",
   "sc.capture.mosaicText": "모자이크 / 텍스트",

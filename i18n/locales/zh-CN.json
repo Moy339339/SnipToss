@@ -589,6 +589,7 @@
   "sc.settings": "设置",
   "sc.shortcuts": "快捷键一览",
   "sc.capture.start": "开始截屏批注",
+  "sc.capture.startRecord": "开始录屏",
   "sc.capture.select": "选中窗口 / 框选区域",
   "sc.capture.draw": "矩形 / 椭圆 / 箭头 / 画笔",
   "sc.capture.mosaicText": "马赛克 / 文字",

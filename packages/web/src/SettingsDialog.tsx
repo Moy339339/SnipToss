@@ -1039,21 +1039,28 @@ function WindowsSystem(props: { onNotify: (t: string) => void }) {
 }
 
 /**
- * Keyboard Shortcuts (ShortcutSettings.tsx). The Screen Capture shortcut is a global shortcut the shell registers, kept with the capture settings:
- * its row records it through the same box as Settings → Screen Capture
+ * Keyboard Shortcuts (ShortcutSettings.tsx). The Screen Capture and recording shortcuts are global ones the shell registers, kept with the
+ * capture settings: their rows record them through the same box as Settings → Screen Capture
  */
 function Keys(props: { onNotify: (t: string) => void; onRecording: (on: boolean) => void; head: HeadSlots }) {
   const { c, save } = useCaptureSettings(props.onNotify);
+  const row = (value: string, error: string | null | undefined, set: (v: string) => void) => ({
+    pill: <HotkeyInput value={value} onChange={set} onRecording={props.onRecording} chip />,
+    hasKey: value !== "",
+    clear: () => set(""),
+    error,
+  });
   return (
     <ShortcutSettings
       head={props.head}
       onRecording={props.onRecording}
-      capture={
-        c && {
-          pill: <HotkeyInput value={c.hotkey} onChange={(v) => void save({ hotkey: v })} onRecording={props.onRecording} chip />,
-          hasKey: c.hotkey !== "",
-          clear: () => void save({ hotkey: "" }),
-        }
+      globals={
+        c
+          ? {
+              "capture.start": row(c.hotkey, c.hotkeyError, (hotkey) => void save({ hotkey })),
+              "capture.startRecord": row(c.recordHotkey ?? "", c.recordHotkeyError, (recordHotkey) => void save({ recordHotkey })),
+            }
+          : {}
       }
     />
   );

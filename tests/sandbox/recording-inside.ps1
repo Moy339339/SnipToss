@@ -3,7 +3,8 @@
 #
 # What it covers that tests/shell/recording.spec.ts cannot: the global hotkeys pressed for real, a selection dragged with the mouse,
 # the overlay's and the bar's buttons clicked with the mouse, the tooltips, and where the keyboard focus is while recording
-# (clicking the bar must not take it from the window being recorded).
+# (clicking the bar must not take it from the window being recorded). And, on the overlay itself, a Ctrl+C that another program sends
+# right after a drag.
 #
 # The recording's frame and bar are excluded from screen capture, so a screenshot taken in here cannot show them: for those the script
 # asks the host for a picture of the sandbox window (a file in C:\Out\shoot, see Host-Shot) and recording.ps1 takes it.
@@ -117,6 +118,17 @@ namespace RecTest {
             Thread.Sleep(60);
             for (var n = keys.Length - 1; n >= 0; n--) { Key(keys[n], true); Thread.Sleep(40); }
         }
+
+        /// <summary>The same, all in one go with no time in between: how a program presses keys for the user</summary>
+        public static void Burst(params ushort[] keys) {
+            var all = new INPUT[keys.Length * 2];
+            for (var n = 0; n < all.Length; n++) {
+                all[n].type = 1;
+                all[n].ki.wVk = n < keys.Length ? keys[n] : keys[all.Length - 1 - n];
+                all[n].ki.dwFlags = n < keys.Length ? 0u : 2u;
+            }
+            if (SendInput((uint)all.Length, all, Marshal.SizeOf<INPUT>()) != all.Length) throw new InvalidOperationException("SendInput (keyboard) was refused: " + Marshal.GetLastWin32Error());
+        }
     }
 }
 '@
@@ -150,6 +162,7 @@ function Note([string]$name, $detail) {
 }
 
 function Phase([string]$name, [scriptblock]$body) {
+    if ($cfg.only -and $name -ne 'env' -and $cfg.only -notcontains $name) { return }
     $script:phase = $name
     Say '-- start'
     try {
@@ -311,7 +324,7 @@ function Hover-Tip($control, [string]$shot = '') {
 function Click-Control($control) { [RecTest.Input]::Click($control.X, $control.Y) }
 
 # ---------- The app, and a window to record ----------
-$Keys = @{ Ctrl = 0x11; Alt = 0x12; Enter = 0x0D; Esc = 0x1B; A = 0x41; R = 0x52; V = 0x56 }
+$Keys = @{ Ctrl = 0x11; Alt = 0x12; Enter = 0x0D; Esc = 0x1B; A = 0x41; C = 0x43; M = 0x4D; R = 0x52; V = 0x56 }
 
 function Press-RecordHotkey { [RecTest.Input]::Chord($Keys.Ctrl, $Keys.Alt, $Keys.R) }
 
@@ -370,6 +383,7 @@ Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 `$label.Font = [System.Drawing.Font]::new('Segoe UI', 18)
 `$box = [System.Windows.Forms.TextBox]::new()
 `$box.Multiline = `$true
+`$box.ImeMode = 'Disable'
 `$box.SetBounds(20, 70, $($target.Width - 60), $($target.Height - 150))
 `$box.Font = [System.Drawing.Font]::new('Consolas', 16)
 `$box.add_TextChanged({ [IO.File]::WriteAllText('$Typed', `$box.Text) })
@@ -419,8 +433,9 @@ function Type-Reaches-Target([string]$letter) {
     $false
 }
 
-# The region the tests select: inside the target window, away from its edges. Dragged the way a person would: press, move, release
-function Select-Region {
+# The region the tests select: inside the target window, away from its edges. Dragged the way a person would: press, move, release.
+# -Now returns at the release, without the moment a person takes before doing anything else
+function Select-Region([switch]$Now) {
     $script:region = [pscustomobject]@{ Left = $target.Left + 12; Top = $target.Top + 8; Right = $target.Left + $target.Width - 40; Bottom = $target.Top + $target.Height - 30 }
     [RecTest.Input]::MoveTo($region.Left, $region.Top)
     Start-Sleep -Milliseconds 150
@@ -430,7 +445,24 @@ function Select-Region {
     [RecTest.Input]::MoveTo($region.Right, $region.Bottom, 450)
     Start-Sleep -Milliseconds 120
     [RecTest.Input]::Up()
-    Start-Sleep -Milliseconds 500
+    if (-not $Now) { Start-Sleep -Milliseconds 500 }
+}
+
+# What a text-selection tool does after every drag: it presses Ctrl+C to read the text that was selected
+function Copy-Key-From-A-Tool([int]$after = 30) {
+    Start-Sleep -Milliseconds $after
+    $script:keyWentTo = Foreground
+    [RecTest.Input]::Burst($Keys.Ctrl, $Keys.C)
+}
+
+# How many times the app says it ignored one: without that line the key never reached the overlay, and that it stayed open says nothing
+function Ignored-Copy-Keys {
+    $n = 0
+    foreach ($f in @(Get-ChildItem "$App\data\logs" -Filter '*.log' -ErrorAction SilentlyContinue)) {
+        $stream = [IO.FileStream]::new($f.FullName, 'Open', 'Read', 'ReadWrite, Delete')
+        try { $n += [regex]::Matches([IO.StreamReader]::new($stream).ReadToEnd(), 'ignored a Ctrl\+C').Count } finally { $stream.Dispose() }
+    }
+    $n
 }
 
 function Wait-Recording {
@@ -490,6 +522,9 @@ Phase 'env' {
     }
     Check 'The app is running' (-not $script:appProcess.HasExited)
     Shot 'started'
+    # The sandbox's own set-up goes on for a while after signing in, and its console window takes the keyboard when it comes up
+    $sw = [Diagnostics.Stopwatch]::StartNew()
+    while ($sw.Elapsed.TotalSeconds -lt 40 -and ($sw.Elapsed.TotalSeconds -lt 12 -or (Get-Process rgnupdt -ErrorAction SilentlyContinue))) { Start-Sleep -Milliseconds 300 }
     Focus-Target
     Check 'The window to record has the keyboard: what is typed reaches it' (Type-Reaches-Target 'a') "foreground: $(Foreground)"
 }
@@ -668,12 +703,52 @@ Phase 'discard' {
     Check 'After Discard the keyboard is with the window that had it' (Target-Has-Keyboard) (Foreground)
 }
 
+# Text-selection tools press Ctrl+C by themselves right after a drag. On the overlay Ctrl+C means "done": theirs must not end the capture,
+# the same key a little later must
+Phase 'copykey' {
+    Focus-Target
+    Press-CaptureHotkey
+    $overlay = Wait-Until 'the capture overlay after the capture hotkey' 15 { Overlay }
+    Select-Region -Now
+    Copy-Key-From-A-Tool
+    Start-Sleep -Milliseconds 700
+    Check 'Ctrl+C sent by a program right after the selection was dragged: the capture goes on' ([bool](Overlay) -and (Ignored-Copy-Keys) -eq 1) "the key went to $keyWentTo, ignored: $(Ignored-Copy-Keys)"
+    Check 'The toolbar is there to annotate with' ([bool](Overlay) -and (Button-Ids $overlay.Handle) -contains 'done')
+    Shot 'after-selecting'
+    if (Overlay) {
+        # The mosaic: no note box opens, which would take the key
+        [RecTest.Input]::Chord($Keys.M)
+        [RecTest.Input]::MoveTo($region.Left + 120, $region.Top + 120, 150)
+        [RecTest.Input]::Down()
+        [RecTest.Input]::MoveTo($region.Left + 260, $region.Top + 180, 250)
+        [RecTest.Input]::Up()
+        Copy-Key-From-A-Tool 200
+        Start-Sleep -Milliseconds 500
+        Check 'The same after drawing a mosaic: the capture goes on' ([bool](Overlay) -and (Ignored-Copy-Keys) -eq 2) "the key went to $keyWentTo, ignored: $(Ignored-Copy-Keys)"
+        Shot 'after-drawing'
+        Start-Sleep -Milliseconds 1000
+        [RecTest.Input]::Chord($Keys.Ctrl, $Keys.C)
+        Check 'Ctrl+C later on ends the capture as before' (Soon { -not (Overlay) } 3)
+        Check 'and the screenshot is on the clipboard' (Soon { [System.Windows.Forms.Clipboard]::ContainsImage() } 3)
+    }
+
+    Focus-Target
+    Press-RecordHotkey
+    Wait-Until 'the capture overlay after the recording hotkey' 15 { Overlay } | Out-Null
+    Select-Region -Now
+    Copy-Key-From-A-Tool
+    Start-Sleep -Milliseconds 1500
+    Check 'Selecting a region to record: a program''s Ctrl+C does not start the recording' ([bool](Overlay) -and -not (Bar) -and (Ignored-Copy-Keys) -eq 3) "the key went to $keyWentTo, ignored: $(Ignored-Copy-Keys)"
+}
+
 $script:phase = 'done'
 Get-Process SnipToss -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
 if ($script:targetProcess) { Stop-Process -Id $script:targetProcess.Id -Force -ErrorAction SilentlyContinue }
 Copy-Item "$App\data\logs" "$Out\applogs" -Recurse -ErrorAction SilentlyContinue
 Copy-Item "$App\data\settings.json" "$Out\settings.json" -ErrorAction SilentlyContinue
-$errors = @(Get-ChildItem "$Out\applogs" -Filter '*.log' -ErrorAction SilentlyContinue | ForEach-Object { Select-String -Path $_.FullName -Pattern '\[ERROR\]' } | ForEach-Object { $_.Line })
+# Without WebView2 the main window's own complaint about it is expected
+$errors = @(Get-ChildItem "$Out\applogs" -Filter '*.log' -ErrorAction SilentlyContinue | ForEach-Object { Select-String -Path $_.FullName -Pattern '\[ERROR\]' } | ForEach-Object { $_.Line } |
+        Where-Object { $script:hasUi -or $_ -notmatch 'UI initialization failed' })
 Check 'No errors in the app''s log' ($errors.Count -eq 0) ($errors -join ' ‖ ')
 # In a remote session (the sandbox is one) a desktop duplication opens and is lost again at once: the recorder must settle for GDI
 # after a few tries rather than reopen it every second for the whole recording

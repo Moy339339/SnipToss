@@ -589,6 +589,7 @@
   "sc.settings": "Configuración",
   "sc.shortcuts": "Métodos abreviados de teclado",
   "sc.capture.start": "Iniciar una captura",
+  "sc.capture.startRecord": "Iniciar una grabación",
   "sc.capture.select": "Seleccionar una ventana / arrastrar un área",
   "sc.capture.draw": "Rectángulo / elipse / flecha / bolígrafo",
   "sc.capture.mosaicText": "Pixelar / texto",

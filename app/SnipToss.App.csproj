@@ -15,7 +15,7 @@
     <RootNamespace>SnipToss.App</RootNamespace>
     <!-- scripts/build-app.ps1 bumps the version each time it builds the installed copy (kept in sync with the root package.json); do not edit by hand.
          During testing it is 1.0.0-beta.N (shown as Beta N in the UI); it becomes a stable version number once the exit criteria are met -->
-    <Version>1.7.1</Version>
+    <Version>1.7.2</Version>
     <!-- The exe's file properties (Task Manager, Properties → Details) have one language for everyone: the English name.
          The installer, shortcuts and window title follow the UI language (超级批注 in Chinese) -->
     <Product>SnipToss</Product>
@@ -37,7 +37,7 @@
        notices list this runtime (scripts/build-notices.mjs reads the version from here). To take a runtime update: change it, publish once, rerun build-notices.mjs.
        Framework-dependent builds (the everyday build, tests) are left alone, so they keep running on whatever .NET 10 runtime is installed -->
   <PropertyGroup>
-    <SnipTossRuntimeVersion>10.0.14</SnipTossRuntimeVersion>
+    <SnipTossRuntimeVersion>10.0.16</SnipTossRuntimeVersion>
     <RuntimeFrameworkVersion Condition="'$(SelfContained)' == 'true'">$(SnipTossRuntimeVersion)</RuntimeFrameworkVersion>
   </PropertyGroup>
 
@@ -64,7 +64,7 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4402.50" />
     <!-- ICU MessageFormat for the messages (plurals by CLDR rules, select); reads the same messages as the UI's intl-messageformat (docs/adr/0001-i18n.md item 3) -->
-    <PackageReference Include="MessageFormat" Version="8.0.0" />
+    <PackageReference Include="MessageFormat" Version="8.0.1" />
   </ItemGroup>
 
   <!-- Messages (the same files as the UI) are embedded in the app: Locale.cs reads locales.<language>.json -->

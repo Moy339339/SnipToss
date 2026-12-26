@@ -240,7 +240,21 @@ sealed class CaptureSession
     /// <summary>Esc, Alt+F4 and the × on the toolbar: close at once, whatever has been drawn (no "press again to discard" step)</summary>
     public void RequestCancel() => Close();
 
-    public void Finish()
+    readonly StrayCopy strayCopy = new();
+
+    /// <summary>The left button was released on one of the overlays</summary>
+    public void MouseReleased() => strayCopy.Released(StrayCopy.Now);
+
+    /// <summary>Whether this Ctrl+C was sent by another program right after a drag instead of pressed by the user (<see cref="StrayCopy"/>)</summary>
+    /// <param name="injected">The key came from a program, not from a keyboard</param>
+    public bool IsStrayCopy(bool injected)
+    {
+        if (strayCopy.Ignored(injected, StrayCopy.Now) is not { } after) return false;
+        Log.Info($"Screen Capture: ignored a Ctrl+C that another program sent {after.TotalMilliseconds:0} ms after the mouse button was released");
+        return true;
+    }
+
+    public void Finish(FinishedBy by)
     {
         if (RecordMode)
         {
@@ -250,6 +264,8 @@ sealed class CaptureSession
         if (Owner is not { HasSelection: true } owner) return;
         var result = owner.Result();
         Close();
+        // Sizes and counts only: what was written and the picture never go into the log
+        Log.Info($"Screen Capture finished by {by}: {result.Marks.Count} marks, {result.Marks.Count(m => m.HasNote)} notes, overall comment: {result.Overall.Length > 0}");
         Output output;
         try
         {

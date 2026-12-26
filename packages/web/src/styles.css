@@ -2119,6 +2119,9 @@ kbd {
   background: color-mix(in srgb, var(--text) 56%, transparent);
   opacity: 0;
   pointer-events: none;
+  /* A layer of its own: when the line is moved and hidden in the same frame (the pointer enters a mark), WebKit (the Mac app) does not
+     repaint the waveform where the line was, and it stays there */
+  will-change: transform;
 }
 .track[data-wave="on"]:hover .track-hair {
   opacity: 1;

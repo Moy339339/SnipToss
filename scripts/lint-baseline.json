@@ -1,0 +1,74 @@
+{
+  "packages/web/src/AnnotationLayer.tsx": {
+    "react(exhaustive-effect-dependencies)": 3,
+    "react(immutability)": 4,
+    "react(refs)": 3
+  },
+  "packages/web/src/Menu.tsx": {
+    "react(exhaustive-effect-dependencies)": 2,
+    "react(refs)": 4
+  },
+  "packages/web/src/MenuBar.tsx": {
+    "react(exhaustive-effect-dependencies)": 1
+  },
+  "packages/web/src/Sheet.tsx": {
+    "react(exhaustive-effect-dependencies)": 1,
+    "react(set-state-in-effect)": 1
+  },
+  "packages/web/src/VideoPlayer.tsx": {
+    "react(exhaustive-effect-dependencies)": 4,
+    "react(immutability)": 7,
+    "react(refs)": 3,
+    "react(set-state-in-effect)": 2
+  },
+  "packages/web/src/Workspace.tsx": {
+    "react(exhaustive-effect-dependencies)": 4,
+    "react(immutability)": 1,
+    "react(refs)": 6,
+    "react(set-state-in-effect)": 7
+  },
+  "packages/web/src/ZoomView.tsx": {
+    "react(exhaustive-effect-dependencies)": 2,
+    "react(memo-dependencies)": 2,
+    "react(refs)": 3
+  },
+  "packages/web/src/annotationStore.ts": {
+    "react(exhaustive-effect-dependencies)": 2,
+    "react(immutability)": 5,
+    "react(refs)": 3
+  },
+  "packages/web/src/draft.ts": {
+    "react(exhaustive-effect-dependencies)": 1,
+    "react(refs)": 1
+  },
+  "packages/web/src/freshMarks.ts": {
+    "react(exhaustive-effect-dependencies)": 2
+  },
+  "packages/web/src/handoff.ts": {
+    "react(exhaustive-effect-dependencies)": 2,
+    "react(set-state-in-effect)": 2
+  },
+  "packages/web/src/libraryFilter.ts": {
+    "react(memo-dependencies)": 1
+  },
+  "packages/web/src/librarySelection.ts": {
+    "react(exhaustive-effect-dependencies)": 5,
+    "react(set-state-in-effect)": 2
+  },
+  "packages/web/src/materialVersions.ts": {
+    "react(exhaustive-effect-dependencies)": 2,
+    "react(memo-dependencies)": 1,
+    "react(preserve-manual-memoization)": 1,
+    "react(refs)": 4
+  },
+  "packages/web/src/navigation.ts": {
+    "react(exhaustive-effect-dependencies)": 2,
+    "react(set-state-in-effect)": 1
+  },
+  "packages/web/src/virtualRows.ts": {
+    "react(immutability)": 1,
+    "react(memo-dependencies)": 1,
+    "react(refs)": 2,
+    "react(set-state-in-effect)": 1
+  }
+}

@@ -34,6 +34,8 @@ final class OverlayPanel: NSPanel {
         if let overlay = contentView as? CaptureOverlay {
             if [.leftMouseDown, .rightMouseDown, .otherMouseDown, .keyDown].contains(event.type) { overlay.dismissDrawingHint() }
             if event.type == .leftMouseDown, !overlay.pressArrives(at: event.locationInWindow) { return }
+            // Whatever was under it: the picture, a tool button, the note box's title row
+            if event.type == .leftMouseUp { overlay.released(event) }
         }
         super.sendEvent(event)
     }
@@ -336,6 +338,12 @@ final class CaptureOverlay: NSView, OverlayView {
 
     // MARK: Keyboard
 
+    /// The left button came up on this layer (StrayCopy)
+    func released(_ event: NSEvent) {
+        guard !isClosed else { return }
+        session?.released(event)
+    }
+
     /// A key for the overlay: the overlay's own keys first (`press`), then the open input box's (Return saves, Esc cancels, ⌥1–4 picks the
     /// category). Returns true = taken; false = the input box types it
     @discardableResult
@@ -346,7 +354,10 @@ final class CaptureOverlay: NSView, OverlayView {
         // While the color picker is open its keys come first (Return applies, Esc closes); anything else is for its digits, never a tool or
         // color key. ⌘ keys still reach the overlay (⌘W, ⌘. cancel the capture)
         if picker.isOpen && !mods.contains(.command) { return key.map { picker.key($0) } ?? false }
-        if state.press(key, mods, names: CaptureKeys.names(of: event)) { return true }
+        let names = CaptureKeys.names(of: event)
+        // A ⌘C that another program sent when the button came up does not finish the capture
+        if names.first == "Ctrl+C", session?.isStrayCopy(event) == true { return true }
+        if state.press(key, mods, names: names) { return true }
         guard let key else { return false }
         // An input method in the middle of composing gets Return and Esc itself (picking a candidate is not saving the note)
         if state.noteOpen { return !noteBox.textView.hasMarkedText() && state.noteKey(key, mods) }
@@ -851,7 +862,7 @@ final class CaptureOverlay: NSView, OverlayView {
         let width = 10 + 16 + 6 + ceil(OverlayText(label, size: 14, color: .white).fitting.width) + 12
         let b = OverlayButton(id: "done", name: label, tip: tip, size: CGSize(width: width, height: 32), action: { [weak self] in
             guard let self, !self.isClosed else { return }
-            self.session?.finish()
+            self.session?.finish(by: .button)
         }) { b, context in
             OverlayButton.fillBackground(b, b.hovered ? OverlayStyle.accentFillHover : OverlayStyle.accentFill)
             OverlayIcons.draw(OverlayIcons.check, in: context, at: CGPoint(x: 10, y: 8), color: .white, lineWidth: 1.6)
@@ -1183,5 +1194,5 @@ private final class HostLink: OverlayHost {
 
     func focusOwner() { session?.focusOwner() }
     func requestCancel() { session?.requestCancel() }
-    func finish() { session?.finish() }
+    func finish(by way: CaptureEnding) { session?.finish(by: way) }
 }

@@ -1,6 +1,6 @@
 {
   "name": "sniptoss",
-  "version": "1.7.1",
+  "version": "1.7.2",
   "private": true,
   "author": "MoyGoldenAge <jujuw3939@outlook.com>",
   "license": "MIT",
@@ -23,7 +23,7 @@
     "perf": "npm run build && pwsh -NoProfile -File scripts/build-app.ps1 -Out tests/shell/.app-r2r -TestHooks -Publish && playwright test -c playwright.perf.config.ts",
     "soak": "npm run build && pwsh -NoProfile -File scripts/build-app.ps1 -Out tests/shell/.app -TestHooks && playwright test -c playwright.soak.config.ts",
     "stress": "npm run build && playwright test -c playwright.stress.config.ts",
-    "lint": "oxlint -c .oxlintrc.json packages scripts tests",
+    "lint": "node scripts/lint.mjs",
     "format": "prettier --write \"packages/*/{src,test}/**/*.{ts,tsx,css}\" \"scripts/**/*.mjs\" \"*.{json,ts}\"",
     "format:check": "prettier --check \"packages/*/{src,test}/**/*.{ts,tsx,css}\" \"scripts/**/*.mjs\" \"*.{json,ts}\"",
     "verify": "npm run typecheck && npm run lint && npm run format:check && npm test && node scripts/check-design.mjs && node scripts/check-i18n.mjs && node scripts/check-english.mjs && npm run test:app && npm run e2e"
@@ -32,7 +32,7 @@
     "node": ">=22"
   },
   "devDependencies": {
-    "@playwright/test": "^1.66.0",
+    "@playwright/test": "^1.66.1",
     "@resvg/resvg-js": "^2.6.2",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.3",
@@ -40,10 +40,10 @@
     "@vitejs/plugin-react": "^6.3.1",
     "@vitest/coverage-v8": "^5.1.2",
     "ajv": "^8.20.0",
-    "oxlint": "~1.94.0",
+    "oxlint": "~1.99.0",
     "prettier": "^3.10.2",
     "subset-font": "^2.10.0",
-    "typescript": "^7.0.2",
+    "typescript": "^7.1.2",
     "vite": "^8.4.2",
     "vitest": "^5.1.2"
   }

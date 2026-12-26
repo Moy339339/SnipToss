@@ -141,6 +141,8 @@ final class CaptureSession {
     /// The layer the selection is on
     private(set) var owner: CaptureOverlay?
     private var screenObserver: NSObjectProtocol?
+    /// The last release of the left button on any of the layers, to know a ⌘C another program sends right after it
+    private var strayCopy = StrayCopy()
     private var starting = false
     /// When the capture now opening was asked for
     private var startedAt: Date?
@@ -283,6 +285,7 @@ final class CaptureSession {
         var keyPanel: OverlayPanel?
         isOpen = true
         owner = nil
+        strayCopy.reset()
         for screen in screens {
             let panel = OverlayPanel(frame: screen.frame)
             let overlay = CaptureOverlay(
@@ -414,6 +417,21 @@ final class CaptureSession {
         owner.activate()
     }
 
+    // MARK: A ⌘C from another program
+
+    /// The left button came up on one of the layers
+    func released(_ event: NSEvent) {
+        strayCopy.released(at: ProcessInfo.processInfo.systemUptime, source: StrayCopy.source(of: event))
+    }
+
+    /// This ⌘C is another program's, sent because the button came up: it must not finish the capture. The log says how soon it came, not
+    /// which program sent it
+    func isStrayCopy(_ event: NSEvent) -> Bool {
+        guard let after = strayCopy.strayed(at: ProcessInfo.processInfo.systemUptime, source: StrayCopy.source(of: event)) else { return false }
+        Log.info("A copy key from another program was ignored, \(after) ms after the mouse button came up")
+        return true
+    }
+
     // MARK: Ending
 
     /// Esc, ⌘W, ⌘. and the × on the toolbar: close at once, whatever has been drawn (no "press again to discard" step)
@@ -423,7 +441,7 @@ final class CaptureSession {
 
     /// ✓, Return, ⌘C or a double click in the selection: collects what was drawn, ends the capture, and hands the picture over. Nothing
     /// happens without a selection
-    func finish() {
+    func finish(by way: CaptureEnding) {
         guard let owner, owner.hasSelection else { return }
         let result = owner.result()
         close()
@@ -432,7 +450,7 @@ final class CaptureSession {
         let notes = result.marks.filter { $0.hasNote }.count
         let w = Int((result.selection.width * result.screen.scale).rounded())
         let h = Int((result.selection.height * result.screen.scale).rounded())
-        Log.info("Capture finished: \(w) × \(h) px, \(result.marks.count) marks, \(notes) notes, overall comment: \(!result.overall.isEmpty)")
+        Log.info("Capture finished: \(w) × \(h) px, \(result.marks.count) marks, \(notes) notes, overall comment: \(!result.overall.isEmpty), by: \(way.rawValue)")
         output(result, chosen)
     }
 

@@ -9,11 +9,15 @@
 #   npm run build                                   # the UI that goes into the app
 #   pwsh -File tests/sandbox/recording.ps1          # builds a self-contained app (no test hooks) and runs the test
 #   pwsh -File tests/sandbox/recording.ps1 -App <folder with SnipToss.exe> -KeepOpen   # an app built earlier; leave the sandbox open
+#   pwsh -File tests/sandbox/recording.ps1 -Only copykey -NoWebView2   # only these steps (the Phase lines in recording-inside.ps1), and
+#                                                   # without the minute it takes to install WebView2, for steps that need no main window
 #
 # Results are in tests/sandbox/.run/out: results.json (each check), log.txt, shots\ (…-host.png are pictures of the sandbox window,
 # the only ones that show the recording's frame, bar and tooltips), the recorded videos, the app's log and settings
 param(
     [string] $App,
+    [string[]] $Only,
+    [switch] $NoWebView2,
     [switch] $KeepOpen,
     [switch] $StageOnly,
     [int] $TimeoutMinutes = 15
@@ -56,13 +60,15 @@ Copy-Item $App (Join-Path $in 'app') -Recurse
 Copy-Item (Join-Path $PSScriptRoot 'recording-inside.ps1') $in
 # The offline WebView2 installer (see run.ps1 for where to get it): without it the main window cannot show the recorded video
 $webView2 = Join-Path $PSScriptRoot '.cache\MicrosoftEdgeWebView2RuntimeInstallerX64.exe'
-if (Test-Path $webView2) {
+if ($NoWebView2) {
+    Write-Host 'Without WebView2: the main window opening the video is not tested'
+} elseif (Test-Path $webView2) {
     if ((Get-AuthenticodeSignature $webView2).Status -ne 'Valid') { throw "$webView2 has an invalid signature: delete it and download it again" }
     Copy-Item $webView2 $in
 } else {
     Write-Host "$webView2 does not exist: the recording itself is tested, the main window opening the video is not"
 }
-$config = [ordered]@{ webView2 = (Test-Path $webView2) ? 'C:\In\MicrosoftEdgeWebView2RuntimeInstallerX64.exe' : $null }
+$config = [ordered]@{ webView2 = (-not $NoWebView2 -and (Test-Path $webView2)) ? 'C:\In\MicrosoftEdgeWebView2RuntimeInstallerX64.exe' : $null; only = $Only }
 [IO.File]::WriteAllText((Join-Path $in 'config.json'), ($config | ConvertTo-Json), [Text.UTF8Encoding]::new($false))
 
 $wsb = Join-Path $run 'recording.wsb'

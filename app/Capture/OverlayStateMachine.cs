@@ -84,7 +84,10 @@ interface IOverlayHost
     void RequestCancel();
 
     /// <summary>Finishes the capture: copies the screenshot, or in recording mode starts recording the selection</summary>
-    void Finish();
+    void Finish(FinishedBy by);
+
+    /// <summary>Whether the Ctrl+C being handled was sent by another program right after a drag, not pressed by the user (<see cref="StrayCopy"/>)</summary>
+    bool CopyKeyIsStray { get; }
 
     /// <summary>
     /// What the capture makes, for every layer: a screenshot (false) or a recording of the selection (true). In recording mode the overlay only selects,
@@ -343,7 +346,7 @@ sealed class OverlayStateMachine(
                 CommitNote(finishing: true);
             }
             CommitText();
-            host.Finish();
+            host.Finish(FinishedBy.DoubleClick);
             return false;
         }
         Unpick(); // a click anywhere first drops the picked mark; if the click hits a mark it is picked again
@@ -1073,8 +1076,10 @@ sealed class OverlayStateMachine(
                 SetColor(ToolPrefs.Colors[key - Key.NumPad1]);
                 break;
             case Key.Enter:
+                host.Finish(FinishedBy.Enter); // works when the selection is on another display too (Finish looks for the layer that has drawings)
+                break;
             case Key.C when ctrl:
-                host.Finish(); // works when the selection is on another display too (Finish looks for the layer that has drawings)
+                if (!host.CopyKeyIsStray) host.Finish(FinishedBy.CopyKey); // swallowed either way: nothing else here has a use for it
                 break;
             case Key.Left:
                 Nudge(shift ? -10 : -1, 0);

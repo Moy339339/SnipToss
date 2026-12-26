@@ -589,6 +589,7 @@
   "sc.settings": "設定",
   "sc.shortcuts": "快速鍵一覽",
   "sc.capture.start": "開始螢幕批註",
+  "sc.capture.startRecord": "開始螢幕錄影",
   "sc.capture.select": "選取視窗 / 框選區域",
   "sc.capture.draw": "矩形 / 橢圓 / 箭頭 / 畫筆",
   "sc.capture.mosaicText": "馬賽克 / 文字",

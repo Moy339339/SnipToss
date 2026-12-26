@@ -122,7 +122,9 @@ public class OverlayStateMachineTests
 
         public void RequestCancel() => Log.Add("RequestCancel");
 
-        public void Finish() => Log.Add("Finish");
+        public void Finish(FinishedBy by) => Log.Add($"Finish {by}");
+
+        public bool CopyKeyIsStray { get; set; }
 
         public bool RecordMode { get; set; }
 
@@ -547,7 +549,7 @@ public class OverlayStateMachineTests
         // The selection is still moved with the arrow keys, and Enter is the host's to decide (it starts the recording)
         Assert.True(a.Press(Key.Right));
         Assert.True(a.Press(Key.Enter));
-        Assert.Contains("Finish", a.Host.Log);
+        Assert.Contains("Finish Enter", a.Host.Log);
         // V goes back to a screenshot, and the tools work again
         Assert.True(a.Press(Key.V));
         Assert.False(a.Host.RecordMode);
@@ -596,6 +598,20 @@ public class OverlayStateMachineTests
     }
 
     [Fact]
+    public void Ctrl_C_finishes_unless_another_program_sent_it_right_after_a_drag()
+    {
+        var a = new Layer().Selected();
+        a.Host.CopyKeyIsStray = true;
+        // Swallowed, not passed on: nothing else on the overlay has a use for it
+        Assert.True(a.Press(Key.C, ModifierKeys.Control));
+        Assert.Empty(a.Host.Log);
+        Assert.NotNull(a.State.Sel);
+        a.Host.CopyKeyIsStray = false;
+        Assert.True(a.Press(Key.C, ModifierKeys.Control));
+        Assert.Equal(["Finish CopyKey"], a.Host.Log);
+    }
+
+    [Fact]
     public void Double_clicking_to_finish_inside_the_box_discards_the_empty_number_pin_the_first_click_just_placed()
     {
         var a = new Layer().Selected();
@@ -604,7 +620,7 @@ public class OverlayStateMachineTests
         Assert.Single(a.State.Marks);
         Assert.False(a.Down(300, 300, 2));
         Assert.Empty(a.State.Marks);
-        Assert.Equal(["Finish"], a.Host.Log);
+        Assert.Equal(["Finish DoubleClick"], a.Host.Log);
     }
 
     [Fact]
@@ -621,7 +637,7 @@ public class OverlayStateMachineTests
         Assert.False(a.Down(500, 400, 1)); // the first click of the double-click: adds another place
         Assert.Equal(3, a.State.NotePlaces);
         Assert.False(a.Down(500, 400, 2));
-        Assert.Equal(["Finish"], a.Host.Log);
+        Assert.Equal(["Finish DoubleClick"], a.Host.Log);
         Assert.Equal(2, a.State.Marks.Count);
         Assert.Equal("改成圆角", a.State.Marks[0].Note);
         Assert.Equal(1, a.State.Marks[0].Number);

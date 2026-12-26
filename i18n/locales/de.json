@@ -589,6 +589,7 @@
   "sc.settings": "Einstellungen",
   "sc.shortcuts": "Tastenkombinationen",
   "sc.capture.start": "Bildschirmaufnahme starten",
+  "sc.capture.startRecord": "Bildschirmaufzeichnung starten",
   "sc.capture.select": "Fenster auswählen / Bereich aufziehen",
   "sc.capture.draw": "Rechteck / Ellipse / Pfeil / Stift",
   "sc.capture.mosaicText": "Verpixeln / Text",

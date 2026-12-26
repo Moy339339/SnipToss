@@ -589,6 +589,7 @@
   "sc.settings": "Параметры",
   "sc.shortcuts": "Сочетания клавиш",
   "sc.capture.start": "Начать захват экрана",
+  "sc.capture.startRecord": "Начать запись экрана",
   "sc.capture.select": "Выбрать окно / выделить область перетаскиванием",
   "sc.capture.draw": "Прямоугольник / эллипс / стрелка / перо",
   "sc.capture.mosaicText": "Пикселизация / текст",

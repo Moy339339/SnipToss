@@ -100,6 +100,8 @@ const TABLE = [
 
   // Screen Capture (the overlay drawn by the shell)
   c("capture.start", "sc.capture.start", "capture", [], { global: true }),
+  // Goes straight to selecting a region to record; pressed again it ends the recording. No key until the user sets one
+  c("capture.startRecord", "sc.capture.startRecord", "capture", [], { global: true, only: "windows" }),
   fixed("capture.select", "sc.capture.select", "capture", ["key.clickDrag"]),
   c("capture.rect", "tool.rect", "capture", ["R"]),
   c("capture.ellipse", "sc.capture.ellipse", "capture", ["O"]),

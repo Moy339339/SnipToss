@@ -45,15 +45,24 @@ export interface HeadSlots {
   below: HTMLElement | null;
 }
 
-/** onRecording: a key is being recorded (Esc then cancels the recording instead of closing Settings) */
-/** The Screen Capture shortcut's row: its pill records through Settings → Screen Capture's box (a global shortcut the shell registers) */
-export interface CaptureKey {
+/** The row of a global shortcut (the shell registers those): its pill records through the same box as Settings → Screen Capture */
+export interface GlobalKey {
   pill: ReactNode;
   hasKey: boolean;
   clear: () => void;
+  /** Why the key just recorded, or the one that is set, does not work (another program has it) */
+  error?: string | null;
 }
 
-export function ShortcutSettings(props: { capture?: CaptureKey; onRecording: (on: boolean) => void; head: HeadSlots }) {
+/**
+ * globals: the global shortcuts by command id; a global command without one is not listed (the settings it is kept in are not read yet).
+ * onRecording: a key is being recorded (Esc then cancels the recording instead of closing Settings)
+ */
+export function ShortcutSettings(props: {
+  globals: Partial<Record<string, GlobalKey>>;
+  onRecording: (on: boolean) => void;
+  head: HeadSlots;
+}) {
   const intl = useIntl();
   const t = (id: string, values?: Record<string, string>) => intl.formatMessage({ id }, values);
   const { prefs, setPrefs } = usePrefs();
@@ -101,9 +110,10 @@ export function ShortcutSettings(props: { capture?: CaptureKey; onRecording: (on
       return words.every((w) => text.includes(w));
     });
   };
-  const groups = COMMAND_GROUPS.map((g) => ({ g, items: commands.filter((x) => x.group === g && matches(x)) })).filter(
-    (x) => x.items.length > 0,
-  );
+  const groups = COMMAND_GROUPS.map((g) => ({
+    g,
+    items: commands.filter((x) => x.group === g && (!x.global || props.globals[x.id]) && matches(x)),
+  })).filter((x) => x.items.length > 0);
   const anyChanged = commands.some((x) => isChanged(x, bindings));
 
   return (
@@ -183,7 +193,7 @@ export function ShortcutSettings(props: { capture?: CaptureKey; onRecording: (on
                 onRec={setRec}
                 onKeys={setKeys}
                 onReset={() => reset(cmd)}
-                capture={cmd.global ? props.capture : undefined}
+                global={props.globals[cmd.id]}
               />
             ))}
           </div>
@@ -203,7 +213,7 @@ function KeyRow(props: {
   onRec: (rec: Recording | undefined) => void;
   onKeys: (cmd: Command, keys: string[], extra?: Bindings) => void;
   onReset: () => void;
-  capture?: CaptureKey;
+  global?: GlobalKey;
 }) {
   const intl = useIntl();
   const t = (id: string, values?: Record<string, string>) => intl.formatMessage({ id }, values);
@@ -326,11 +336,11 @@ function KeyRow(props: {
 
   /** One line per key: the pill, its trash can, and on the first line the + (shown on hover) */
   let lines: ReactNode[];
-  if (props.capture) {
+  if (props.global) {
     lines = [
-      <div className="key-line" key="capture">
-        {props.capture.pill}
-        {props.capture.hasKey ? trash(props.capture.clear) : spacer}
+      <div className="key-line" key="global">
+        {props.global.pill}
+        {props.global.hasKey ? trash(props.global.clear) : spacer}
         {spacer}
       </div>,
     ];
@@ -409,6 +419,11 @@ function KeyRow(props: {
             <button className="link-btn" onClick={stop}>
               {t("dialog.cancel")}
             </button>
+          </div>
+        )}
+        {props.global?.error && (
+          <div className="set-desc text-danger">
+            <KeepPunctuation>{props.global.error}</KeepPunctuation>
           </div>
         )}
         {rec?.refused && (

@@ -178,6 +178,8 @@ sealed partial class CaptureOverlay : Window, IOverlayView, IOverlayHost
         surface.LostMouseCapture += (_, _) => EndOp();
         // The hint about drawings goes away at the next press anywhere, before the press is handled (tunneling events come first)
         PreviewMouseDown += (_, _) => DismissDrawingHint();
+        // Wherever on the overlay the button is released, a drag on the toolbar or a note box included: a tool that watches for drags sees them all
+        PreviewMouseLeftButtonUp += (_, _) => session.MouseReleased();
         PreviewKeyDown += (_, e) =>
         {
             DismissDrawingHint();
@@ -749,7 +751,7 @@ sealed partial class CaptureOverlay : Window, IOverlayView, IOverlayHost
         var row = new StackPanel { Orientation = Orientation.Horizontal };
         AddModeButtons(row);
         row.Children.Add(IconButton("cancel", Icons.Close, Locale.T("capture.tool.cancel"), session.RequestCancel, () => false));
-        row.Children.Add(PrimaryButton("start", Icons.Dot, filled: true, Locale.T("capture.record.start"), session.Finish));
+        row.Children.Add(PrimaryButton("start", Icons.Dot, filled: true, Locale.T("capture.record.start"), () => session.Finish(FinishedBy.Button)));
         return row;
     }
 
@@ -823,7 +825,7 @@ sealed partial class CaptureOverlay : Window, IOverlayView, IOverlayHost
         return canvas;
     }
 
-    Border DoneButton() => PrimaryButton("done", Icons.Check[0], filled: false, Locale.T("capture.done"), session.Finish);
+    Border DoneButton() => PrimaryButton("done", Icons.Check[0], filled: false, Locale.T("capture.done"), () => session.Finish(FinishedBy.Button));
 
     /// <summary>The toolbar's one blue button with a label: Done, or Start Recording in recording mode. Enter does the same</summary>
     Border PrimaryButton(string id, string icon, bool filled, string label, Action click)
@@ -1263,7 +1265,9 @@ sealed partial class CaptureOverlay : Window, IOverlayView, IOverlayHost
 
     void IOverlayHost.RequestCancel() => session.RequestCancel();
 
-    void IOverlayHost.Finish() => session.Finish();
+    void IOverlayHost.Finish(FinishedBy by) => session.Finish(by);
+
+    bool IOverlayHost.CopyKeyIsStray => session.IsStrayCopy(StrayCopy.InputIsInjected());
 
     bool IOverlayHost.RecordMode => session.RecordMode;
 

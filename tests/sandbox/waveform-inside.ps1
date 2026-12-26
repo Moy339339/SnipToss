@@ -141,12 +141,19 @@ namespace WaveTest {
             for (var n = keys.Length - 1; n >= 0; n--) { Key(keys[n], true); Thread.Sleep(40); }
         }
 
-        /// <summary>Types lowercase letters, digits and spaces</summary>
+        /// <summary>
+        /// Types the text as characters, not as keys: the sandbox's input method is Chinese, and whether it starts out composing pinyin is not
+        /// up to this script. When it does, letters typed as keys go into a composition, and Enter ends that instead of saving the note
+        /// </summary>
         public static void Type(string text) {
-            foreach (var c in text.ToUpperInvariant()) {
-                var vk = (ushort)c;
-                Key(vk, false); Thread.Sleep(15);
-                Key(vk, true); Thread.Sleep(15);
+            foreach (var c in text) {
+                foreach (var up in new[] { false, true }) {
+                    var i = new INPUT { type = 1 };
+                    i.ki.wScan = c;
+                    i.ki.dwFlags = 4u | (up ? 2u : 0u); // KEYEVENTF_UNICODE
+                    if (SendInput(1, new[] { i }, Marshal.SizeOf<INPUT>()) != 1) throw new InvalidOperationException("SendInput (text) was refused: " + Marshal.GetLastWin32Error());
+                    Thread.Sleep(15);
+                }
             }
         }
     }

@@ -17,7 +17,7 @@
 
     // The new JSX transform needs no import React
     "react/react-in-jsx-scope": "off",
-    // The React Compiler family (reading/writing a ref during render, assigning to a ref in a prop, setState synchronously in an effect, wrong dependencies): all fixed, now errors.
+    // The React Compiler family (reading/writing a ref during render, assigning to a ref in a prop, setState synchronously in an effect, wrong dependencies): errors, except for the ones looked at and left alone (scripts/lint-baseline.json).
     // When a callback must read the latest value without re-attaching a listener, use useEffectEvent; to adjust state from the previous render, compare during render (seenProject in panelScope.ts)
     "react/refs": "error",
     "react/immutability": "error",

@@ -96,7 +96,12 @@ private final class FakeHost: OverlayHost {
 
     func requestCancel() { log.append("RequestCancel") }
 
-    func finish() { log.append("Finish") }
+    private(set) var endings: [CaptureEnding] = []
+
+    func finish(by way: CaptureEnding) {
+        log.append("Finish")
+        endings.append(way)
+    }
 }
 
 private final class Layer {

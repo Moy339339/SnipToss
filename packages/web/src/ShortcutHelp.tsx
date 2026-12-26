@@ -57,18 +57,21 @@ export function ShortcutHelp({ onClose }: { onClose: () => void }) {
   const t = (id: string) => intl.formatMessage({ id });
   const { prefs } = usePrefs();
   const bindings = prefs.keybindings;
-  /** The Screen Capture shortcut, a global one the shell keeps with the capture settings ("" = none) */
-  const [capture, setCapture] = useState("");
+  /** The global shortcuts, which the shell keeps with the capture settings, by command ("" = none) */
+  const [globals, setGlobals] = useState<Partial<Record<string, string>>>({});
   useEffect(() => {
     if (!inHost) return;
     call("captureSettings")
-      .then((s) => setCapture(s.hotkey))
+      .then((s) => setGlobals({ "capture.start": s.hotkey, "capture.startRecord": s.recordHotkey }))
       .catch(() => {});
   }, []);
 
   /** The keycaps of a command as it is now; undefined = no key, not listed */
   const capsOf = (cmd: Command): string[][] | undefined => {
-    if (cmd.global) return capture ? [hotkeyParts(capture).map((k) => keycaps(k, t))] : undefined;
+    if (cmd.global) {
+      const hotkey = globals[cmd.id];
+      return hotkey ? [hotkeyParts(hotkey).map((k) => keycaps(k, t))] : undefined;
+    }
     if (cmd.fixed) {
       const caps = fixedCaps(cmd, bindings, intl);
       return caps && [caps];
