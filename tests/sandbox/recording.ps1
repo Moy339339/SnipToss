@@ -2,22 +2,24 @@
 # mouse, the overlay's and the recording bar's buttons clicked and hovered, and a check of where the keyboard focus is while recording.
 # The shell tests (tests/shell/recording.spec.ts) inject input through test hooks; real input would take over the developer's own
 # pointer, so it is done in a sandbox instead. What runs inside is recording-inside.ps1.
-# Needs Windows 11 Pro with "Windows Sandbox" turned on; opens a sandbox window on screen for about five minutes (closed when this
-# script finishes; leave it visible and don't minimize it: the pictures of the recording bar are taken of that window).
-# Only one sandbox can be open at a time. The sandbox has no network and no microphone.
+# Needs Windows 11 Pro with "Windows Sandbox" turned on; takes about five minutes, with the sandbox's window off the screen
+# (window.ps1). With -Show the window opens normally and pictures of the recording bar are taken of it: leave it visible and don't
+# minimize it then. Only one sandbox can be open at a time. The sandbox has no network and no microphone.
 #
 #   npm run build                                   # the UI that goes into the app
 #   pwsh -File tests/sandbox/recording.ps1          # builds a self-contained app (no test hooks) and runs the test
-#   pwsh -File tests/sandbox/recording.ps1 -App <folder with SnipToss.exe> -KeepOpen   # an app built earlier; leave the sandbox open
+#   pwsh -File tests/sandbox/recording.ps1 -Show    # with pictures of the recording's frame, bar and tooltips
+#   pwsh -File tests/sandbox/recording.ps1 -App <folder with SnipToss.exe> -KeepOpen   # an app built earlier; show the sandbox and leave it open
 #   pwsh -File tests/sandbox/recording.ps1 -Only copykey -NoWebView2   # only these steps (the Phase lines in recording-inside.ps1), and
 #                                                   # without the minute it takes to install WebView2, for steps that need no main window
 #
-# Results are in tests/sandbox/.run/out: results.json (each check), log.txt, shots\ (…-host.png are pictures of the sandbox window,
-# the only ones that show the recording's frame, bar and tooltips), the recorded videos, the app's log and settings
+# Results are in tests/sandbox/.run/out: results.json (each check), log.txt, shots\ (…-host.png are pictures of the sandbox window, only with -Show,
+# and the only ones that show the recording's frame, bar and tooltips), the recorded videos, the app's log and settings
 param(
     [string] $App,
     [string[]] $Only,
     [switch] $NoWebView2,
+    [switch] $Show,
     [switch] $KeepOpen,
     [switch] $StageOnly,
     [int] $TimeoutMinutes = 15
@@ -158,14 +160,17 @@ function Save-SandboxShot([string]$name) {
     [SandboxWindow]::Save($hwnd, (Join-Path $out "shots\$name.png"))
 }
 
+$Show = $Show -or $KeepOpen
 Write-Host "Screen recording with real input, in Windows Sandbox (results in $out)"
-& $sandboxExe $wsb
+. (Join-Path $PSScriptRoot 'window.ps1')
+Start-SandboxWindow $sandboxExe $wsb -Show:$Show
 $sw = [Diagnostics.Stopwatch]::StartNew()
 $done = Join-Path $out 'done.txt'
 $shoot = Join-Path $out 'shoot'
 while (-not (Test-Path $done) -and $sw.Elapsed.TotalMinutes -lt $TimeoutMinutes) {
     foreach ($request in @(Get-ChildItem $shoot -File -ErrorAction SilentlyContinue)) {
-        try { [void](Save-SandboxShot $request.Name) } catch { Write-Host "Picture $($request.Name): $($_.Exception.Message)" }
+        # Off the screen the window is not drawn: the request is only taken away, so the script inside goes on
+        if ($Show) { try { [void](Save-SandboxShot $request.Name) } catch { Write-Host "Picture $($request.Name): $($_.Exception.Message)" } }
         Remove-Item $request.FullName -Force -ErrorAction SilentlyContinue
     }
     Start-Sleep -Milliseconds 150

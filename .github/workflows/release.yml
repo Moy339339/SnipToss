@@ -1,4 +1,4 @@
-# Release pipeline (ADR-0002): push a v* tag -> run the full checks on Windows (same as ci.yml) -> scripts/publish.ps1 -> draft Release (with the installer, the portable zip and SHA256SUMS.txt).
+# Release pipeline (ADR-0002): push a v* tag -> run the full checks on Windows (same as ci.yml; left out when ci.yml has already passed on this commit) -> scripts/publish.ps1 -> draft Release (with the installer, the portable zip and SHA256SUMS.txt).
 # The Mac packages (the disk image and the zipped app) are built and checked by mac.yml in the same run, alongside the Windows job, and attached
 # to the same Release: both apps share the version number, and each one's update check takes only the releases that carry its own package.
 # Run by hand (workflow_dispatch) it only builds and checks the Mac packages, without a Release, to try the Mac half before tagging.
@@ -8,11 +8,12 @@ name: Release
 
 on:
   push:
-    tags: ['v*']
+    tags: ["v*"]
   workflow_dispatch:
 
 permissions:
   contents: write
+  actions: read
 
 concurrency:
   group: release-${{ github.ref }}
@@ -59,7 +60,23 @@ jobs:
 
       - run: npm run build
 
+      # The commit was pushed to main before it was tagged, and ci.yml ran the same checks on it: passed there, they are not run again (15 minutes).
+      # Anything else (failed, still running, no such run, the question itself failed) runs them here
+      - name: Did CI pass on this commit
+        id: ci
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $sha = git rev-parse HEAD
+          $passed = gh run list -R $env:GITHUB_REPOSITORY -w ci.yml --commit $sha --event push --json conclusion --jq '[.[] | select(.conclusion == "success")] | length'
+          if ($LASTEXITCODE) { $passed = 0 }
+          Write-Host "Successful CI runs on ${sha}: $passed"
+          "passed=$([int]$passed -gt 0)".ToLowerInvariant() >> $env:GITHUB_OUTPUT
+          exit 0
+
       - run: npm run verify
+        if: steps.ci.outputs.passed != 'true'
         shell: pwsh
 
       - name: Release packages (self-contained win-x64 + portable zip + SHA256)

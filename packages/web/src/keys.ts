@@ -139,12 +139,39 @@ export function letterOf(e: Pick<KeyboardEvent, "key" | "code">): string {
   return /^Key([A-Z])$/.exec(e.code)?.[1] ?? "";
 }
 
+/** Punctuation typed by a Chinese or Japanese input method that is not a full-width form of the ASCII one */
+const CJK_PUNCTUATION: Record<string, string> = {
+  "\u3010": "[", // 【
+  "\u3011": "]", // 】
+  "\u300c": "[", // 「
+  "\u300d": "]", // 」
+  "\u3002": ".", // 。
+  "\u300a": "<", // 《
+  "\u300b": ">", // 》
+  "\u3000": " ", // the wide space
+};
+
+/**
+ * The ASCII character of a key that an input method turned into Chinese or Japanese punctuation (？ is ?, 【 is [), so shortcuts on
+ * punctuation work without switching the input method. On the Mac the page receives the punctuation itself, with isComposing false; it goes by
+ * the character rather than by key position, because ? and [ are on other keys on French or German layouts. 、 is typed by the \ key in
+ * Chinese and by the comma key in Japanese: the only one that needs the position
+ */
+export function asciiOf(e: Pick<KeyboardEvent, "key" | "code">): string {
+  if (e.key.length !== 1) return e.key;
+  if (e.key === "\u3001") return e.code === "Comma" ? "," : "\\";
+  const code = e.key.charCodeAt(0);
+  // Full-width forms (U+FF01–U+FF5E) are the ASCII characters shifted by a constant
+  if (code >= 0xff01 && code <= 0xff5e) return String.fromCharCode(code - 0xfee0);
+  return CJK_PUNCTUATION[e.key] ?? e.key;
+}
+
 /**
  * Normalizes a key press into a key name. A printable symbol (? , .) already implies Shift, so no Shift+ is added.
  * byPosition = false: digit keys are also taken by the character typed (see keyNames)
  */
 export function keyName(e: KeyboardEvent, byPosition = true, mac = platform === "mac"): string {
-  let key = e.key;
+  let key = asciiOf(e);
   if (key === " ") key = "Space";
   // Letters typed on a non-Latin layout (я, ㅁ) are taken as Latin letters by key position, so shortcuts still work
   if (key.length === 1 && /^\p{L}$/u.test(key) && !/^\p{Script=Latin}$/u.test(key)) key = letterOf(e) || key;

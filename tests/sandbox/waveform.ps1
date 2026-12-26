@@ -4,17 +4,18 @@
 # (tests/e2e/audio.spec.ts) dispatch these inputs inside the page; here the system's own mouse, wheel and keyboard drive a real app.
 # What runs inside is waveform-inside.ps1. It reads the UI's state through WebView2's debugging port and the notes from disk.
 # Needs Windows 11 Pro with "Windows Sandbox" turned on, ffmpeg on the PATH (it makes the test media) and the offline WebView2
-# installer in tests/sandbox/.cache (see run.ps1). Opens a sandbox window for about ten minutes; leave it visible and don't minimize
-# it (a hidden window stops painting, and the UI with it). Only one sandbox can be open at a time.
+# installer in tests/sandbox/.cache (see run.ps1). Takes about three minutes, with the sandbox's window off the screen (window.ps1);
+# with -Show it opens normally: don't minimize it then (a minimized one stops painting, and the UI with it). Only one sandbox can be open at a time.
 #
 #   npm run build                                  # the UI that goes into the app
 #   pwsh -File tests/sandbox/waveform.ps1          # builds a self-contained app (no test hooks) and runs the test
-#   pwsh -File tests/sandbox/waveform.ps1 -App <folder with SnipToss.exe> -KeepOpen
+#   pwsh -File tests/sandbox/waveform.ps1 -App <folder with SnipToss.exe> -KeepOpen   # show the sandbox and leave it open
 #
 # Results are in tests/sandbox/.run/out: results.json (each check), log.txt, shots\ (with the mouse cursor drawn in), the notes files,
 # the app's log and settings
 param(
     [string] $App,
+    [switch] $Show,
     [switch] $KeepOpen,
     [switch] $StageOnly,
     [int] $TimeoutMinutes = 25
@@ -94,7 +95,8 @@ if ($StageOnly) {
 }
 
 Write-Host "The waveform with real input, in Windows Sandbox (results in $out)"
-& $sandboxExe $wsb
+. (Join-Path $PSScriptRoot 'window.ps1')
+Start-SandboxWindow $sandboxExe $wsb -Show:($Show -or $KeepOpen)
 $sw = [Diagnostics.Stopwatch]::StartNew()
 $done = Join-Path $out 'done.txt'
 while (-not (Test-Path $done) -and $sw.Elapsed.TotalMinutes -lt $TimeoutMinutes) { Start-Sleep -Seconds 1 }

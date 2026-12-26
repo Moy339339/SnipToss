@@ -6,6 +6,14 @@ The annotation data format has its own version (`"schema": "sniptoss/5"`); its h
 
 ## [Unreleased]
 
+## [1.8.1] — 2026-12-26
+
+This version is for Windows and Mac. The fix is for the Mac; there is nothing new for Windows.
+
+### Fixed
+
+- Mac: with a Chinese input method on, the shortcuts on punctuation keys (`?`, `[`, `]`, `,`, `.`, `\`) did nothing.
+
 ## [1.8.0] — 2026-12-26
 
 This version is for Windows and Mac.
@@ -308,6 +316,7 @@ First public release.
 - Portable version: with a `data` folder next to the app, all data stays in it and the registry is never touched.
 - Command-line tool `sniptoss` (list, review, resolve, wontfix); its messages follow the system display language.
 
+[1.8.1]: https://github.com/Moy339339/SnipToss/releases/tag/v1.8.1
 [1.8.0]: https://github.com/Moy339339/SnipToss/releases/tag/v1.8.0
 [1.7.2]: https://github.com/Moy339339/SnipToss/releases/tag/v1.7.2
 [1.7.1]: https://github.com/Moy339339/SnipToss/releases/tag/v1.7.1

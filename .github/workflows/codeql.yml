@@ -12,8 +12,10 @@ on:
 permissions:
   contents: read
 
+# Only in the project's own repository, not in a private copy or a fork of it (the weekly run has no repository in its event to ask)
 jobs:
   analyze:
+    if: github.repository == 'Moy339339/SnipToss'
     runs-on: windows-latest
     timeout-minutes: 30
     permissions:

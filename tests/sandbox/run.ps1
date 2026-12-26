@@ -1,17 +1,18 @@
 # Installer tests (run before a release): install, upgrade, downgrade and uninstall this version's installer in Windows Sandbox,
 # try the portable build, and screenshot the installer wizard in every language. What runs inside the sandbox is inside.ps1.
-# Needs Windows 11 Pro with "Windows Sandbox" turned on; opens a sandbox window on screen (about 15 minutes, closed when this script
-# finishes), and only one sandbox can be open at a time. The sandbox has no network, is limited to 4 GB of memory and doesn't share the clipboard.
+# Needs Windows 11 Pro with "Windows Sandbox" turned on. It takes about 10 minutes, with the sandbox's window off the screen (window.ps1; -Show
+# opens it normally), and only one sandbox can be open at a time. The sandbox has no network, is limited to 4 GB of memory and doesn't share the clipboard.
 #
 #   pwsh -File scripts/publish.ps1                 # first build this version's installer and portable build (dist/release)
 #   pwsh -File tests/sandbox/run.ps1               # the previous version defaults to the newest other installer in dist/release
-#   pwsh -File tests/sandbox/run.ps1 -Old <previous setup.exe> -KeepOpen   # leave the sandbox open when done (to inspect it)
+#   pwsh -File tests/sandbox/run.ps1 -Old <previous setup.exe> -KeepOpen   # show the sandbox and leave it open when done (to inspect it)
 #   pwsh -File tests/sandbox/run.ps1 -StageOnly    # only prepare the files and configuration shared with the sandbox (tests/sandbox/.run); don't open it
 #
 # Results are in tests/sandbox/.run/out: results.json (each check), log.txt, shots\ (screenshots), install / uninstall logs, the app's log,
 # and the settings file of each step
 param(
     [string] $Old,
+    [switch] $Show,
     [switch] $KeepOpen,
     [switch] $StageOnly,
     [int] $TimeoutMinutes = 40
@@ -126,7 +127,8 @@ if ($StageOnly) {
     Write-Host "Only prepared the files: $in, $wsb"
     exit 0
 }
-& $sandboxExe $wsb
+. (Join-Path $PSScriptRoot 'window.ps1')
+Start-SandboxWindow $sandboxExe $wsb -Show:($Show -or $KeepOpen)
 $sw = [Diagnostics.Stopwatch]::StartNew()
 $done = Join-Path $out 'done.txt'
 while (-not (Test-Path $done) -and $sw.Elapsed.TotalMinutes -lt $TimeoutMinutes) { Start-Sleep -Seconds 10 }

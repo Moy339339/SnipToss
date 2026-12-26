@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { keyName, keyNames, letterOf } from "../src/keys";
+import { asciiOf, keyName, keyNames, letterOf } from "../src/keys";
 import { mnemonic } from "../src/mnemonic";
 
 const ev = (o: Partial<KeyboardEvent>) =>
@@ -137,5 +137,31 @@ describe("keyName on the Mac", () => {
     // The Windows rule is kept as it was: the Windows key counts as Ctrl too
     expect(keyName(ev({ key: "o", code: "KeyO", metaKey: true }), true, false)).toBe("Ctrl+O");
     expect(keyName(ev({ key: "z", code: "KeyZ", altKey: true }), true, false)).toBe("Alt+Z");
+  });
+});
+
+describe("punctuation typed by an input method", () => {
+  it("Chinese: the full-width character counts as the key's own symbol", () => {
+    // What a Mac page receives with a simplified Chinese input method on
+    const typed: [string, string, boolean, string][] = [
+      ["？", "Slash", true, "?"],
+      ["【", "BracketLeft", false, "["],
+      ["】", "BracketRight", false, "]"],
+      ["，", "Comma", false, ","],
+      ["。", "Period", false, "."],
+      ["、", "Backslash", false, "\\"],
+    ];
+    for (const [key, code, shiftKey, name] of typed) expect(keyName(ev({ key, code, shiftKey }), true, true)).toBe(name);
+    expect(keyName(ev({ key: "，", code: "Comma", metaKey: true }), true, true)).toBe("Ctrl+,");
+  });
+
+  it("Japanese: the comma key types 、, the bracket keys 「 」", () => {
+    expect(keyName(ev({ key: "、", code: "Comma" }))).toBe(",");
+    expect(keyName(ev({ key: "「", code: "BracketLeft" }))).toBe("[");
+    expect(keyName(ev({ key: "」", code: "BracketRight" }))).toBe("]");
+  });
+
+  it("everything else is left as it is", () => {
+    for (const key of ["?", "a", "é", "я", "Enter", "ArrowLeft", " ", "1"]) expect(asciiOf({ key, code: "" })).toBe(key);
   });
 });
