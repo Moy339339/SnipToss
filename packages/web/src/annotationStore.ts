@@ -89,12 +89,13 @@ export const partsOf = (op: Op): Op[] => [op, ...(op.rest ?? [])];
 const geometry = (anchor: Anchor) => JSON.stringify(anchor, (key, value: unknown) => (key === "color" ? undefined : value));
 
 /**
- * Whether a place changed size or shape rather than just moving: only handles do that (a rectangle's edges, an arrow's ends); moving keeps
- * a rectangle's width and height and an arrow's direction and length. Points and freehand have no handles, so they only move
+ * Whether a place changed size or shape rather than just moving: only handles do that (the edges of a rectangle or an ellipse, an arrow's ends); moving keeps
+ * its width and height and an arrow's direction and length. Points and freehand have no handles, so they only move
  */
 function resized(before: Shape, after: Shape): boolean {
   const differ = (a: number, b: number) => Math.abs(a - b) > 1e-6;
-  if (before.type === "rect" && after.type === "rect") return differ(before.w, after.w) || differ(before.h, after.h);
+  if ((before.type === "rect" || before.type === "ellipse") && after.type === before.type)
+    return differ(before.w, after.w) || differ(before.h, after.h);
   if (before.type === "arrow" && after.type === "arrow")
     return [0, 1].some((i) => differ(before.to[i]! - before.from[i]!, after.to[i]! - after.from[i]!));
   return before.type !== after.type;

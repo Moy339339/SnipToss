@@ -12,6 +12,7 @@ import type { Tool } from "./annotate";
 /** The shapes in the tool badge, the same set as the toolbar icons (16 units) */
 const GLYPH: Partial<Record<Tool, string>> = {
   rect: '<rect x="2.5" y="3.5" width="11" height="9" rx="1.5"/>',
+  ellipse: '<ellipse cx="8" cy="8" rx="5.75" ry="4.75"/>',
   pen: '<path d="M2.5 12.5c2.5-1 3-6 5.5-6s1.5 4 3.5 4 2-3 2-3"/>',
   arrow: '<path d="M3 13L13 3M7 3h6v6"/>',
 };

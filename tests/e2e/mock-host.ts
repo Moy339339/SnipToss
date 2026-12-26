@@ -220,6 +220,7 @@ export class MockHost {
     /** Screen recording (the Windows shell; left out of the reply when the test plays the Mac shell, which sets screenAccess) */
     recordHotkey: "",
     recordHotkeyError: null as string | null,
+    recordOn: true,
     recordSystemSound: true,
     recordMicrophone: false,
     recordingFolder: "",
@@ -707,11 +708,11 @@ export class MockHost {
     const lost = this.hotkeyLost;
     this.capture.hotkeyMoved = null;
     this.hotkeyLost = false;
-    const { recordHotkey, recordHotkeyError, recordSystemSound, recordMicrophone, recordingFolder, ...rest } = this.capture;
+    const { recordOn, recordHotkey, recordHotkeyError, recordSystemSound, recordMicrophone, recordingFolder, ...rest } = this.capture;
     // The Mac shell does not record: it sends none of the recording settings
     const recording =
       this.capture.screenAccess === undefined
-        ? { recordHotkey, recordHotkeyError, recordSystemSound, recordMicrophone, recordingFolder, defaultRecordingFolder: this.recordingsDir }
+        ? { recordOn, recordHotkey, recordHotkeyError, recordSystemSound, recordMicrophone, recordingFolder, defaultRecordingFolder: this.recordingsDir }
         : {};
     return {
       ...rest,

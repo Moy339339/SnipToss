@@ -47,7 +47,7 @@ sealed partial class CaptureOverlay : Window, IOverlayView, IOverlayHost
     readonly UIElement shotRow, recordRow;
     /// <summary>The mode bar at the top of the display while nothing is selected: Screenshot | Recording</summary>
     readonly Border modeBar;
-    /// <summary>The buttons that choose the mode (on the mode bar and at the start of the toolbar): the chosen one is lit neutrally, the blue stays for the tool in use</summary>
+    /// <summary>The mode bar's two buttons: the chosen one is lit neutrally, the blue stays for the tool in use</summary>
     readonly HashSet<Border> modeButtons = [];
     readonly Border subbar;
     readonly StackPanel subbarItems = new() { Orientation = Orientation.Horizontal };
@@ -707,22 +707,10 @@ sealed partial class CaptureOverlay : Window, IOverlayView, IOverlayHost
     /// <summary>The name of a mode and the key that switches modes (Settings → Keyboard Shortcuts)</summary>
     string ModeTip(bool record) => state.Keys.Tip(Locale.T(record ? "capture.mode.record" : "capture.mode.shot"), "capture.record");
 
-    /// <summary>The start of both toolbars: the two modes as icons (the mode bar's words are gone once a region is selected), then a separator</summary>
-    void AddModeButtons(StackPanel row)
-    {
-        foreach (var record in new[] { false, true })
-        {
-            var b = IconButton(record ? "mode-record" : "mode-shot", record ? Icons.Record : Icons.Capture, ModeTip(record), () => state.SetMode(record), () => session.RecordMode == record,
-                record ? () => state.CanRecord : null);
-            if (record) b.Margin = new Thickness(2, 0, 0, 0);
-            b.BorderThickness = new Thickness(1); // the outline of the chosen one (Paint), kept transparent on the other so nothing shifts
-            modeButtons.Add(b);
-            row.Children.Add(b);
-        }
-        row.Children.Add(Separator());
-    }
-
-    /// <summary>The mode bar: at the top of the display while choosing what to capture, the two modes with their names (the first place someone meets recording)</summary>
+    /// <summary>
+    /// The mode bar: at the top of the display while choosing what to capture, the two modes with their names (the first place someone meets recording).
+    /// The only place with the two modes: they are not on the toolbar, next to the drawing tools, where one was easily clicked by mistake
+    /// </summary>
     UIElement BuildModeBar()
     {
         var row = new StackPanel { Orientation = Orientation.Horizontal };
@@ -745,11 +733,10 @@ sealed partial class CaptureOverlay : Window, IOverlayView, IOverlayHost
         return row;
     }
 
-    /// <summary>Recording mode: nothing to draw with, only the modes, cancel and the button that starts (Enter does the same)</summary>
+    /// <summary>Recording mode: nothing to draw with, only cancel and the button that starts (Enter does the same)</summary>
     UIElement BuildRecordRow()
     {
         var row = new StackPanel { Orientation = Orientation.Horizontal };
-        AddModeButtons(row);
         row.Children.Add(IconButton("cancel", Icons.Close, Locale.T("capture.tool.cancel"), session.RequestCancel, () => false));
         row.Children.Add(PrimaryButton("start", Icons.Dot, filled: true, Locale.T("capture.record.start"), () => session.Finish(FinishedBy.Button)));
         return row;
@@ -758,7 +745,6 @@ sealed partial class CaptureOverlay : Window, IOverlayView, IOverlayHost
     UIElement BuildShotRow()
     {
         var row = new StackPanel { Orientation = Orientation.Horizontal };
-        AddModeButtons(row);
         void Tool_(Tool t, string tip, params string[] icon) => row.Children.Add(IconButton(t.ToString().ToLowerInvariant(), icon, tip, () => state.ChooseTool(t), () => state.Tool == t));
         // The name and the key the command has now (Settings → Keyboard Shortcuts)
         string tip(string name, string command) => state.Keys.Tip(Locale.T($"capture.toolName.{name}"), command);
@@ -1270,6 +1256,8 @@ sealed partial class CaptureOverlay : Window, IOverlayView, IOverlayHost
     bool IOverlayHost.CopyKeyIsStray => session.IsStrayCopy(StrayCopy.InputIsInjected());
 
     bool IOverlayHost.RecordMode => session.RecordMode;
+
+    bool IOverlayHost.RecordingOn => session.RecordingOn;
 
     void IOverlayHost.SetMode(bool record) => session.SetMode(record);
 

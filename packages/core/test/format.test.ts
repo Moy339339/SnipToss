@@ -50,13 +50,14 @@ describe("samples of every version (tests/golden/formats)", () => {
 
   it("every older version has a sample", () => {
     // sniptoss-5-audio.json: a sound file (kind "audio", from 1.7.0): notes on the sound (a time and sound: true) or about the whole
-    // file, never shapes or a snapshot
+    // file, never shapes or a snapshot. sniptoss-5-ellipse.json: the shape "ellipse" (from 1.8.0)
     expect(names.sort()).toEqual([
       "pizhu-1.json",
       "pizhu-2.json",
       "pizhu-3.json",
       "sniptoss-4.json",
       "sniptoss-5-audio.json",
+      "sniptoss-5-ellipse.json",
       "sniptoss-5.json",
     ]);
   });
@@ -187,8 +188,14 @@ describe("validation", () => {
   });
 
   it("shapes added later (an unknown type) are not an error and are kept as they are", () => {
-    const file = parseMaterialFile(minimal({ ...ok, anchor: { shapes: [{ type: "ellipse", cx: 0.5 }] } }));
-    expect(file.annotations[0].anchor.shapes).toEqual([{ type: "ellipse", cx: 0.5 }]);
+    const file = parseMaterialFile(minimal({ ...ok, anchor: { shapes: [{ type: "polygon", sides: 5 }] } }));
+    expect(file.annotations[0].anchor.shapes).toEqual([{ type: "polygon", sides: 5 }]);
+  });
+
+  it("an ellipse (from 1.8.0) needs its box, as a rectangle does", () => {
+    const ellipse = { type: "ellipse", x: 0.1, y: 0.2, w: 0.3, h: 0.4 };
+    expect(parseMaterialFile(minimal({ ...ok, anchor: { shapes: [ellipse] } })).annotations[0].anchor.shapes).toEqual([ellipse]);
+    expect(failure(minimal({ ...ok, anchor: { shapes: [{ ...ellipse, w: "0.3" }] } })).detail).toContain("anchor.shapes[0].w");
   });
 
   it("anchor, replies, author and times left out in an agent's hand edit: filled in, not an error", () => {

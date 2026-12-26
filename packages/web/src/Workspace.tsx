@@ -500,7 +500,7 @@ export function WorkspaceView(props: {
       ? { hidden: hiddenMarks.has(itemId(it)), toggle: () => toggleMark(it) }
       : undefined;
 
-  // Hold H = temporary Hand tool, hold-to-use mode (hold C / R / B / A): holdKeys.ts
+  // Hold H = temporary Hand tool, hold-to-use mode (hold C / R / O / B / A): holdKeys.ts
   const { handHeld } = useHoldKeys({ chooseTool, setTool, holdTools: prefs.holdTools, canDraw, bindings: prefs.keybindings });
   const videoTime = () => mediaTime(mediaRef.current);
 
@@ -775,6 +775,7 @@ export function WorkspaceView(props: {
       "tool.hand": (e) => (e && !(e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) ? false : chooseTool("hand")),
       "tool.point": () => chooseTool("point"),
       "tool.rect": () => chooseTool("rect"),
+      "tool.ellipse": () => chooseTool("ellipse"),
       "tool.pen": () => chooseTool("pen"),
       "tool.arrow": () => chooseTool("arrow"),
       "note.whole": startWhole,

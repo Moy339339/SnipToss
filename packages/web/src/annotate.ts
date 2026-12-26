@@ -6,7 +6,7 @@ import type { Prefs } from "./prefs";
 // What is needed when a note is written to disk: the snapshot and the text for AI. Pure functions + canvas, no React.
 
 /** select: select / edit marks; hand: drag the canvas; the rest draw marks */
-export type Tool = "select" | "hand" | "point" | "rect" | "pen" | "arrow";
+export type Tool = "select" | "hand" | "point" | "rect" | "ellipse" | "pen" | "arrow";
 
 /**
  * Upper limit of the snapshot canvas: a Chromium canvas side is at most 32767 and its area at most 2^28 pixels; beyond that nothing is drawn
@@ -23,9 +23,9 @@ export function snapshotScale(w: number, h: number, snapshotMax: number): number
 }
 
 /**
- * Snapshot: the whole frame scaled to snapshotMax, dimmed outside the rectangles to stress the position, and marks drawn in their color
+ * Snapshot: the whole frame scaled to snapshotMax, dimmed outside the rectangles and ellipses to stress the position, and marks drawn in their color
  * (the place's or the note's own color if it has one, otherwise the one from Settings); a video gets the time written in a corner (timeLabelSpot).
- * Every place of a multi-place note is drawn, all rectangles stay bright and everything outside them is dimmed (ADR-0009).
+ * Every place of a multi-place note is drawn, all rectangles and ellipses stay bright and everything outside them is dimmed (ADR-0009).
  * When nothing can be drawn, data is empty
  */
 export async function renderSnapshot(
@@ -104,7 +104,7 @@ export function timeLabelSpot(shapes: readonly Shape[], canvas: Size, label: Siz
   if (shapes.length === 0) return spots[0];
   const boxes = shapes.map((shape) => {
     const pts =
-      shape.type === "rect"
+      shape.type === "rect" || shape.type === "ellipse"
         ? [
             [shape.x, shape.y],
             [shape.x + shape.w, shape.y + shape.h],
@@ -129,21 +129,35 @@ export function timeLabelSpot(shapes: readonly Shape[], canvas: Size, label: Siz
 }
 
 /**
- * Dims everything outside the rectangles so it is obvious which part is meant. With several rectangles all stay bright: the whole shade is
- * drawn on a separate canvas, each rectangle is cut out of it, and the result is laid over the image
- * (several holes in one path would be painted dark again where two rectangles overlap, because of the even-odd rule)
+ * Dims everything outside the rectangles and ellipses so it is obvious which part is meant. With several of them all stay bright: the whole
+ * shade is drawn on a separate canvas, each one is cut out of it, and the result is laid over the image
+ * (several holes in one path would be painted dark again where two of them overlap, because of the even-odd rule)
  */
 export function dimOutside(g: CanvasRenderingContext2D, shapes: readonly Shape[], w: number, h: number) {
-  const rects = shapes.filter((s) => s.type === "rect");
-  if (rects.length === 0) return;
+  const areas = shapes.filter((s) => s.type === "rect" || s.type === "ellipse");
+  if (areas.length === 0) return;
   const shade = document.createElement("canvas");
   shade.width = w;
   shade.height = h;
   const sg = shade.getContext("2d")!;
   sg.fillStyle = "rgba(0,0,0,0.38)";
   sg.fillRect(0, 0, w, h);
-  for (const r of rects) sg.clearRect(r.x * w, r.y * h, r.w * w, r.h * h);
+  sg.globalCompositeOperation = "destination-out";
+  sg.fillStyle = "#000";
+  for (const r of areas) {
+    if (r.type === "rect") sg.fillRect(r.x * w, r.y * h, r.w * w, r.h * h);
+    else {
+      ellipsePath(sg, r, w, h);
+      sg.fill();
+    }
+  }
   g.drawImage(shade, 0, 0);
+}
+
+/** The path of an ellipse on a canvas of w × h pixels */
+function ellipsePath(g: CanvasRenderingContext2D, s: Extract<Shape, { type: "ellipse" }>, w: number, h: number) {
+  g.beginPath();
+  g.ellipse((s.x + s.w / 2) * w, (s.y + s.h / 2) * h, (s.w / 2) * w, (s.h / 2) * h, 0, 0, Math.PI * 2);
 }
 
 export function drawShape(g: CanvasRenderingContext2D, s: Shape, w: number, h: number, line: number, color: string) {
@@ -154,8 +168,12 @@ export function drawShape(g: CanvasRenderingContext2D, s: Shape, w: number, h: n
   g.lineCap = "round";
   switch (s.type) {
     case "rect":
-      // Dimming outside the rectangles was already done together beforehand (dimOutside)
+      // Dimming outside the rectangles and ellipses was already done together beforehand (dimOutside)
       g.strokeRect(s.x * w, s.y * h, s.w * w, s.h * h);
+      break;
+    case "ellipse":
+      ellipsePath(g, s, w, h);
+      g.stroke();
       break;
     case "point": {
       const r = line * 4;

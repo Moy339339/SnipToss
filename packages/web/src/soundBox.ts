@@ -3,7 +3,7 @@ import type { Tool } from "./annotate";
 import { cssZoom } from "./cssZoom";
 import { shapeMarkup } from "./liveShape";
 
-// Drawing a mark on the sound. The tools work over a waveform exactly as over the picture: a rectangle is dragged out, a freehand line
+// Drawing a mark on the sound. The tools work over a waveform exactly as over the picture: a rectangle or an ellipse is dragged out, a freehand line
 // follows the hand, an arrow is pulled from its tail to its head, and any of them may start anywhere (on the waveform, beside it, or in
 // the canvas area outside a video's picture). Only what comes of it differs, because sound has a time and no place: the stretch of the
 // waveform the stroke covers gets the mark (a box), or the moment an arrow points at (a pin).
@@ -34,9 +34,9 @@ export interface SoundHost {
 export const soundHost: { current?: SoundHost } = {};
 
 /** The tools that draw a stroke on the sound (the pin is put with a click) */
-export type StrokeTool = "rect" | "pen" | "arrow";
+export type StrokeTool = "rect" | "ellipse" | "pen" | "arrow";
 export const strokeTool = (tool: Tool): StrokeTool | undefined =>
-  tool === "rect" || tool === "pen" || tool === "arrow" ? tool : undefined;
+  tool === "rect" || tool === "ellipse" || tool === "pen" || tool === "arrow" ? tool : undefined;
 
 /** Smaller than this (screen pixels) is a shaky click: the same sizes as for marks on the picture */
 const MIN_BOX = 6;
@@ -45,14 +45,14 @@ const MIN_ARROW = 8;
 /** The stroke as a shape in screen coordinates, as it is drawn while dragging. pts: from the press to where the hand is now */
 export function strokeShape(tool: StrokeTool, pts: readonly ScreenPt[]): Shape {
   const [a, b] = [pts[0], pts[pts.length - 1]];
-  if (tool === "rect")
-    return { type: "rect", x: Math.min(a[0], b[0]), y: Math.min(a[1], b[1]), w: Math.abs(b[0] - a[0]), h: Math.abs(b[1] - a[1]) };
+  if (tool === "rect" || tool === "ellipse")
+    return { type: tool, x: Math.min(a[0], b[0]), y: Math.min(a[1], b[1]), w: Math.abs(b[0] - a[0]), h: Math.abs(b[1] - a[1]) };
   if (tool === "arrow") return { type: "arrow", from: a, to: b };
   return { type: "path", points: pts as ScreenPt[] };
 }
 
 /**
- * What the stroke comes to on the waveform, if it reaches it at all. A rectangle or a freehand line: the stretch it covers, cut to the
+ * What the stroke comes to on the waveform, if it reaches it at all. A rectangle, an ellipse or a freehand line: the stretch it covers, cut to the
  * waveform's width (a freehand line too narrow to be a stretch is a moment, at its middle). An arrow: the moment its head is at
  */
 export function landing(tool: StrokeTool, pts: readonly ScreenPt[], band: DOMRect | undefined): Landing | undefined {
@@ -69,7 +69,7 @@ export function landing(tool: StrokeTool, pts: readonly ScreenPt[], band: DOMRec
   }
   const [left, right] = [inside(box.left), inside(box.right)];
   if (right - left >= MIN_BOX) return { left, right };
-  if (tool === "rect" || pts.length < 3) return undefined;
+  if (tool !== "pen" || pts.length < 3) return undefined;
   const mid = (left + right) / 2;
   return { left: mid, right: mid };
 }

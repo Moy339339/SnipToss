@@ -1,4 +1,4 @@
-import { formatTime, isLightMark, isMarkColor, shapesOf, type Annotation, type Drawing, type Shape } from "@sniptoss/core";
+import { formatTime, isLightMark, isMarkColor, numberPoint, shapesOf, type Annotation, type Drawing, type Shape } from "@sniptoss/core";
 import { dimOutside, drawChecker, drawShape, seekForCapture, snapshotScale, timeLabelSpot } from "./annotate";
 import { placeBadges, type BadgeRequest, type Box } from "./handoffBadges";
 import { gridColumns } from "./handoffPlan";
@@ -55,14 +55,14 @@ export function frameScale(size: Size, snapshotMax: number): number {
 }
 
 const centerOf = (s: Shape, w: number, h: number): { x: number; y: number } => {
-  const p = s.type === "arrow" ? s.from : s.type === "path" ? s.points[0] : [s.x, s.y];
+  const p = numberPoint(s) ?? [0, 0];
   return { x: p[0] * w, y: p[1] * h };
 };
 
 /**
  * One frame with its marks, drawn scale times its size. Every place of every numbered note gets the note's number in a circle of radius r:
- * on a rectangle's corner, an arrow's tail, a stroke's start, and right above a pinned point (the pin is a dot so what it points at stays
- * visible). dim: with a single marked note, the outside of its rectangles is dimmed like in its snapshot (not in a grid: frames of
+ * on a rectangle's corner, an ellipse's line, an arrow's tail, a stroke's start, and right above a pinned point (the pin is a dot so what it points at stays
+ * visible). dim: with a single marked note, the outside of its rectangles and ellipses is dimmed like in its snapshot (not in a grid: frames of
  * different brightness side by side would look like the video itself changes); with several notes nothing is dimmed
  */
 export function drawFrame(spec: FrameSpec, scale: number, r: number, dim = false): HTMLCanvasElement {

@@ -128,10 +128,12 @@ public class OverlayStateMachineTests
 
         public bool RecordMode { get; set; }
 
-        /// <summary>As CaptureSession: refused when switching to recording with something drawn, and every layer is told</summary>
+        public bool RecordingOn { get; set; } = true;
+
+        /// <summary>As CaptureSession: refused when switching to recording while it is turned off or with something drawn, and every layer is told</summary>
         public void SetMode(bool record)
         {
-            if (RecordMode == record || (record && State.Locked)) return;
+            if (RecordMode == record || (record && (!RecordingOn || State.Locked))) return;
             RecordMode = record;
             Log.Add(record ? "Mode record" : "Mode shot");
             State.ModeChanged();
@@ -511,7 +513,7 @@ public class OverlayStateMachineTests
         Assert.False(none.Host.RecordMode);
         Assert.Equal(new[] { "Mode record", "Mode shot" }, none.Host.Log);
 
-        // Selected: the bar is gone (the toolbar has the modes), and the key still switches; a tool in hand is put down for recording
+        // Selected: the bar is gone, and the key still switches; a tool in hand is put down for recording
         var a = new Layer().Selected();
         Assert.False(a.State.ModeBarVisible);
         a.State.ChooseTool(Tool.Rect);
@@ -520,7 +522,7 @@ public class OverlayStateMachineTests
         Assert.Equal(Tool.None, a.State.Tool);
         Assert.NotNull(a.State.Sel);
 
-        // A mark belongs to the still picture: recording would lose it, so the button and the key do nothing
+        // A mark belongs to the still picture: recording would lose it, so the key does nothing
         var b = new Layer().Selected();
         b.State.ChooseTool(Tool.Rect);
         b.Drag((250, 250), (300, 300));
@@ -533,6 +535,23 @@ public class OverlayStateMachineTests
         // Undone: the selection is clean again
         b.State.Undo();
         Assert.True(b.State.CanRecord);
+    }
+
+    [Fact]
+    public void With_recording_turned_off_there_is_no_mode_bar_and_V_does_nothing()
+    {
+        var a = new Layer();
+        a.Host.RecordingOn = false;
+        Assert.False(a.State.ModeBarVisible);
+        Assert.False(a.State.CanRecord);
+        Assert.False(a.Press(Key.V));
+        a.Selected();
+        Assert.False(a.Press(Key.V));
+        a.State.SetMode(true);
+        Assert.False(a.Host.RecordMode);
+        // The rest of the capture is as ever
+        Assert.True(a.Press(Key.R));
+        Assert.Equal(Tool.Rect, a.State.Tool);
     }
 
     [Fact]

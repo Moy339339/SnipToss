@@ -89,9 +89,21 @@ export function clipRect(a: Pt, b: Pt): Extract<Shape, { type: "rect" }> | undef
 }
 
 /**
+ * Shift held while a rectangle or an ellipse is drawn from o to p (normalized; w and h are the frame's size): the corner that makes it a square
+ * or a circle. The side is the longer of the two, but never past the frame, or the part inside the frame would not be a square (the capture
+ * overlay does the same, SquareCorner in app/Capture/OverlayGeometry.cs)
+ */
+export function squareCorner(o: Pt, p: Pt, w: number, h: number): Pt {
+  const [dx, dy] = [p[0] >= o[0] ? 1 : -1, p[1] >= o[1] ? 1 : -1];
+  const longer = Math.max(Math.abs(p[0] - o[0]) * w, Math.abs(p[1] - o[1]) * h);
+  const side = Math.max(0, Math.min(longer, (dx > 0 ? 1 - o[0] : o[0]) * w, (dy > 0 ? 1 - o[1] : o[1]) * h));
+  return [o[0] + (dx * side) / w, o[1] + (dy * side) / h];
+}
+
+/**
  * Whether the point p (normalized coordinates) hits the mark: w and h are the frame's current size in screen pixels, and slop is how many pixels
- * from the line still count. Distances are measured on screen, so the mark is equally easy to hit at any zoom. A rectangle only counts by its edges,
- * or its inside too when filled (a selected rectangle can be dragged by its whole body);
+ * from the line still count. Distances are measured on screen, so the mark is equally easy to hit at any zoom. A rectangle or an ellipse only counts by
+ * its line, or its inside too when filled (a selected one can be dragged by its whole body);
  * points (pins) are drawn as buttons and are not handled here
  */
 export function shapeHit(s: Shape, p: Pt, w: number, h: number, slop: number, filled = false): boolean {
@@ -102,12 +114,43 @@ export function shapeHit(s: Shape, p: Pt, w: number, h: number, slop: number, fi
       if (filled && p[0] >= l && p[0] <= r && p[1] >= t && p[1] <= b) return true;
       return near([l, t], [r, t]) || near([r, t], [r, b]) || near([r, b], [l, b]) || near([l, b], [l, t]);
     }
+    case "ellipse": {
+      // From the center, in screen pixels; at: how far out the point is, 1 = on the line
+      const [rx, ry] = [Math.max((s.w * w) / 2, 1), Math.max((s.h * h) / 2, 1)];
+      const [dx, dy] = [(p[0] - s.x - s.w / 2) * w, (p[1] - s.y - s.h / 2) * h];
+      const at = Math.hypot(dx / rx, dy / ry);
+      if (at <= 1 && filled) return true;
+      // The distance to the line to a first approximation, |f| / |∇f| (exact for a circle)
+      return at > 0 && Math.abs(at - 1) / (Math.hypot(dx / rx ** 2, dy / ry ** 2) / at) <= slop;
+    }
     case "arrow":
       return near(s.from, s.to);
     case "path":
       return pathRuns(s).some((run) => run.some((q, i) => near(q, run[Math.min(i + 1, run.length - 1)])));
     default:
       return false;
+  }
+}
+
+/**
+ * Where the number of a place goes: the top left corner of a rectangle, on the line of an ellipse at its upper left (the corner of its box is
+ * off the line), the tail of an arrow, the first point of a freehand stroke, the point itself. undefined: a shape this version does not know
+ */
+export function numberPoint(s: Shape): Pt | undefined {
+  switch (s.type) {
+    case "rect":
+    case "point":
+      return [s.x, s.y];
+    case "ellipse": {
+      const in45 = (1 - Math.SQRT1_2) / 2;
+      return [s.x + s.w * in45, s.y + s.h * in45];
+    }
+    case "arrow":
+      return s.from;
+    case "path":
+      return s.points[0];
+    default:
+      return undefined;
   }
 }
 
@@ -134,7 +177,8 @@ export function roundShape(s: Shape, w: number, h: number): Shape {
   const ry = (v: number) => Math.round(v * ky) / ky;
   switch (s.type) {
     case "rect":
-      return keepColor(s, { type: "rect", x: rx(s.x), y: ry(s.y), w: rx(s.w), h: ry(s.h) });
+    case "ellipse":
+      return keepColor(s, { type: s.type, x: rx(s.x), y: ry(s.y), w: rx(s.w), h: ry(s.h) });
     case "point":
       return keepColor(s, { type: "point", x: rx(s.x), y: ry(s.y) });
     case "arrow":

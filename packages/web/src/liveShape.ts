@@ -10,7 +10,7 @@ export function screenWidth(px: number) {
 
 /**
  * SVG string for the preview while dragging (drawn the same way as ShapeView): the line in the mark color on a dark casing. A rectangle
- * is a solid frame, as it is in the capture overlay and once it is placed. Coordinates are 0–1 of a w × h area (pass 1 × 1 for
+ * or an ellipse is a solid frame, as it is in the capture overlay and once it is placed. Coordinates are 0–1 of a w × h area (pass 1 × 1 for
  * coordinates already in the SVG's own units)
  */
 export function shapeMarkup(s: Shape, w: number, h: number, color: string, width: number): string {
@@ -18,6 +18,9 @@ export function shapeMarkup(s: Shape, w: number, h: number, color: string, width
   switch (s.type) {
     case "rect":
       geo = `<rect x="${s.x * w}" y="${s.y * h}" width="${s.w * w}" height="${s.h * h}"`;
+      break;
+    case "ellipse":
+      geo = `<ellipse cx="${(s.x + s.w / 2) * w}" cy="${(s.y + s.h / 2) * h}" rx="${(s.w / 2) * w}" ry="${(s.h / 2) * h}"`;
       break;
     case "arrow":
       geo = `<line x1="${s.from[0] * w}" y1="${s.from[1] * h}" x2="${s.to[0] * w}" y2="${s.to[1] * h}"`;

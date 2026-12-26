@@ -125,6 +125,12 @@ export const RectIcon = () => (
     <rect x="2.5" y="3.5" width="11" height="9" rx="1.5" />
   </I>
 );
+/** The same size on the toolbar as the rectangle next to it, and the ellipse of the capture overlay (Icons.Ellipse) */
+export const EllipseIcon = () => (
+  <I>
+    <ellipse cx="8" cy="8" rx="5.75" ry="4.75" />
+  </I>
+);
 export const PenIcon = () => (
   <I>
     <path d="M2.5 12.5c2.5-1 3-6 5.5-6s1.5 4 3.5 4 2-3 2-3" />

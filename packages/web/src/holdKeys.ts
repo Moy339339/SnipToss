@@ -7,13 +7,13 @@ import { handHold, isTypingTarget } from "./pan";
 
 // "Hold" tool keys (split out of Workspace): useKeys only handles key presses, so keydown / keyup are attached separately here.
 // Holding the Hand key (H) = temporary Hand tool, and releasing returns to the previous tool; tapping it = properly switch to the Hand tool (pan.ts).
-// Holding a drawing tool's key (C / R / B / A) = hold mode (hold.ts): the press switches the tool as usual through Workspace's shortcuts, and
+// Holding a drawing tool's key (C / R / O / B / A) = hold mode (hold.ts): the press switches the tool as usual through Workspace's shortcuts, and
 // this code only records "held" and decides on release whether to return to Select.
 // Only keys without modifiers can be held this way (holding Ctrl while drawing means something else); the keys follow Settings → Keyboard
 // Shortcuts. The release is matched by the physical key (e.code) the hold started with: the modifiers may have changed by then
 
-/** The drawing tools that can be held (point / rectangle / pen / arrow) */
-export const HOLD_TOOL_COMMANDS: CommandId[] = ["tool.point", "tool.rect", "tool.pen", "tool.arrow"];
+/** The drawing tools that can be held (point / rectangle / ellipse / pen / arrow) */
+export const HOLD_TOOL_COMMANDS: CommandId[] = ["tool.point", "tool.rect", "tool.ellipse", "tool.pen", "tool.arrow"];
 
 /** The keys of these commands that can be held: the ones without modifiers */
 export function holdableKeys(ids: CommandId[], bindings: Bindings): string[] {

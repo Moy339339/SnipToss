@@ -10,6 +10,7 @@ import {
   roundShape,
   SCHEMA,
   shapeHit,
+  squareCorner,
   type Pt,
 } from "../src/index.js";
 
@@ -107,6 +108,19 @@ describe("clipPolyline", () => {
   });
 });
 
+describe("squareCorner: Shift while drawing a rectangle or an ellipse", () => {
+  // The frame is 1000 × 500 pixels
+  const corner = (o: [number, number], p: [number, number]) => squareCorner(o, p, 1000, 500).map((v, i) => Math.round(v * [1000, 500][i]));
+  it("the side is the longer of the two, in pixels, in the direction of the drag", () => {
+    expect(corner([0.1, 0.2], [0.3, 0.3])).toEqual([300, 300]); // 200 × 50 → 200
+    expect(corner([0.5, 0.8], [0.45, 0.4])).toEqual([300, 200]); // up and to the left, 50 × 200 → 200
+  });
+  it("it never goes past the frame", () => {
+    expect(corner([0.1, 0.6], [0.9, 0.7])).toEqual([300, 500]);
+    expect(corner([0.05, 0.9], [0, 0])).toEqual([0, 400]);
+  });
+});
+
 describe("clipRect", () => {
   it("is intersected with the frame", () => {
     const r = clipRect([-0.2, 0.3], [0.4, 1.4])!;
@@ -193,6 +207,25 @@ describe("shapeHit: decides by screen distance whether a mark was hit", () => {
     expect(hit(rect, 300, 200)).toBe(false);
     expect(hit(rect, 300, 200, true)).toBe(true);
     expect(hit(rect, 600, 200, true)).toBe(false);
+  });
+
+  it("ellipse: within 7 pixels of either side of its line counts, its corners and its inside do not; with filled the inside counts too", () => {
+    const ellipse = { ...rect, type: "ellipse" } as const; // center 300,200, 200 × 100 to its line
+    for (const [x, y] of [
+      [300, 100],
+      [300, 106],
+      [300, 94],
+      [500, 200],
+      [94, 200],
+      [441, 271], // on the diagonal: 200·cos 45°, 100·sin 45°
+    ])
+      expect(hit(ellipse, x, y)).toBe(true);
+    expect(hit(ellipse, 300, 109)).toBe(false);
+    expect(hit(ellipse, 300, 200)).toBe(false);
+    expect(hit(ellipse, 300, 200, true)).toBe(true);
+    // A corner of its box is outside, filled or not
+    expect(hit(ellipse, 100, 100)).toBe(false);
+    expect(hit(ellipse, 110, 110, true)).toBe(false);
   });
 
   it("an arrow counts only along its segment, not beyond its ends", () => {

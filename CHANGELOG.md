@@ -6,6 +6,20 @@ The annotation data format has its own version (`"schema": "sniptoss/5"`); its h
 
 ## [Unreleased]
 
+## [1.8.0] — 2026-12-26
+
+This version is for Windows and Mac.
+
+### Added
+
+- Ellipse in the main window, next to the rectangle on the toolbar and in the Annotate menu (`O`), with notes, colors, moving and resizing as for a rectangle. In the notes file it is the new shape `ellipse`; the text for AI describes the region it goes around, as in Screen Capture.
+- Hold `Shift` while drawing a rectangle or an ellipse for a square or a circle, as in Screen Capture.
+- Windows: Settings → Screen Capture → Enable screen recording. Turn it off and recording is gone from the capture overlay, the menus, the tray and the shortcut lists, and its shortcut is free for other programs.
+
+### Changed
+
+- Windows, Screen Capture: the toolbar under a selection no longer starts with Screenshot and Recording, where one was easily clicked instead of a drawing tool. Choose on the bar at the top of the screen before selecting, or press `V` at any time.
+
 ## [1.7.2] — 2026-12-26
 
 This version is for Windows and Mac.
@@ -294,6 +308,7 @@ First public release.
 - Portable version: with a `data` folder next to the app, all data stays in it and the registry is never touched.
 - Command-line tool `sniptoss` (list, review, resolve, wontfix); its messages follow the system display language.
 
+[1.8.0]: https://github.com/Moy339339/SnipToss/releases/tag/v1.8.0
 [1.7.2]: https://github.com/Moy339339/SnipToss/releases/tag/v1.7.2
 [1.7.1]: https://github.com/Moy339339/SnipToss/releases/tag/v1.7.1
 [1.7.0]: https://github.com/Moy339339/SnipToss/releases/tag/v1.7.0

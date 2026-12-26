@@ -49,6 +49,8 @@ export interface Material {
 /** Coordinates are normalized to 0–1, origin at the top left */
 export type Shape = (
   | { type: "rect"; x: number; y: number; w: number; h: number }
+  /** From 1.8.0: the ellipse that fits in this box */
+  | { type: "ellipse"; x: number; y: number; w: number; h: number }
   | { type: "point"; x: number; y: number }
   | { type: "arrow"; from: [number, number]; to: [number, number] }
   /**

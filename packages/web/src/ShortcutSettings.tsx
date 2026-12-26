@@ -11,6 +11,7 @@ import {
   keyParts,
   keysOf,
   keySearchText,
+  RECORDING_COMMANDS,
   type Bindings,
   type Command,
 } from "./commands";
@@ -56,10 +57,12 @@ export interface GlobalKey {
 
 /**
  * globals: the global shortcuts by command id; a global command without one is not listed (the settings it is kept in are not read yet).
+ * recording: screen recording is offered (its commands are not listed while it is turned off).
  * onRecording: a key is being recorded (Esc then cancels the recording instead of closing Settings)
  */
 export function ShortcutSettings(props: {
   globals: Partial<Record<string, GlobalKey>>;
+  recording: boolean;
   onRecording: (on: boolean) => void;
   head: HeadSlots;
 }) {
@@ -112,7 +115,9 @@ export function ShortcutSettings(props: {
   };
   const groups = COMMAND_GROUPS.map((g) => ({
     g,
-    items: commands.filter((x) => x.group === g && (!x.global || props.globals[x.id]) && matches(x)),
+    items: commands.filter(
+      (x) => x.group === g && (!x.global || props.globals[x.id]) && (props.recording || !RECORDING_COMMANDS.includes(x.id)) && matches(x),
+    ),
   })).filter((x) => x.items.length > 0);
   const anyChanged = commands.some((x) => isChanged(x, bindings));
 

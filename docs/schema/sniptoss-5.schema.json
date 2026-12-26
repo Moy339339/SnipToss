@@ -124,6 +124,14 @@
           }
         },
         {
+          "if": { "properties": { "type": { "const": "ellipse" } } },
+          "then": {
+            "description": "Optional shape (from 1.8.0): the ellipse that fits in the box x, y, w, h",
+            "required": ["x", "y", "w", "h"],
+            "properties": { "x": { "$ref": "#/$defs/unit" }, "y": { "$ref": "#/$defs/unit" }, "w": { "$ref": "#/$defs/unit" }, "h": { "$ref": "#/$defs/unit" } }
+          }
+        },
+        {
           "if": { "properties": { "type": { "const": "point" } } },
           "then": { "required": ["x", "y"], "properties": { "x": { "$ref": "#/$defs/unit" }, "y": { "$ref": "#/$defs/unit" } } }
         },

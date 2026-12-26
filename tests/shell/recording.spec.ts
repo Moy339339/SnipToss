@@ -30,8 +30,8 @@ type State = { open: boolean; overlays: Layer[] };
 const OFF = -20000;
 const ONE = [{ x: OFF, y: OFF, width: 1280, height: 720, scale: 1 }];
 const TWO = [...ONE, { x: OFF + 1280, y: OFF, width: 1280, height: 720, scale: 1 }];
-/** Recording chosen with a region selected: the toolbar is the two modes, cancel and Start Recording */
-const RECORD_BAR = ["mode-shot", "mode-record", "cancel", "start"];
+/** Recording chosen with a region selected: the toolbar is cancel and Start Recording (the modes are chosen on the mode bar, not here) */
+const RECORD_BAR = ["cancel", "start"];
 /** Switch to recording with V and start it with Enter, as the keyboard does it */
 const RECORD = [
   { op: "key", key: "V" },
@@ -61,13 +61,19 @@ const state = (shell: Shell) => shell.ask<State>("debugCaptureState");
 const run = (shell: Shell, ops: Record<string, unknown>[]) => shell.ask<{ state: State }>("debugCaptureDo", { monitor: 0, ops });
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** Opens the capture overlay on a fake monitor and drags out a selection (default 200,200 → 601,501: odd sizes, to see them made even) */
-async function select(shell: Shell, o: { via?: "hotkey" | "button"; from?: number[]; to?: number[] } = {}) {
+/**
+ * Opens the capture overlay on a fake monitor and drags out a selection (default 200,200 → 601,501: odd sizes, to see them made even).
+ * record: Recording is clicked on the mode bar first
+ */
+async function select(shell: Shell, o: { via?: "hotkey" | "button"; from?: number[]; to?: number[]; record?: boolean } = {}) {
   await shell.ask("debugCaptureFake", { monitors: ONE, windows: [], cursor: null });
   if (o.via === "button") await shell.callHost("captureStart");
   else await shell.ask("debugHotkey");
   await waitFor("the capture overlay to appear", async () => (await state(shell)).open);
-  await run(shell, [{ op: "drag", from: o.from ?? [200, 200], to: o.to ?? [601, 501] }]);
+  await run(shell, [
+    ...(o.record ? [{ op: "click", id: "bar-record" }] : []),
+    { op: "drag", from: o.from ?? [200, 200], to: o.to ?? [601, 501] },
+  ]);
 }
 
 const recordingsDir = (shell: Shell) => join(shell.temp, "recordings");
@@ -76,13 +82,10 @@ test("Record: the overlay closes, the selection is recorded behind a frame and a
   shell,
 }) => {
   await shell.launch();
-  await select(shell);
-  const before = (await state(shell)).overlays[0];
-  expect(before.buttons.find((b) => b.id === "mode-record")).toMatchObject({ name: "录屏（V）", on: false, enabled: true });
-  await run(shell, [{ op: "click", id: "mode-record" }]);
+  await select(shell, { record: true });
   const chosen = (await state(shell)).overlays[0];
+  expect(chosen.mode).toBe("record");
   expect(chosen.buttons.map((b) => b.id)).toEqual(RECORD_BAR);
-  expect(chosen.buttons.find((b) => b.id === "mode-record")!.on).toBe(true);
   expect((await state(shell)).open).toBe(true);
   await run(shell, [{ op: "click", id: "start" }]);
   expect((await state(shell)).open).toBe(false);
@@ -173,12 +176,9 @@ test("Pause stops the clock and Resume carries on; the capture hotkey ends the r
 
 test("Discard throws the file away and brings back the main window hidden for the capture", async ({ shell }) => {
   await shell.launch();
-  await select(shell, { via: "button" });
+  await select(shell, { via: "button", record: true });
   expect(shell.windowInfo()).toBeUndefined();
-  await run(shell, [
-    { op: "click", id: "mode-record" },
-    { op: "click", id: "start" },
-  ]);
+  await run(shell, [{ op: "click", id: "start" }]);
   await waitFor("recording to start", async () => (await recording(shell)).elapsedMs > 200);
   // Still hidden while recording: it comes back when the recording ends, not when the overlay closes
   expect(shell.windowInfo()).toBeUndefined();
@@ -190,7 +190,7 @@ test("Discard throws the file away and brings back the main window hidden for th
   expect(existsSync(recordingsDir(shell)) ? readdirSync(recordingsDir(shell)) : []).toEqual([]);
 });
 
-test("Once something is drawn the selection belongs to the still picture: Record is grayed out and its key does nothing", async ({ shell }) => {
+test("Once something is drawn the selection belongs to the still picture: the key that switches to recording does nothing", async ({ shell }) => {
   await shell.launch();
   await select(shell);
   await run(shell, [
@@ -200,8 +200,7 @@ test("Once something is drawn the selection belongs to the still picture: Record
   ]);
   const s = (await state(shell)).overlays[0];
   expect(s.locked).toBe(true);
-  expect(s.buttons.find((b) => b.id === "mode-record")!.enabled).toBe(false);
-  await run(shell, [{ op: "key", key: "V" }, { op: "click", id: "mode-record" }]);
+  await run(shell, [{ op: "key", key: "V" }]);
   const after = (await state(shell)).overlays[0];
   expect(after.mode).toBe("shot");
   expect(after.buttons.some((b) => b.id === "done")).toBe(true);
@@ -209,7 +208,7 @@ test("Once something is drawn the selection belongs to the still picture: Record
   expect((await recording(shell)).recording).toBe(false);
 });
 
-test("Screenshot or recording: before selecting, a bar at the top of the display the mouse is on says which and switches it (V too); selecting puts it away and the toolbar starts with the same two; back to a screenshot brings the tools back", async ({
+test("Screenshot or recording: before selecting, a bar at the top of the display the mouse is on says which and switches it (V too); selecting puts it away and the toolbar has no modes on it; V still switches, and back to a screenshot brings the tools back", async ({
   shell,
 }) => {
   await shell.launch();
@@ -241,9 +240,10 @@ test("Screenshot or recording: before selecting, a bar at the top of the display
   expect(a.modeBar).toBeNull();
   expect(a.buttons.map((x) => x.id)).toEqual(RECORD_BAR);
   // Back to a screenshot: the tools are there again and work; the selection stays
-  await run(shell, [{ op: "click", id: "mode-shot" }, { op: "key", key: "R" }]);
+  await run(shell, [{ op: "key", key: "V" }, { op: "key", key: "R" }]);
   a = (await state(shell)).overlays[0];
   expect(a.mode).toBe("shot");
+  expect(a.buttons.some((x) => /record|shot/.test(x.id))).toBe(false);
   expect(a.tool).toBe("rect");
   expect(a.sel).toMatchObject({ x: 200, y: 200, width: 400, height: 300 });
   // To recording again: the tool in hand is put down
@@ -329,6 +329,47 @@ test("The bar's sound buttons switch system sound and the microphone while recor
   await recording(shell, "discard");
 });
 
+test("Recording turned off in Settings: no mode bar, V and Record Screen… only ever give a screenshot, the tray has no entry and the recording hotkey is given back; on again, all of it is there, the hotkey included", async ({
+  shell,
+}) => {
+  await shell.launch();
+  const tray = () => shell.ask<{ items: { text: string; shortcut: string }[] }>("debugTray");
+  const set = (a: Record<string, unknown>) =>
+    shell.ask<{ recordOn: boolean; recordHotkey: string; recordHotkeyError: string | null }>("setCaptureSettings", a);
+  const key = "Ctrl+Alt+Shift+F7";
+  expect(await set({ recordHotkey: key })).toMatchObject({ recordOn: true, recordHotkey: key, recordHotkeyError: null });
+  expect((await tray()).items[1]).toMatchObject({ text: "录屏" });
+  expect((await tray()).items[1].shortcut).not.toBe("");
+
+  expect(await set({ recordOn: false })).toMatchObject({ recordOn: false, recordHotkey: key, recordHotkeyError: null });
+  await waitFor("the setting to be saved", () => settingsOf(shell).Capture.RecordOn === false);
+  expect((await tray()).items.map((i) => i.text)).not.toContain("录屏");
+  // The keys are free: another use of them works (the capture hotkey takes them, and gives them back)
+  const was = (await shell.ask<{ hotkey: string }>("captureSettings")).hotkey;
+  expect(await set({ hotkey: key })).toMatchObject({ hotkey: key, hotkeyError: null });
+  await set({ hotkey: was });
+
+  await shell.ask("debugCaptureFake", { monitors: ONE, windows: [], cursor: null });
+  await shell.callHost("recordStart"); // no entry calls it; it would be a plain capture
+  await waitFor("the capture overlay to appear", async () => (await state(shell)).open);
+  let s = (await state(shell)).overlays[0];
+  expect([s.mode, s.modeBar, s.buttons]).toEqual(["shot", null, []]);
+  await run(shell, [{ op: "key", key: "V" }, { op: "drag", from: [200, 200], to: [600, 500] }, { op: "key", key: "V" }]);
+  s = (await state(shell)).overlays[0];
+  expect(s.mode).toBe("shot");
+  expect(s.buttons.some((b) => b.id === "done")).toBe(true);
+  await run(shell, [{ op: "key", key: "Escape" }]);
+  await waitFor("the overlay to close", async () => !(await state(shell)).open);
+
+  expect(await set({ recordOn: true })).toMatchObject({ recordOn: true, recordHotkey: key, recordHotkeyError: null });
+  expect((await tray()).items[1]).toMatchObject({ text: "录屏" });
+  expect((await tray()).items[1].shortcut).not.toBe("");
+  await shell.ask("debugHotkey", { which: "record" });
+  await waitFor("the capture overlay to appear again", async () => (await state(shell)).open);
+  expect((await state(shell)).overlays[0].mode).toBe("record");
+  await run(shell, [{ op: "key", key: "Escape" }]);
+});
+
 test("Record Screen… opens Screen Capture with Recording chosen: the overlay only selects, Enter starts, and the recording shortcut ends it", async ({ shell }) => {
   await shell.launch();
   await shell.ask("debugCaptureFake", { monitors: ONE, windows: [], cursor: null });
@@ -340,10 +381,8 @@ test("Record Screen… opens Screen Capture with Recording chosen: the overlay o
   expect(s.buttons.find((b) => b.id === "bar-record")!.on).toBe(true);
   await run(shell, [{ op: "drag", from: [200, 200], to: [600, 500] }]);
   s = (await state(shell)).overlays[0];
-  // No drawing tools: the two modes, cancel and the one button that starts
+  // No drawing tools: cancel and the one button that starts
   expect(s.buttons.map((b) => [b.id, b.name])).toEqual([
-    ["mode-shot", "截图（V）"],
-    ["mode-record", "录屏（V）"],
     ["cancel", "取消截屏（Esc）"],
     ["start", "开始录制"],
   ]);

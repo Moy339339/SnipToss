@@ -1,8 +1,8 @@
 import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { useIntl } from "react-intl";
 import { fixedCaps } from "./commandKeys";
-import { activeKeys, COMMAND_GROUPS, commandById, commandsFor, keyCaps, keysOf, type Command } from "./commands";
-import { call, inHost } from "./host";
+import { activeKeys, COMMAND_GROUPS, commandById, commandsFor, keyCaps, keysOf, RECORDING_COMMANDS, type Command } from "./commands";
+import { call, inHost, recordsScreen } from "./host";
 import { hotkeyParts, keycaps } from "./hotkey";
 import { KeepPunctuation } from "./KeepPunctuation";
 import { usePrefs } from "./prefs";
@@ -59,10 +59,15 @@ export function ShortcutHelp({ onClose }: { onClose: () => void }) {
   const bindings = prefs.keybindings;
   /** The global shortcuts, which the shell keeps with the capture settings, by command ("" = none) */
   const [globals, setGlobals] = useState<Partial<Record<string, string>>>({});
+  /** Screen recording is offered: its keys are not listed while it is turned off */
+  const [records, setRecords] = useState(true);
   useEffect(() => {
     if (!inHost) return;
     call("captureSettings")
-      .then((s) => setGlobals({ "capture.start": s.hotkey, "capture.startRecord": s.recordHotkey }))
+      .then((s) => {
+        setGlobals({ "capture.start": s.hotkey, "capture.startRecord": s.recordHotkey });
+        setRecords(recordsScreen(s));
+      })
       .catch(() => {});
   }, []);
 
@@ -82,7 +87,7 @@ export function ShortcutHelp({ onClose }: { onClose: () => void }) {
   const groups = COMMAND_GROUPS.map((g) => ({
     g,
     rows: commandsFor()
-      .filter((x) => x.group === g)
+      .filter((x) => x.group === g && (records || !RECORDING_COMMANDS.includes(x.id)))
       .flatMap((cmd) => {
         const caps = capsOf(cmd);
         return caps ? [{ cmd, caps }] : [];

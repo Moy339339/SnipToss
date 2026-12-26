@@ -5,7 +5,7 @@
 // while a key is held doesn't take focus until release: otherwise the held letter would be typed into the input box repeatedly, and an
 // IME would pop up candidates. This part runs whether or not hold mode is on (when it is off, release just doesn't return to Select).
 
-// Which keys can be held: those of the point / rectangle / pen / arrow tools without modifiers (holdKeys.ts, following Settings →
+// Which keys can be held: those of the point / rectangle / ellipse / pen / arrow tools without modifiers (holdKeys.ts, following Settings →
 // Keyboard Shortcuts; switching tools itself is still handled by Workspace's shortcuts).
 
 /** The tool key currently held (KeyboardEvent.code, e.g. "KeyC"); empty = none held */

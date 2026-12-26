@@ -630,8 +630,6 @@ test("Toolbar: right-aligned under the selection, above it when there's no room 
   expect(o.toolbar!.x + o.toolbar!.width).toBe(600);
   expect(o.toolbar!.y).toBe(508);
   expect(o.buttons.filter((b) => !b.id.startsWith("size") && !b.id.startsWith("color")).map((b) => [b.id, b.name])).toEqual([
-    ["mode-shot", "截图（V）"],
-    ["mode-record", "录屏（V）"],
     ["rect", "矩形（R）"],
     ["ellipse", "椭圆（O）"],
     ["arrow", "箭头（A）"],

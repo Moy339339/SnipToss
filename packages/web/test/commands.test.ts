@@ -37,12 +37,16 @@ describe("the command table", () => {
     expect(ids.filter((id) => !(id in c))).toEqual([]);
   });
   it.each([false, true])("no two commands take the same key where both act (mac: %s)", (mac) => {
+    // A bare O ends the time range only while a note on a video is being written and the caret is not in its text: the note box takes the
+    // key first (Composer). Everywhere else it picks the ellipse
+    const known = ["tool.ellipse O play.rangeOut", "play.rangeOut O tool.ellipse"];
     const commands = commandsFor(mac);
     const clashes = commands
       .filter((x) => !x.fixed)
       .flatMap((x) =>
         activeKeys(x, {}).flatMap((k) => (clashOf(x, k, {}, commands) ? [`${x.id} ${k} ${clashOf(x, k, {}, commands)!.id}`] : [])),
-      );
+      )
+      .filter((clash) => !known.includes(clash));
     expect(clashes).toEqual([]);
   });
   it("the shell's capture overlay has the same changeable commands and default keys as the table (app/Capture/CaptureKeys.cs)", () => {
@@ -172,7 +176,7 @@ describe("keys of commands", () => {
     expect(withShortcut("Settings", [""])).toBe("Settings");
   });
   it("only keys without modifiers can be held", () => {
-    expect(holdableKeys(HOLD_TOOL_COMMANDS, {})).toEqual(["C", "R", "B", "A"]);
+    expect(holdableKeys(HOLD_TOOL_COMMANDS, {})).toEqual(["C", "R", "O", "B", "A"]);
     expect(holdableKeys(["tool.hand"], { "tool.hand": ["Ctrl+H", "G"] })).toEqual(["G"]);
     expect(holdableKeys(["tool.hand"], { "tool.hand": [] })).toEqual([]);
   });

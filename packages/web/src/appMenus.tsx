@@ -163,6 +163,7 @@ export const TOOLS: { tool: Tool; command: CommandId }[] = [
   { tool: "hand", command: "tool.hand" },
   { tool: "point", command: "tool.point" },
   { tool: "rect", command: "tool.rect" },
+  { tool: "ellipse", command: "tool.ellipse" },
   { tool: "pen", command: "tool.pen" },
   { tool: "arrow", command: "tool.arrow" },
 ];

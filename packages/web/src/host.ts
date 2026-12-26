@@ -341,8 +341,10 @@ export interface CaptureSettings {
   autostart: boolean;
   /**
    * Screen recording (Windows; absent on the Mac, whose shell does not record yet, and the UI then shows none of it).
+   * recordOn: it is offered (recordsScreen); false = turned off in Settings, only screenshots
    * recordHotkey: the global shortcut that goes straight to recording, "" = none (the default)
    */
+  recordOn?: boolean;
   recordHotkey?: string;
   /** Why the recording shortcut could not be registered; null = fine */
   recordHotkeyError?: string | null;
@@ -355,6 +357,9 @@ export interface CaptureSettings {
   /** Mac: whether macOS lets the app record the screen, read when the settings are asked for. Absent on Windows, which needs no permission */
   screenAccess?: boolean;
 }
+
+/** Whether screen recording is offered: the shell can record, and it is not turned off in Settings → Screen Capture. If not, nothing in the UI names it */
+export const recordsScreen = (c: CaptureSettings) => c.recordSystemSound !== undefined && c.recordOn !== false;
 
 /**
  * A version newer than the current one (app/Updates.cs): version is a semantic version number (1.0.0-beta.70), url is the download page

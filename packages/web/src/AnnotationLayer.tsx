@@ -1,4 +1,4 @@
-import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useContext, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useIntl } from "react-intl";
 import {
@@ -7,11 +7,13 @@ import {
   clipSegment,
   isMarkColor,
   keepColor,
+  numberPoint,
   pathFromRuns,
   pathRuns,
   roundShape,
   shapeHit,
   shapesOf,
+  squareCorner,
   type Annotation,
   type Shape,
 } from "@sniptoss/core";
@@ -74,7 +76,7 @@ interface Edit {
 }
 
 /** Drawing tools: pressing on the canvas draws */
-const DRAW_TOOLS: Tool[] = ["point", "rect", "pen", "arrow"];
+const DRAW_TOOLS: Tool[] = ["point", "rect", "ellipse", "pen", "arrow"];
 
 export function AnnotationLayer(props: {
   /** Drawn size: layout and whole-pixel snapping use it */
@@ -142,6 +144,8 @@ export function AnnotationLayer(props: {
    * and reaches the waveform under it, so it marks the sound there instead of the picture (soundBox.ts)
    */
   const drawing = useRef<{ tool: Tool; start: Pt; points: Pt[]; screen: ScreenPt[]; sound?: Landing } | undefined>(undefined);
+  /** Shift is held (read from every pointer event, and from the key itself while the mouse stands still) */
+  const shift = useRef(false);
   const edit = useRef<Edit | undefined>(undefined);
   const [preview, setPreview] = useState<{ id: string; part: number; shape: Shape }>();
   const previewRef = useRef(preview);
@@ -190,6 +194,11 @@ export function AnnotationLayer(props: {
   };
   /** Coordinates for drawing a new mark: freehand doesn't snap to whole pixels, and all keep the part outside the canvas */
   const drawPoint = (tool: Tool, x: number, y: number) => toNorm(x, y, tool !== "pen", true);
+  /** The same for where a drag is now: with Shift held a rectangle becomes a square and an ellipse a circle, as in the capture overlay */
+  const dragPoint = (tool: Tool, start: Pt, x: number, y: number) => {
+    const p = drawPoint(tool, x, y);
+    return shift.current && (tool === "rect" || tool === "ellipse") ? squareCorner(start, p, w, h) : p;
+  };
 
   // ---------- Pixel readout: next to the pointer while drawing, moving or dragging ----------
   const showReadout = (at: Pt, [main, sub]: Reading) => {
@@ -256,7 +265,7 @@ export function AnnotationLayer(props: {
   const moveDraw = (x: number, y: number) => {
     const d = drawing.current;
     if (!d) return;
-    const p = drawPoint(d.tool, x, y);
+    const p = dragPoint(d.tool, d.start, x, y);
     if (d.tool === "pen" && screenDist(d.points[d.points.length - 1], p) >= 2) d.points.push(p);
     if (soundFrame(d, x, y)) return;
     renderLive(d.tool, d.start, p, d.points);
@@ -272,7 +281,7 @@ export function AnnotationLayer(props: {
       return soundHost.current!.commit(d.sound!);
     }
     paintStroke();
-    const p = drawPoint(d.tool, x, y);
+    const p = dragPoint(d.tool, d.start, x, y);
     const shape = recorded(d.tool, d.start, p, d.points);
     if (!shape) {
       // Entirely outside the canvas, or so small it counts as a shaky hand. Without a drag at all it was a click on blank space: the same
@@ -291,6 +300,23 @@ export function AnnotationLayer(props: {
       bottom: lr.top + b * lr.height,
     });
   };
+  /** Shift pressed or let go in the middle of a drag: the shape follows at once, without waiting for the mouse to move */
+  const onShift = useEffectEvent((e: PointerEvent | KeyboardEvent) => {
+    const down = e instanceof KeyboardEvent && e.key === "Shift" ? e.type === "keydown" : e.shiftKey;
+    if (shift.current === down) return;
+    shift.current = down;
+    const d = drawing.current;
+    if (d && d.tool !== "pen" && e instanceof KeyboardEvent) moveDraw(...d.screen[d.screen.length - 1]);
+  });
+  useEffect(() => {
+    const follow = (e: PointerEvent | KeyboardEvent) => onShift(e);
+    // The capture phase: known before the handlers that draw run
+    const events = ["pointerdown", "pointermove", "pointerup", "keydown", "keyup"] as const;
+    for (const type of events) addEventListener(type, follow, true);
+    return () => {
+      for (const type of events) removeEventListener(type, follow, true);
+    };
+  }, []);
   const onDrawDown = (e: React.PointerEvent) => {
     if (e.button !== 0) return; // the middle button is for panning
     e.stopPropagation();
@@ -369,16 +395,17 @@ export function AnnotationLayer(props: {
   });
 
   /**
-   * The mark actually recorded on release: only the part inside the canvas. Too small ones don't count (rectangle 6, arrow 8 screen
+   * The mark actually recorded on release: only the part inside the canvas. Too small ones don't count (rectangle and ellipse 6, arrow 8 screen
    * pixels, freehand fewer than 3 points). A point outside the canvas is not placed
    */
   const recorded = (tool: Tool, a: Pt, b: Pt, pts: Pt[]): Shape | undefined => {
     switch (tool) {
       case "point":
         return b[0] >= 0 && b[0] <= 1 && b[1] >= 0 && b[1] <= 1 ? { type: "point", x: b[0], y: b[1] } : undefined;
-      case "rect": {
+      case "rect":
+      case "ellipse": {
         const r = clipRect(a, b);
-        return r && screenDist([r.x, r.y], [r.x + r.w, r.y + r.h]) >= 6 ? r : undefined;
+        return r && screenDist([r.x, r.y], [r.x + r.w, r.y + r.h]) >= 6 ? { ...r, type: tool } : undefined;
       }
       case "arrow": {
         const seg = clipSegment(a, b);
@@ -395,14 +422,17 @@ export function AnnotationLayer(props: {
 
   /**
    * Preview while dragging, written straight into the SVG and following the hand (the part outside the canvas is drawn too); the readout
-   * reports the part that will be recorded on release
+   * reports the part that will be recorded on release. An ellipse is drawn as it will be recorded: what is left of a rectangle at the edge
+   * of the canvas is still that rectangle, an ellipse becomes a smaller one
    */
   const renderLive = (tool: Tool, a: Pt, b: Pt, pts: Pt[]) => {
     const g = live.current;
     if (!g) return;
-    const s: Shape | undefined =
-      tool === "rect"
-        ? rectFrom(a, b)
+    const inside = tool === "ellipse" ? clipRect(a, b) : undefined;
+    const s: Shape | undefined = inside
+      ? { ...inside, type: "ellipse" }
+      : tool === "rect" || tool === "ellipse"
+        ? boxFrom(tool, a, b)
         : tool === "arrow"
           ? { type: "arrow", from: a, to: b }
           : tool === "pen"
@@ -522,7 +552,7 @@ export function AnnotationLayer(props: {
     nudging.current = { id: selected.id, part, shape: next, timer: window.setTimeout(commitNudge, 800) };
     setPreview({ id: selected.id, part, shape: next });
     const [, , r, b] = bounds(next);
-    const reads = reading(next, rw, rh, "move", labelPoint(next)!, lengthText);
+    const reads = reading(next, rw, rh, "move", numberPoint(next)!, lengthText);
     if (reads) showReadout([r, b], reads);
   };
   useKeys(
@@ -584,7 +614,7 @@ export function AnnotationLayer(props: {
 
       {props.shown.flatMap(({ annotation: a, index, dim, drawing: noNumber, fadeFrom }) =>
         partsOf(a).map((s, part) => {
-          const at = labelPoint(s);
+          const at = numberPoint(s);
           if (!at) return null;
           if (noNumber)
             return (
@@ -616,7 +646,7 @@ export function AnnotationLayer(props: {
       )}
       {/* The note being written: every place shows the number it will get (without numbers a pin was invisible altogether: the pin is the number) */}
       {props.draft?.map((s, part) => {
-        const at = labelPoint(s);
+        const at = numberPoint(s);
         if (!at) return null;
         return (
           <span
@@ -687,7 +717,8 @@ function reading(
   // A fullwidth space (U+3000) between x and y keeps the two numbers apart even when one is long and the other short
   const at = (p: Pt) => `x ${px(p[0], w)}\u3000y ${px(p[1], h)}`;
   switch (s.type) {
-    case "rect": {
+    case "rect":
+    case "ellipse": {
       const size = `${px(s.w, w)} × ${px(s.h, h)}`;
       const pos = at([s.x, s.y]);
       // Just pressed and not dragged yet: report only the start point
@@ -712,6 +743,7 @@ function reading(
 function bounds(s: Shape): [number, number, number, number] {
   switch (s.type) {
     case "rect":
+    case "ellipse":
       return [s.x, s.y, s.x + s.w, s.y + s.h];
     case "point":
       return [s.x, s.y, s.x, s.y];
@@ -760,7 +792,7 @@ function ShapeView(props: {
     className: "annot-casing",
     style: { stroke: "var(--casing)", strokeWidth: screenWidth(sw + 2) },
   };
-  // An invisible thick stroke / fill so thin lines are easy to hit (14px wide on screen); a selected rectangle can be dragged anywhere inside
+  // An invisible thick stroke / fill so thin lines are easy to hit (14px wide on screen); a selected rectangle or ellipse can be dragged anywhere inside
   const hit = props.onPointerDown
     ? {
         stroke: "transparent",
@@ -784,6 +816,16 @@ function ShapeView(props: {
           <rect {...r} {...casing} />
           <rect {...r} {...common} />
           {hit && <rect {...r} {...hit} fill={props.selected ? "rgba(0,0,0,0)" : "none"} />}
+        </g>
+      );
+    }
+    case "ellipse": {
+      const e = { cx: (s.x + s.w / 2) * w, cy: (s.y + s.h / 2) * h, rx: (s.w / 2) * w, ry: (s.h / 2) * h };
+      return (
+        <g className={cls} {...data} style={glow}>
+          <ellipse {...e} {...casing} />
+          <ellipse {...e} {...common} />
+          {hit && <ellipse {...e} {...hit} fill={props.selected ? "rgba(0,0,0,0)" : "none"} />}
         </g>
       );
     }
@@ -831,10 +873,11 @@ function ShapeView(props: {
   }
 }
 
-/** Handles of the selected mark: 8 for a rectangle, the two ends for an arrow; a point and freehand can only be moved as a whole */
+/** Handles of the selected mark: 8 for a rectangle or an ellipse (on the box around it), the two ends for an arrow; a point and freehand can only be moved as a whole */
 function handlesFor(s: Shape): [Handle, Pt][] {
   switch (s.type) {
-    case "rect": {
+    case "rect":
+    case "ellipse": {
       const [l, t, r, b, cx, cy] = [s.x, s.y, s.x + s.w, s.y + s.h, s.x + s.w / 2, s.y + s.h / 2];
       return [
         ["nw", [l, t]],
@@ -866,6 +909,7 @@ function moved(s: Shape, handle: Handle | "move", d: Pt, p: Pt): Shape {
   if (handle === "move") {
     switch (s.type) {
       case "rect":
+      case "ellipse":
         return { ...s, x: clamp(s.x + d[0], 0, 1 - s.w), y: clamp(s.y + d[1], 0, 1 - s.h) };
       case "point":
         return { ...s, x: clamp01(s.x + d[0]), y: clamp01(s.y + d[1]) };
@@ -884,22 +928,23 @@ function moved(s: Shape, handle: Handle | "move", d: Pt, p: Pt): Shape {
     }
   }
   if (s.type === "arrow") return handle === "from" ? { ...s, from: p } : { ...s, to: p };
-  if (s.type !== "rect") return s;
+  if (s.type !== "rect" && s.type !== "ellipse") return s;
   let [l, t, r, b] = [s.x, s.y, s.x + s.w, s.y + s.h];
   if (handle.includes("w")) l = p[0];
   if (handle.includes("e")) r = p[0];
   if (handle.includes("n")) t = p[1];
   if (handle.includes("s")) b = p[1];
-  // Dragging past the opposite edge flips it and still gives a rectangle with positive size
-  return rectFrom([l, t], [r, b]);
+  // Dragging past the opposite edge flips it and still gives a positive size
+  return boxFrom(s.type, [l, t], [r, b]);
 }
 
-function rectFrom(a: Pt, b: Pt): Shape {
-  return { type: "rect", x: Math.min(a[0], b[0]), y: Math.min(a[1], b[1]), w: Math.abs(b[0] - a[0]), h: Math.abs(b[1] - a[1]) };
+/** A rectangle or an ellipse between two corners */
+function boxFrom(type: "rect" | "ellipse", a: Pt, b: Pt): Shape {
+  return { type, x: Math.min(a[0], b[0]), y: Math.min(a[1], b[1]), w: Math.abs(b[0] - a[0]), h: Math.abs(b[1] - a[1]) };
 }
 
 /**
- * Snaps to whole pixels of the item (freehand is untouched). A rectangle's width and height are rounded separately, so its size
+ * Snaps to whole pixels of the item (freehand is untouched). The width and height of a rectangle or an ellipse are rounded separately, so its size
  * doesn't wobble while moving. Every result of moving or dragging a handle goes through here: saving trims decimals later (core's
  * roundShape, digits chosen by the side length), and reading back rounds to the same integer, so stepping with arrow keys doesn't
  * drift (without snapping each save loses a little, and 25 presses are off by 1 pixel)
@@ -909,7 +954,8 @@ function snapShape(s: Shape, w: number, h: number): Shape {
   const sy = (v: number) => Math.round(v * h) / h;
   switch (s.type) {
     case "rect":
-      return keepColor(s, { type: "rect", x: sx(s.x), y: sy(s.y), w: sx(s.w), h: sy(s.h) });
+    case "ellipse":
+      return keepColor(s, { type: s.type, x: sx(s.x), y: sy(s.y), w: sx(s.w), h: sy(s.h) });
     case "point":
       return keepColor(s, { type: "point", x: sx(s.x), y: sy(s.y) });
     case "arrow":
@@ -942,7 +988,7 @@ const hitOf = (el: Element): MarkHit => {
  * Which place of which note lies under this screen point (used by the canvas context menu); layer is the .annot-layer on the canvas,
  * draft holds the places already drawn for the note being written. With a drawing tool or the Hand the mark layer doesn't take the
  * mouse and a DOM lookup only finds the numbers, so this is computed by position: numbers and pins by bounding box, lines by screen
- * distance (as with the Select tool; a selected rectangle and the one being written count as a whole); later drawn ones are on top
+ * distance (as with the Select tool; a selected rectangle or ellipse and the one being written count as a whole); later drawn ones are on top
  */
 export function markAt(
   layer: Element,
@@ -966,21 +1012,6 @@ export function markAt(
     const s = hit.id === undefined ? draft?.[hit.part] : a && shapesOf(a)[hit.part];
     return !!s && shapeHit(s, p, r.width, r.height, HIT_WIDTH / 2, hit.id === undefined || hit.id === selectedId);
   });
-}
-
-/** Where the number goes: top-left of a rectangle, start of an arrow, first point of a freehand stroke, the point itself */
-function labelPoint(s?: Shape): Pt | undefined {
-  if (!s) return undefined;
-  switch (s.type) {
-    case "rect":
-      return [s.x, s.y];
-    case "point":
-      return [s.x, s.y];
-    case "arrow":
-      return s.from;
-    case "path":
-      return s.points[0];
-  }
 }
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));

@@ -544,7 +544,7 @@ Phase 'direct' {
     Shot 'direct-modebar'
     Select-Region
     $ids = Button-Ids $overlay.Handle
-    Check 'Opened for recording, the toolbar has the two modes, Cancel and Start Recording' (($ids -join ',') -eq 'mode-shot,mode-record,cancel,start') ($ids -join ',')
+    Check 'Opened for recording, the toolbar has only Cancel and Start Recording' (($ids -join ',') -eq 'cancel,start') ($ids -join ',')
     Check 'Selecting puts the mode bar away' (-not (Find-Control 'bar-record' $overlay.Handle))
     Shot 'direct-toolbar'
     $start = Find-Control 'start' $overlay.Handle
@@ -638,7 +638,7 @@ Phase 'direct' {
     Check 'Everything typed while recording reached the recorded window, nothing else did' ((Typed) -eq 'abcd') (Typed)
 }
 
-# The capture hotkey → Recording on the mode bar, V back → select → Recording on the toolbar → Start Recording → Done on the bar, all with the mouse
+# The capture hotkey → Recording on the mode bar, V back → select → V → Start Recording → Done on the bar
 Phase 'toolbar' {
     Focus-Target
     Press-CaptureHotkey
@@ -654,13 +654,9 @@ Phase 'toolbar' {
     Check 'V switches back to Screenshot' (Soon { (Find-Control 'bar-shot' $overlay.Handle).Status -eq 'on' } 3)
     Select-Region
     $ids = Button-Ids $overlay.Handle
-    Check 'A screenshot selection: the toolbar starts with the two modes, then the tools' ($ids.Count -gt 6 -and ($ids[0..1] -join ',') -eq 'mode-shot,mode-record' -and $ids -contains 'done') ($ids -join ',')
-    $record = Find-Control 'mode-record' $overlay.Handle
-    Check 'Recording on the toolbar is enabled while nothing is drawn' ($record -and $record.Enabled -and $record.Status -eq 'off') "buttons: $($ids -join ',')"
-    $tip = Hover-Tip $record
-    Check 'Tooltip: Recording with its key' ($tip -match '^录屏.*V') $tip
-    Click-Control $record
-    Check 'Clicking Recording on the toolbar: Cancel and Start Recording take the place of the tools' (Soon { ((Button-Ids $overlay.Handle) -join ',') -eq 'mode-shot,mode-record,cancel,start' } 3) ((Button-Ids $overlay.Handle) -join ',')
+    Check 'A screenshot selection: the toolbar has the tools and neither of the two modes' ($ids.Count -gt 6 -and $ids[0] -eq 'rect' -and $ids -contains 'done' -and -not ($ids -match 'record|shot')) ($ids -join ',')
+    [RecTest.Input]::Chord($Keys.V)
+    Check 'V with a region selected: Cancel and Start Recording take the place of the tools' (Soon { ((Button-Ids $overlay.Handle) -join ',') -eq 'cancel,start' } 3) ((Button-Ids $overlay.Handle) -join ',')
     Shot 'toolbar-record'
     Click-Control (Find-Control 'start' $overlay.Handle)
     $bar = Wait-Recording

@@ -1103,6 +1103,52 @@ test("Screen recording settings: the shortcut is recorded and cleared like the c
   // The capture shortcut above it is untouched
   expect(app.host.capture.hotkey).toBe("Ctrl+Alt+A");
 });
+test("Enable screen recording off: its other settings, the menu entries and its shortcuts in both lists are gone, the shortcut that was set is kept, and all of it comes back when it is on again", async ({
+  app,
+}) => {
+  app.host.capture.recordHotkey = "Ctrl+Alt+R";
+  await app.open();
+  const page = app.page.locator(".settings-body");
+  const inMenu = async (n: number) => {
+    await app.page.locator(".titlebar-more").click();
+    await expect(app.page.getByRole("menuitem", { name: /^录屏…/ })).toHaveCount(n);
+    await app.page.keyboard.press("Escape");
+  };
+  const listed = async (n: number) => {
+    await app.page.locator(".stage").click({ position: { x: 5, y: 5 } });
+    await app.page.keyboard.press("F1");
+    const sheet = app.page.locator(".sheet-grid");
+    await expect(sheet).toContainText("开始截屏批注");
+    await expect(sheet.locator(".shortcut-row", { hasText: "开始录屏" })).toHaveCount(n);
+    await expect(sheet.locator(".shortcut-row", { hasText: "切换截图 / 录屏" })).toHaveCount(n);
+    await app.page.keyboard.press("Escape");
+    await expect(sheet).toHaveCount(0);
+  };
+  await inMenu(1);
+  await listed(1);
+
+  await openSettings(app, "截屏批注");
+  const on = setRow(app, "启用录屏").getByRole("switch");
+  await expect(on).toHaveAttribute("aria-checked", "true");
+  await on.click();
+  await expect.poll(() => app.host.capture.recordOn).toBe(false);
+  for (const text of ["录屏快捷键", "录制系统声音", "录制麦克风", "录屏保存位置"]) await expect(page).not.toContainText(text);
+  await expect(setRow(app, "启用录屏")).toBeVisible();
+  await app.page.locator(".settings-tab", { hasText: /^快捷键$/ }).click();
+  await expect(app.page.locator('[data-command="capture.start"]')).toBeVisible();
+  await expect(app.page.locator('[data-command="capture.startRecord"], [data-command="capture.record"]')).toHaveCount(0);
+  await app.page.keyboard.press("Escape");
+  await inMenu(0);
+  await listed(0);
+  expect(app.host.capture.recordHotkey).toBe("Ctrl+Alt+R");
+
+  await openSettings(app, "截屏批注");
+  await on.click();
+  await expect.poll(() => app.host.capture.recordOn).toBe(true);
+  await expect(setRow(app, "录屏快捷键").locator("kbd")).toHaveText(["Ctrl", "Alt", "R"]);
+  await app.page.keyboard.press("Escape");
+  await inMenu(1);
+});
 test("The Mac shell sends no recording settings: the Screen Capture page has no Screen recording section", async ({ app }) => {
   app.host.capture.screenAccess = true;
   await app.open();

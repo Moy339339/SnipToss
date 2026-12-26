@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useState } from "react";
 import { useIntl } from "react-intl";
-import { call, logError, platform, type CaptureSettings, type WindowAction, type WindowState } from "./host";
+import { call, logError, platform, recordsScreen, type CaptureSettings, type WindowAction, type WindowState } from "./host";
 import { keycaps, prettyKeys } from "./hotkey";
 import { dismissTooltip } from "./Tooltip";
 
@@ -49,7 +49,7 @@ export function useCaptureControls(opts: {
   const [captureProblem, setCaptureProblem] = useState<string>();
   /** Hide this window first when capturing from within it (Settings → Screen Capture; also switchable in the small arrow next to the title bar button) */
   const [captureHide, setCaptureHide] = useState(true);
-  /** The shell can record the screen (Windows): its entries are shown. recordHotkey: the shortcut that goes straight to recording, empty if unset or not registered */
+  /** Screen recording is offered (Windows, and not turned off in Settings): its entries are shown. recordHotkey: the shortcut that goes straight to recording, empty if unset or not registered */
   const [canRecord, setCanRecord] = useState(false);
   const [recordHotkey, setRecordHotkey] = useState("");
   // Said out loud only when something changed since the last launch (the shell decides, CaptureSettings.HotkeyWorked): the shortcut stopped working (another program took it),
@@ -74,7 +74,7 @@ export function useCaptureControls(opts: {
           setCaptureHotkey(c.hotkeyError ? "" : c.hotkey);
           setCaptureProblem(c.hotkeyError ?? undefined);
           setCaptureHide(c.hideWindow);
-          setCanRecord(platform !== "mac" && c.recordSystemSound !== undefined);
+          setCanRecord(platform !== "mac" && recordsScreen(c));
           setRecordHotkey(c.recordHotkeyError ? "" : (c.recordHotkey ?? ""));
           // The shell hands a change out only once, so this fires once even when the page reloads
           const text = changeText(c);

@@ -20,7 +20,7 @@ Versions:
 | `pizhu/1` | First version. A subset of the newer versions and read as usual; a file the app modifies is written back in the current version |
 
 Additions that only add optional content do not bump the version number; from 1.0.0 on, the document states from which app version they exist. Everything described here is already in 1.0.0, including the optional `project.json` (the language of REVIEW.md), a note's `material_sha256` (which version of the item it was written on), a note's `color` (a color picked for its marks) and a `color` on each entry of `anchor.shapes` (a color picked for one place).
-Added later: a note's `material_size` (the item's size when the note was written; from 1.2.3); a video's `material.frame_rate` (frames per second; from 1.3.0); `drawings` (lines and boxes drawn without a note; from 1.3.0); a note's `material_mtime` (the item file's modification time when the note was written; from 1.6.0); sound files, `material.kind` = `audio`, and a note's `anchor.sound` (marked on the sound; both from 1.7.0).
+Added later: a note's `material_size` (the item's size when the note was written; from 1.2.3); a video's `material.frame_rate` (frames per second; from 1.3.0); `drawings` (lines and boxes drawn without a note; from 1.3.0); a note's `material_mtime` (the item file's modification time when the note was written; from 1.6.0); sound files, `material.kind` = `audio`, and a note's `anchor.sound` (marked on the sound; both from 1.7.0); the shape `ellipse` (from 1.8.0).
 
 ## Where it lives
 
@@ -135,6 +135,7 @@ Remarks that are not about one particular file but about a whole folder ("this b
       { "type": "rect", "x": 0.12, "y": 0.62, "w": 0.40, "h": 0.10 }
       // Other shapes:
       // { "type": "point", "x": 0.5, "y": 0.5 }
+      // { "type": "ellipse", "x": 0.12, "y": 0.08, "w": 0.40, "h": 0.10 }    // from 1.8.0: the ellipse that fits in this box
       // { "type": "arrow", "from": [0.1,0.2], "to": [0.3,0.25] }    // arrow: points from `from` to `to`
       // { "type": "path", "points": [[0.1,0.2],[0.15,0.22], …] }   // freehand circling
       // { "type": "path", "points": [ … ], "breaks": [12] }        // a stroke broken into segments: a new segment starts at points[12] and is not joined to the previous point
@@ -159,11 +160,11 @@ Remarks that are not about one particular file but about a whole folder ("this b
 Why coordinates are 0–1: the positions still line up after the item is scaled or exported at another resolution. When you need pixels, multiply by `width`/`height`
 (`REVIEW.md` has already done this for the agent).
 
-Points, rectangles and arrows drawn in the interface are aligned to whole pixels of the item (freehand `path` excepted) and stored with 4 decimal places
+Points, rectangles, ellipses and arrows drawn in the interface are aligned to whole pixels of the item (freehand `path` excepted) and stored with 4 decimal places
 (from a side length of 10,000 pixels upward, each additional digit adds one decimal place; x follows `width`, y follows `height`);
 multiplying back by `width`/`height` and rounding gives the whole-pixel number shown in the interface.
 
-A mark can be started outside the frame, but only the part inside the frame is recorded: for a rectangle, the area that overlaps the frame; for an arrow, the stretch inside the frame;
+A mark can be started outside the frame, but only the part inside the frame is recorded: for a rectangle, the area that overlaps the frame; for an ellipse, the ellipse that fits in that area; for an arrow, the stretch inside the frame;
 for a freehand stroke, the parts outside the frame are cut off (a stroke that leaves and comes back is broken into several segments, see `breaks`). So coordinates always fall within 0–1.
 
 `shapes` has as many entries as the places the note marks, and **the comment applies to every one of them** (“Make all three of these buttons rounded”: the user drew three rectangles in the interface and wrote one sentence; since sniptoss/5, before which a note could mark only one place).
@@ -276,7 +277,7 @@ Since 2026-10-17 (docs/adr/0006-format-versioning.md). When SnipToss and the `sn
 - **Must be correct** (otherwise the whole file cannot be read, see below): `material.path` and `material.kind` are non-empty strings; `annotations` is an array;
   each note's `id` is non-empty and not repeated within the file, `status` is one of `open | resolved | wontfix`, `category` is one of `change | remove | add | question`, and `body` is a string;
   `anchor.page` is an integer ≥ 1; `anchor.time.start` (and `end`, if present) is a number; a reply's `body` is a string;
-  `anchor.shapes`, if present, is an array whose entries are objects with a string `type`; the coordinates of known shapes are finite numbers (`x y w h` of `rect`; `x y` of `point`; `from` / `to` of `arrow` are `[x, y]`; `points` of `path` is `[[x, y], …]`; `breaks` is an array of integers).
+  `anchor.shapes`, if present, is an array whose entries are objects with a string `type`; the coordinates of known shapes are finite numbers (`x y w h` of `rect` and `ellipse`; `x y` of `point`; `from` / `to` of `arrow` are `[x, y]`; `points` of `path` is `[[x, y], …]`; `breaks` is an array of integers).
   An unrecognized `type` is not an error (a shape added later); wherever shapes are drawn, it is skipped.
 - **An unreadable file does not block the others**: the interface states at the top of the notes panel which file it is and why (not valid JSON / unrecognized format / which field is wrong), and the notes of that item cannot be edited for now,
   so that a blank file does not overwrite the unreadable one; once the file is fixed or deleted, this recovers automatically. The command line skips the file, says so on standard error, and carries on with the rest as usual.

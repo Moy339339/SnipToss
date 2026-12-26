@@ -572,9 +572,9 @@ test("View menu: the five zoom entries act like their keys; the notes panel togg
   await expect(row(app, "clip.mp4")).not.toHaveAttribute("aria-selected", "true");
 });
 
-test("Annotate menu: the six tools switch and show a check mark; Overall Comment and Folder Comment open the matching note box; Previous / Next Note wrap around at the ends", async ({ app }) => {
+test("Annotate menu: the seven tools switch and show a check mark; Overall Comment and Folder Comment open the matching note box; Previous / Next Note wrap around at the ends", async ({ app }) => {
   await app.open();
-  for (const name of ["矩形", "图钉", "画笔", "箭头", "抓手", "选择"]) {
+  for (const name of ["矩形", "椭圆", "图钉", "画笔", "箭头", "抓手", "选择"]) {
     const item = app.page.getByRole("menuitemcheckbox", { name: new RegExp(`^${name}`) });
     await openMenu(app, "批注");
     await item.click();

@@ -75,6 +75,12 @@ sealed partial class MainWindow
     /// <summary>The recording hotkey in effect; null when none is set or it could not be registered</summary>
     public string? ActiveRecordHotkey => recordHotkey?.Current;
 
+    /// <summary>Screen recording is offered (Settings → Screen Capture). Off: no entry for it anywhere, and its hotkey is not registered</summary>
+    public bool RecordingOn => settings.Capture.RecordOn;
+
+    /// <summary>The recording hotkey to register: the one in settings, none while recording is turned off (the keys go back to other programs)</summary>
+    string RecordHotkeyToSet => RecordingOn ? settings.Capture.RecordHotkey : "";
+
     /// <summary>The recording hotkey; the shell tests' test hooks send it a "pressed"</summary>
     internal GlobalHotKey? RecordHotKey => recordHotkey;
 
@@ -88,7 +94,7 @@ sealed partial class MainWindow
         AvoidTypingHotkey(hotkey);
         hotkeyError = hotkey.Set(settings.Capture.Hotkey);
         // After the capture hotkey: should both ever name the same keys, capture keeps them
-        recordHotkeyError = recordHotkey.Set(settings.Capture.RecordHotkey);
+        recordHotkeyError = recordHotkey.Set(RecordHotkeyToSet);
         if (recordHotkeyError is not null) Log.Warn($"Screen recording hotkey could not be registered: {recordHotkeyError}");
         TellHotkeyChange();
         UpdateTray();
@@ -262,6 +268,7 @@ sealed partial class MainWindow
             recording.Finish();
             return;
         }
+        record &= RecordingOn;
         var hide = fromButton && settings.Capture.HideWindow && IsVisible && WindowState != WindowState.Minimized;
         if (!hide)
         {
@@ -335,6 +342,7 @@ sealed partial class MainWindow
         notesInImage = settings.Capture.NotesInImage,
         folder = settings.Capture.Folder ?? "",
         defaultFolder = CaptureSettings.DefaultFolder,
+        recordOn = settings.Capture.RecordOn,
         recordHotkey = settings.Capture.RecordHotkey,
         recordHotkeyError,
         recordSystemSound = settings.Capture.RecordSystemSound,
@@ -352,6 +360,13 @@ sealed partial class MainWindow
         // Try to register the hotkey first and save it only if that worked (it used to save first and register after, so an occupied one was written to settings and failed again at the next start)
         string? keyError = null;
         if (newKey is not null && hotkey is not null) keyError = hotkey.Set(newKey);
+        // Recording turned on or off: its hotkey is registered again, or given back
+        if (Bool("recordOn") is { } on && on != RecordingOn)
+        {
+            settings.Update(s => s.Capture.RecordOn = on);
+            recordHotkeyError = recordHotkey?.Set(RecordHotkeyToSet);
+            Log.Info(on ? "Screen recording turned on" : "Screen recording turned off");
+        }
         // The recording hotkey the same way: registered first, saved only if that worked
         var newRecordKey = Str("recordHotkey")?.Trim();
         string? recordKeyError = null;
@@ -389,7 +404,7 @@ sealed partial class MainWindow
         Title = WindowTitle(Core is { } core && IsOwnUi(core.Source) ? core.DocumentTitle : null);
         tray?.Relabel();
         if (hotkeyError is not null && !hotkeyPaused) hotkeyError = hotkey?.Set(settings.Capture.Hotkey);
-        if (recordHotkeyError is not null && !hotkeyPaused) recordHotkeyError = recordHotkey?.Set(settings.Capture.RecordHotkey);
+        if (recordHotkeyError is not null && !hotkeyPaused) recordHotkeyError = recordHotkey?.Set(RecordHotkeyToSet);
         try
         {
             ShellIntegration.RefreshLabel();
@@ -405,7 +420,7 @@ sealed partial class MainWindow
     {
         hotkeyPaused = pause;
         hotkeyError = hotkey?.Set(pause ? null : settings.Capture.Hotkey);
-        recordHotkeyError = recordHotkey?.Set(pause ? null : settings.Capture.RecordHotkey);
+        recordHotkeyError = recordHotkey?.Set(pause ? null : RecordHotkeyToSet);
     }
 
     /// <summary>The UI is recording a hotkey (the old one is paused). If the page reloads meanwhile, the recording box is gone and can't send "done recording": restored on load</summary>

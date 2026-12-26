@@ -170,7 +170,7 @@ test("the first launch with an empty library shows one dialog (recorded as seen 
   // toolbar takes no presses and Next is the one thing to press
   await onStep(app, "tools", "认识工具栏");
   const labels = app.page.locator(".guide-callout");
-  await expect(labels).toHaveCount(7);
+  await expect(labels).toHaveCount(8);
   await expect(labels.first()).toHaveText("选择选中、移动标记");
   await expect(labels.last()).toHaveText("整体意见不指定位置");
   expect(await covered(app, RECT)).toBe(true);

@@ -119,7 +119,9 @@ export function describeShape(shape: Shape, size: { width: number; height: numbe
     (size ? t("ai.where.spanPx", { x: px(x, size.width), y: px(y, size.height), w: px(w, size.width), h: px(h, size.height) }) : "");
   const spot = (x: number, y: number) => t("ai.where.spot", { place: placeName(t, x, y), x: pct(x), y: pct(y) });
   switch (shape.type) {
+    // An ellipse is told by the region it goes around, as in the capture overlay
     case "rect":
+    case "ellipse":
       return t("ai.where.rect", { span: span(shape.x, shape.y, shape.w, shape.h) });
     case "point":
       return (

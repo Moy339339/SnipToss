@@ -95,6 +95,9 @@ interface IOverlayHost
     /// </summary>
     bool RecordMode { get; }
 
+    /// <summary>Recording is offered (Settings → Screen Capture). Off: no mode bar, and its key does nothing</summary>
+    bool RecordingOn { get; }
+
     /// <summary>Switches the whole capture (every layer) to a screenshot or a recording; the session refuses a recording once something has been drawn</summary>
     void SetMode(bool record);
 }
@@ -1103,6 +1106,7 @@ sealed class OverlayStateMachine(
                 // Screenshot or recording: switches before anything is selected too (the mode bar at the top says which)
                 if (command == "capture.record")
                 {
+                    if (!host.RecordingOn) return false;
                     SetMode(!host.RecordMode);
                     break;
                 }
@@ -1117,11 +1121,11 @@ sealed class OverlayStateMachine(
         return true;
     }
 
-    /// <summary>The capture can switch to recording: nothing has been drawn or written (marks belong to the still picture and would be lost)</summary>
-    public bool CanRecord => !Locked;
+    /// <summary>The capture can switch to recording: it is turned on, and nothing has been drawn or written (marks belong to the still picture and would be lost)</summary>
+    public bool CanRecord => host.RecordingOn && !Locked;
 
     /// <summary>
-    /// The mode bar, the first two buttons of the toolbar and their key (V): screenshot or recording. Recording is refused once something has been drawn;
+    /// The mode bar and its key (V): screenshot or recording. Recording is refused once something has been drawn;
     /// back to a screenshot is always allowed
     /// </summary>
     public void SetMode(bool record)
@@ -1130,8 +1134,11 @@ sealed class OverlayStateMachine(
         host.SetMode(record);
     }
 
-    /// <summary>The mode bar at the top of the display, while nothing is selected on any display (it says what the selection will make)</summary>
-    public bool ModeBarVisible => !host.HasOwner && Op == DragOp.None;
+    /// <summary>
+    /// The mode bar at the top of the display, while nothing is selected on any display (it says what the selection will make). Not there when recording is turned off:
+    /// there is nothing to choose
+    /// </summary>
+    public bool ModeBarVisible => host.RecordingOn && !host.HasOwner && Op == DragOp.None;
 
     /// <summary>
     /// The session switched modes (every layer is told). Recording has no tools: whatever was in hand is put down, and a box left open

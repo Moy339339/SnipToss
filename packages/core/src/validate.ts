@@ -148,6 +148,7 @@ function checkShape(s: unknown, sat: string, want: (at: string, value: unknown, 
   if (s.color !== undefined && !isMarkColor(s.color)) delete s.color;
   switch (s.type) {
     case "rect":
+    case "ellipse":
       for (const k of ["x", "y", "w", "h"]) if (!isNum(s[k])) want(`${sat}.${k}`, s[k], "number");
       break;
     case "point":

@@ -398,8 +398,14 @@ sealed class CaptureSettings
     public string? ToolColorOver { get; set; }
 
     /// <summary>
+    /// Screen recording is offered. Off: the mode bar on the capture overlay, the menu entries (main window, title bar, tray) and the recording hotkey are gone,
+    /// for someone who only takes screenshots; the hotkey itself is kept and works again when this is turned back on
+    /// </summary>
+    public bool RecordOn { get; set; } = true;
+
+    /// <summary>
     /// The global hotkey that goes straight to recording a region (the capture overlay opens with only "Start Recording"); empty = none, which is the default:
-    /// a recording can always be started from the capture overlay's toolbar, and a second key taken from every other program by default would be one too many
+    /// a recording can always be started from the capture overlay's mode bar, and a second key taken from every other program by default would be one too many
     /// </summary>
     public string RecordHotkey { get; set; } = "";
 

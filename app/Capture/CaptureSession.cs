@@ -43,22 +43,26 @@ sealed class CaptureSession
     /// <summary>
     /// What this capture makes. A screenshot (false), or a recording: then the overlay only selects the region, its toolbar offers "Start Recording"
     /// instead of the drawing tools, and what would finish a screenshot (Enter, a double-click in the selection) starts the recording.
-    /// Starts as the entry asked (Record Screen… and the recording shortcut open it recording); the mode bar, the toolbar's first two buttons and V switch it
+    /// Starts as the entry asked (Record Screen… and the recording shortcut open it recording); the mode bar and V switch it
     /// </summary>
     public bool RecordMode { get; private set; }
+
+    /// <summary>Recording is offered (Settings → Screen Capture), read when the capture starts. Off: no mode bar, V does nothing, and the capture is always a screenshot</summary>
+    public bool RecordingOn { get; }
 
     CaptureSession(Settings settings, Action? done, bool record = false)
     {
         this.settings = settings;
         this.done = done;
-        RecordMode = record;
+        RecordingOn = settings.Capture.RecordOn;
+        RecordMode = record && RecordingOn;
         Keys = CaptureKeys.From(settings.Prefs?["keybindings"]);
     }
 
-    /// <summary>Screenshot or recording, for every layer. Recording is refused once something has been drawn (the marks belong to the still picture)</summary>
+    /// <summary>Screenshot or recording, for every layer. Recording is refused when it is turned off, and once something has been drawn (the marks belong to the still picture)</summary>
     public void SetMode(bool record)
     {
-        if (closing || RecordMode == record || (record && Owner is { IsLocked: true })) return;
+        if (closing || RecordMode == record || (record && (!RecordingOn || Owner is { IsLocked: true }))) return;
         RecordMode = record;
         foreach (var o in overlays) o.ModeChanged();
     }

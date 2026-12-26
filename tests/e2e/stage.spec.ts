@@ -141,7 +141,7 @@ test("a file name too long for the header loses its middle, keeping the end and 
   await app.page.setViewportSize({ width: 1280, height: 800 });
   await app.open();
   const name = app.page.locator(".hdr-name");
-  await expect(name).toHaveText(/^launch-.+….*three\.png$/);
+  await expect(name).toHaveText(/^launch.*….*three\.png$/);
   // Cut only in the middle, not again at the end by CSS
   expect(await name.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
   await expect(app.page.locator(".hdr-file")).toHaveAttribute("title", new RegExp(`${long.replace(/\./g, "\\.")}$`));

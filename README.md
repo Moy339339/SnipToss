@@ -52,7 +52,7 @@ Press `Ctrl+Alt+A` (`⌃⌥⌘A` on the Mac) and drag over the AI's answer. Put 
 
 ![Animation: a rectangle, an arrow, a pin and a pen stroke drawn on a sample landing page, each with a note in the panel on the right.](docs/images/feature-marking.webp)
 
-Pins, rectangles, a freehand pen and arrows, in eight colors or any color you pick. One note can point at several places. A mark you leave without a note stays on the image as a plain drawing. Each note has a category (Change, Remove, Add or Question), so the AI knows what kind of answer you want.
+Pins, rectangles, ellipses, a freehand pen and arrows, in eight colors or any color you pick. One note can point at several places. A mark you leave without a note stays on the image as a plain drawing. Each note has a category (Change, Remove, Add or Question), so the AI knows what kind of answer you want.
 
 ### Step through a video frame by frame
 
@@ -70,7 +70,7 @@ A video's playback bar shows its sound as a waveform. Pin a moment or box a stre
 
 ![Animation: the capture overlay over an AI's long answer: a region dragged around it, a numbered box on each of its three questions with a reply written next to it, then the finished image with the replies underneath.](docs/images/feature-capture.webp)
 
-Besides rectangles, arrows and pins, the capture overlay has an ellipse, text, and a pixelate tool for anything you'd rather not show.
+The capture overlay has the same tools, plus text and a pixelate tool for anything you'd rather not show.
 
 ### Record part of your screen
 

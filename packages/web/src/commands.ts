@@ -104,7 +104,7 @@ const TABLE = [
   c("capture.startRecord", "sc.capture.startRecord", "capture", [], { global: true, only: "windows" }),
   fixed("capture.select", "sc.capture.select", "capture", ["key.clickDrag"]),
   c("capture.rect", "tool.rect", "capture", ["R"]),
-  c("capture.ellipse", "sc.capture.ellipse", "capture", ["O"]),
+  c("capture.ellipse", "tool.ellipse", "capture", ["O"]),
   c("capture.arrow", "tool.arrow", "capture", ["A"]),
   c("capture.pen", "tool.pen", "capture", ["B"]),
   c("capture.mosaic", "sc.capture.mosaic", "capture", ["M"]),
@@ -128,6 +128,7 @@ const TABLE = [
   c("tool.hand", "sc.notes.hand", "notes", ["H"]),
   c("tool.point", "tool.point", "notes", ["C"]),
   c("tool.rect", "tool.rect", "notes", ["R"]),
+  c("tool.ellipse", "tool.ellipse", "notes", ["O"]),
   c("tool.pen", "tool.pen", "notes", ["B"]),
   c("tool.arrow", "tool.arrow", "notes", ["A"]),
   fixed("tool.holdHand", "sc.notes.holdHand", "notes", ["key.holdH"]),
@@ -259,6 +260,9 @@ export function commandName(cmd: Command, t: (id: string, values?: Record<string
 export function commandsFor(mac = platform === "mac"): Command[] {
   return TABLE.filter((x: Command) => !x.only || x.only === (mac ? "mac" : "windows")).map((x: Command) => onPlatform(x, mac));
 }
+
+/** The commands of screen recording: not listed while it is turned off (Settings → Screen Capture) */
+export const RECORDING_COMMANDS: readonly string[] = ["capture.startRecord", "capture.record"];
 
 /** Keys changed in Settings: command id → its keys ([] = no shortcut). Commands not listed use their defaults */
 export type Bindings = Record<string, string[]>;

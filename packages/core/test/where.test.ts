@@ -20,4 +20,10 @@ describe("position wording for AI: golden file", () => {
   it.each(cases.map((c) => [c.name, c] as const))("%s", (_, c) => {
     expect(describeShape(c.shape, c.size ?? undefined)).toBe(c.text);
   });
+
+  it("an ellipse is described by the region it goes around, as a rectangle there is", () => {
+    const box = { x: 0.12, y: 0.08, w: 0.4, h: 0.1 };
+    const size = { width: 1920, height: 1080 };
+    expect(describeShape({ type: "ellipse", ...box }, size)).toBe(describeShape({ type: "rect", ...box }, size));
+  });
 });

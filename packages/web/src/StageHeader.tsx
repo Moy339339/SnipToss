@@ -6,6 +6,7 @@ import { formatSize } from "./formatSize";
 import { MidName } from "./LibraryParts";
 import {
   ArrowIcon,
+  EllipseIcon,
   ClockIcon,
   GearIcon,
   HelpIcon,
@@ -31,6 +32,7 @@ const TOOL_ICONS: Record<Tool, ReactNode> = {
   hand: <HandIcon />,
   point: <PointIcon />,
   rect: <RectIcon />,
+  ellipse: <EllipseIcon />,
   pen: <PenIcon />,
   arrow: <ArrowIcon />,
 };

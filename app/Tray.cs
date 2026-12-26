@@ -120,9 +120,13 @@ sealed class Tray : IDisposable
         }
     }
 
-    /// <summary>Shows the hotkey that is actually in effect to the right of "Capture Screen" (nothing if it failed to register or isn't set)</summary>
+    /// <summary>
+    /// As the menu opens: the hotkey that is actually in effect to the right of "Capture Screen" (nothing if it failed to register or isn't set);
+    /// "Record Screen…" is there only while recording is turned on
+    /// </summary>
     void RefreshShortcut()
     {
+        recordItem.Visible = window.RecordingOn;
         captureItem.ShortcutKeyDisplayString = window.ActiveHotkey is { } k ? GlobalHotKey.Pretty(k) : "";
         recordItem.ShortcutKeyDisplayString = window.ActiveRecordHotkey is { } r ? GlobalHotKey.Pretty(r) : "";
     }

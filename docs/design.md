@@ -124,7 +124,7 @@ and the more precise the information an agent gets, the more precise its changes
 
 | Type | How it is shown | How the position is recorded | Extra information for the agent | Phase |
 |---|---|---|---|---|
-| Images (png jpg webp gif bmp avif ico svg; tiff and heic are converted to PNG by the shell) | Native | Rectangle / point / freehand / arrow, normalized coordinates | Pixel coordinates | 2 |
+| Images (png jpg webp gif bmp avif ico svg; tiff and heic are converted to PNG by the shell) | Native | Rectangle / ellipse / point / freehand / arrow, normalized coordinates | Pixel coordinates | 2 |
 | **Screen Capture** (anywhere on the screen) | Not in the library: press the shortcut, then select and mark up on the frozen screen; when finished, the image together with its notes goes to the clipboard (see below) | Pixel coordinates within the selection | Numbered notes + screenshot file path | ✅ |
 | **Screenshots** (clipboard paste, a grab of one window, an Android phone screenshot via adb) as items | Saved as `.sniptoss/captures/*.png` and annotated as an image | Same as images | Source (which window / which phone / when) | Right after 2 |
 | Video (mp4 webm mov m4v mkv) | Native + a custom player bar | Time point / time range + a region of the canvas | Timecode, snapshot of that frame | 3 |

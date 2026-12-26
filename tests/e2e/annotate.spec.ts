@@ -144,6 +144,118 @@ test("Rectangle (R): dragging shows a solid preview and a readout that disappear
   await expect(composer(app)).toHaveCount(0);
 });
 
+test("Ellipse (O): drawn, saved, dimmed outside in the snapshot, moved by its inside once selected and resized by its handles; it goes to AI as the region it goes around", async ({
+  app,
+}) => {
+  await app.open();
+  await focusStage(app);
+  await app.page.keyboard.press("o");
+  await expect(app.page.locator('.hdr-tools .tool-btn[data-tool="ellipse"]')).toHaveClass(/is-on/);
+  const box = await media(app);
+  await app.page.mouse.move(...at(box, 0.6, 0.5));
+  await app.page.mouse.down();
+  await app.page.mouse.move(...at(box, 0.8, 0.9), { steps: 6 });
+  await expect(app.page.locator(".annot-layer .annot-svg ellipse").last()).toBeVisible();
+  await expect(app.page.locator(".annot-readout")).toContainText("×");
+  await app.page.mouse.up();
+  const note = await save(app, "圈出来的这块调亮");
+  const s = note.anchor.shapes![0];
+  expect(s.type).toBe("ellipse");
+  for (const [v, size, want] of [
+    [s.x!, 640, 0.6],
+    [s.y!, 360, 0.5],
+    [s.w!, 640, 0.2],
+    [s.h!, 360, 0.4],
+  ] as const) {
+    expect(offGrid(v, size)).toBeLessThan(0.05);
+    expect(Math.abs(v - want)).toBeLessThan(0.01);
+  }
+  await expect.poll(() => app.review()).toMatch(/圈出来的这块调亮/);
+  expect(app.review()).toMatch(/区域 画面右下（横 60%–80%、纵 50%–90%）/);
+
+  // The snapshot: bright inside the ellipse, dimmed outside it, the corner of its box included
+  const png = readFileSync(join(app.project, ".sniptoss", "snapshots", `${note.id}.png`)).toString("base64");
+  const [inside, corner, original] = await app.page.evaluate(
+    async ([data]) => {
+      const bright = async (src: CanvasImageSource, w: number, h: number, spots: number[][]) => {
+        const g = Object.assign(document.createElement("canvas"), { width: w, height: h }).getContext("2d")!;
+        g.drawImage(src, 0, 0, w, h);
+        return spots.map(([x, y]) => g.getImageData(Math.round(x * w), Math.round(y * h), 1, 1).data.slice(0, 3).reduce((a, b) => a + b, 0));
+      };
+      const shot = new Image();
+      shot.src = `data:image/png;base64,${data}`;
+      await shot.decode();
+      const spots = [
+        [0.7, 0.6],
+        [0.605, 0.51],
+      ];
+      const item = document.querySelector<HTMLImageElement>(".zoom-media")!;
+      const now = await bright(shot, shot.naturalWidth, shot.naturalHeight, spots);
+      const before = await bright(item, shot.naturalWidth, shot.naturalHeight, spots);
+      return [now[0], now[1], before];
+    },
+    [png],
+  );
+  expect(Math.abs((inside as number) - (original as number[])[0])).toBeLessThan(12);
+  expect(corner as number).toBeLessThan((original as number[])[1] * 0.75);
+
+  // Selected: its inside drags it, its corner handle resizes it, and it stays an ellipse
+  await app.page.keyboard.press("v");
+  const now = () => byBody(app, HERO, "圈出来的这块调亮")!.anchor.shapes![0];
+  await app.page.mouse.click(...at(box, 0.6 + 0.2 * (1 - Math.SQRT1_2) / 2, 0.5 + 0.4 * (1 - Math.SQRT1_2) / 2));
+  await expect(app.page.locator(".annot-handle")).toHaveCount(8);
+  await drag(app, at(box, 0.7, 0.7), at(box, 0.5, 0.6));
+  await expect.poll(() => Math.abs(now().x! - 0.4) < 0.01 && Math.abs(now().y! - 0.4) < 0.01).toBe(true);
+  expect(now().w).toBeCloseTo(s.w!, 3);
+  const se = (await app.page.locator(".annot-handle.handle-se").boundingBox())!;
+  await drag(app, [se.x + se.width / 2, se.y + se.height / 2], [se.x + 60, se.y + 20]);
+  await expect.poll(() => now().w!).toBeGreaterThan(s.w! + 0.02);
+  expect(now().type).toBe("ellipse");
+  await app.page.keyboard.press("Control+z");
+  await expect(app.page.locator(".toast")).toContainText("已撤销：调整标记大小");
+});
+
+test("Shift while drawing makes a square or a circle, also when it is pressed or let go with the mouse standing still, and with the Select tool's drag on blank canvas", async ({
+  app,
+}) => {
+  await app.open();
+  await focusStage(app);
+  const box = await media(app);
+  /** The mark being drawn, in pixels of the item */
+  const live = () =>
+    app.page
+      .locator(".annot-svg > g:last-child")
+      .evaluate((g) => {
+        const b = (g.lastElementChild as SVGGraphicsElement).getBBox();
+        return [Math.round(b.width), Math.round(b.height)];
+      });
+  for (const [key, type, y] of [
+    ["o", "ellipse", 0.45],
+    ["r", "rect", 0.05],
+    ["v", "rect", 0.7],
+  ] as const) {
+    await app.page.keyboard.press(key);
+    await app.page.mouse.move(...at(box, 0.55, y));
+    await app.page.mouse.down();
+    await app.page.mouse.move(...at(box, 0.65, y + 0.05), { steps: 5 });
+    const [w, h] = await live();
+    expect(w).toBeGreaterThan(h * 2);
+    await app.page.keyboard.down("Shift");
+    await expect.poll(live).toEqual([w, w]);
+    await app.page.keyboard.up("Shift");
+    await expect.poll(live).toEqual([w, h]);
+    await app.page.keyboard.down("Shift");
+    await app.page.mouse.move(...at(box, 0.62, y + 0.04), { steps: 2 });
+    await app.page.mouse.up();
+    await app.page.keyboard.up("Shift");
+    const s = (await save(app, `按住 Shift 画的 ${key}`)).anchor.shapes![0];
+    expect(s.type).toBe(type);
+    expect(Math.abs(s.w! * 640 - s.h! * 360)).toBeLessThan(0.2);
+    await app.page.keyboard.press("Escape");
+    await focusStage(app);
+  }
+});
+
 test("The readout flips to the upper left of the pointer near the bottom-right corner of the canvas area so it stays fully visible, and flips back away from the edge", async ({ app }) => {
   await app.open();
   await focusStage(app);

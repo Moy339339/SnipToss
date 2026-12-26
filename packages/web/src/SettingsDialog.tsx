@@ -4,7 +4,7 @@ import { useIntl } from "react-intl";
 import { CATEGORIES, DATA_DIR, type MaterialKind } from "@sniptoss/core";
 import { APP_VERSION, AUTHOR, HOMEPAGE, LICENSE_NAME, LICENSE_URL, RELEASED, releaseDate, versionLabel, versionText } from "./brand";
 import { KeepPunctuation } from "./KeepPunctuation";
-import { call, homeJoin, platform, type AppInfo, type CaptureSettings, type HostError } from "./host";
+import { call, homeJoin, platform, recordsScreen, type AppInfo, type CaptureSettings, type HostError } from "./host";
 import { ConfirmDialog } from "./Confirm";
 import { copyDiagnostics, reportIssue, runtimeParts } from "./diagnostics";
 import { AVAILABLE_LOCALES, LOCALE_NAMES, NEEDS_REVIEW, resolveLocale } from "./i18n";
@@ -778,43 +778,54 @@ function Capture(props: { onNotify: (t: string) => void; onRecording: (on: boole
       {/* Screen recording: only where the shell records (Windows; the Mac shell sends none of these) */}
       {platform !== "mac" && c.recordSystemSound !== undefined && (
         <Section title={t("settings.capture.recording")}>
-          <Row
-            label={t("settings.capture.recordHotkey")}
-            desc={
-              c.recordHotkeyError ? (
-                <span className="text-danger">
-                  <KeepPunctuation>{c.recordHotkeyError}</KeepPunctuation>
-                </span>
-              ) : (
-                t("settings.capture.recordHotkeyDesc")
-              )
-            }
-          >
-            <HotkeyInput value={c.recordHotkey ?? ""} onChange={(v) => void save({ recordHotkey: v })} onRecording={props.onRecording} />
+          <Row label={t("settings.capture.recordOn")} desc={t("settings.capture.recordOnDesc")}>
+            <Switch on={c.recordOn !== false} onChange={(v) => void save({ recordOn: v })} />
           </Row>
-          <Row label={t("settings.capture.recordSystem")} desc={t("settings.capture.recordSystemDesc")}>
-            <Switch on={c.recordSystemSound} onChange={(v) => void save({ recordSystemSound: v })} />
-          </Row>
-          <Row label={t("settings.capture.recordMic")}>
-            <Switch on={!!c.recordMicrophone} onChange={(v) => void save({ recordMicrophone: v })} />
-          </Row>
-          <Row
-            label={t("settings.capture.recordingFolder")}
-            desc={
-              <>
-                <code>{recordings}</code>
-                {c.recordingFolder ? "" : t("settings.capture.recordingFolderDefault")}
-              </>
-            }
-          >
-            <div className="set-actions">
-              <Button onClick={() => void pickRecordingFolder()}>{t("settings.capture.change")}</Button>
-              {c.recordingFolder && <Button onClick={() => void save({ recordingFolder: "" })}>{t("settings.capture.reset")}</Button>}
-              <Button onClick={() => void reveal(recordings, t("settings.capture.recordingFolderMissing"), props.onNotify)}>
-                {t("settings.open")}
-              </Button>
-            </div>
-          </Row>
+          {c.recordOn !== false && (
+            <>
+              <Row
+                label={t("settings.capture.recordHotkey")}
+                desc={
+                  c.recordHotkeyError ? (
+                    <span className="text-danger">
+                      <KeepPunctuation>{c.recordHotkeyError}</KeepPunctuation>
+                    </span>
+                  ) : (
+                    t("settings.capture.recordHotkeyDesc")
+                  )
+                }
+              >
+                <HotkeyInput
+                  value={c.recordHotkey ?? ""}
+                  onChange={(v) => void save({ recordHotkey: v })}
+                  onRecording={props.onRecording}
+                />
+              </Row>
+              <Row label={t("settings.capture.recordSystem")} desc={t("settings.capture.recordSystemDesc")}>
+                <Switch on={c.recordSystemSound} onChange={(v) => void save({ recordSystemSound: v })} />
+              </Row>
+              <Row label={t("settings.capture.recordMic")}>
+                <Switch on={!!c.recordMicrophone} onChange={(v) => void save({ recordMicrophone: v })} />
+              </Row>
+              <Row
+                label={t("settings.capture.recordingFolder")}
+                desc={
+                  <>
+                    <code>{recordings}</code>
+                    {c.recordingFolder ? "" : t("settings.capture.recordingFolderDefault")}
+                  </>
+                }
+              >
+                <div className="set-actions">
+                  <Button onClick={() => void pickRecordingFolder()}>{t("settings.capture.change")}</Button>
+                  {c.recordingFolder && <Button onClick={() => void save({ recordingFolder: "" })}>{t("settings.capture.reset")}</Button>}
+                  <Button onClick={() => void reveal(recordings, t("settings.capture.recordingFolderMissing"), props.onNotify)}>
+                    {t("settings.open")}
+                  </Button>
+                </div>
+              </Row>
+            </>
+          )}
         </Section>
       )}
     </>
@@ -1054,6 +1065,7 @@ function Keys(props: { onNotify: (t: string) => void; onRecording: (on: boolean)
     <ShortcutSettings
       head={props.head}
       onRecording={props.onRecording}
+      recording={!c || recordsScreen(c)}
       globals={
         c
           ? {
@@ -1070,7 +1082,7 @@ function Advanced(props: { onNotify: (t: string) => void; onReset: () => void })
   const t = useT();
   const intl = useIntl();
   const { prefs, setPrefs } = usePrefs();
-  /** The keys that can be held ("C, R, B or A"), as they are in Settings → Keyboard Shortcuts */
+  /** The keys that can be held ("C, R, O, B or A"), as they are in Settings → Keyboard Shortcuts */
   const holdKeys = intl.formatList(
     holdableKeys(HOLD_TOOL_COMMANDS, prefs.keybindings).map((k) => keycaps(keyHint(k), (id) => intl.formatMessage({ id }))),
     { type: "disjunction" },

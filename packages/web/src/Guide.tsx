@@ -20,7 +20,7 @@ const ZOOM_BAR = 32 + 8;
  * does"), the labels in rows this far apart, the first this far under the toolbar. The labels go to the right of their lines and the
  * rightmost tool has the top row, so no line crosses a label
  */
-const TOOLBAR = ["select", "hand", "point", "rect", "pen", "arrow", "whole"];
+const TOOLBAR = ["select", "hand", "point", "rect", "ellipse", "pen", "arrow", "whole"];
 /** The button of each (Overall Comment is not a tool button) and its name */
 const buttonOf = (item: string) => (item === "whole" ? ".hdr-tools .tool-whole" : `.hdr-tools .tool-btn[data-tool="${item}"]`);
 const nameOf = (item: string) => (item === "whole" ? "header.whole" : `tool.${item}`);
