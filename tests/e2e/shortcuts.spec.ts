@@ -49,7 +49,7 @@ test("after clicking a button with the mouse and then stepping frames / switchin
   await app.open();
   await openVideo(app);
   // Click the mute button with the mouse, press → to step a frame (focus hasn't moved and is still on the mute button), then press Space: it plays instead of clicking mute again
-  await app.page.locator(".transport .icon-btn").nth(2).click();
+  await app.page.locator(".transport .icon-btn").last().click();
   await app.page.mouse.move(1, 1);
   await expect.poll(() => app.host.prefs?.muted).toBe(true);
   await app.page.keyboard.press("ArrowRight");

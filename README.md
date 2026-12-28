@@ -64,7 +64,7 @@ Show the time as seconds, timecode or frame numbers, and click a number above th
 
 ![A sample coffee ad open in SnipToss with its sound drawn as a waveform under the picture: a box over the stretch where the music drowns out the voice, a box over a long pause and a pin on a click, numbered 1 to 3, with the three notes in the panel on the right.](docs/images/feature-sound.png)
 
-A video's playback bar shows its sound as a waveform. Pin a moment or box a stretch of it with the same tools you use on the picture; these notes are numbered along with the rest. Sound files (MP3, WAV, M4A, FLAC, Ogg) open as a large waveform of their own. `Ctrl` + scroll zooms in.
+Press `W` on a video to see its sound as a waveform on the progress bar. Pin a moment or box a stretch of it with the same tools you use on the picture; these notes are numbered along with the rest. Sound files (MP3, WAV, M4A, FLAC, Ogg) open as a large waveform of their own. `Ctrl` + scroll zooms in.
 
 ### Capture anything on the screen
 

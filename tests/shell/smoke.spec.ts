@@ -144,6 +144,8 @@ test("Sound: the shell lists sound files, the waveform is read through the virtu
   for (const name of names) {
     await row(name).click();
     await expect(page).toHaveTitle(name);
+    // A video shows its waveform when asked; a sound file always does
+    if (name === "talk.mp4") await page.keyboard.press("w");
     await expect(page.locator('.track[data-wave="on"] .wave[data-read="all"]'), name).toBeVisible();
     // A second of silence, then a second of tone: the bars are low on the left and tall on the right
     const [quiet, loud] = await page.locator(".wave-all").evaluate((c) => {

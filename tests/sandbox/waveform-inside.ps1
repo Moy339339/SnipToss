@@ -479,8 +479,17 @@ Phase 'start' {
     $seen = JsObj 'window.__pointer'
     Check 'The pointer lands where it is put (page and screen line up)' ($seen -and [Math]::Abs($seen[0] - 300) -le 2 -and [Math]::Abs($seen[1] - 200) -le 2) ($seen -join ',')
     Wait-Until 'the video' 10 { (Js 'document.title') -eq 'tour.mp4' } | Out-Null
+    # A video opens with the progress bar alone, which scrubs; the button beside the volume stands the waveform on it
+    Wait-Until 'the video to be ready' 10 { [bool](Js "document.querySelector('video').duration > 0") } | Out-Null
+    $bar = Box '.track-rail'
+    DragCss @(@(($bar.l + $bar.w * 0.2), $bar.y), @(($bar.l + $bar.w * 0.6), $bar.y)) { Shot 'plain-bar' }
+    $t = [double](Js "document.querySelector('video').currentTime")
+    Check 'The video opens with the progress bar alone, and a drag on it goes to where it is let go' (-not (Has '.wave') -and (Near $t ((Duration) * 0.6) ((Duration) * 0.02))) ("{0:N2} s of {1:N2}" -f $t, (Duration))
+    ClickCss ($bar.l + 2) $bar.y
+    Click-Selector '.transport-row button[aria-label^="显示波形"]'
     Wait-Until 'the video''s waveform' 20 { Has '.track[data-wave="on"] .wave[data-read="all"]' } | Out-Null
-    Check 'The video opens with its waveform drawn' $true
+    $rail = Box '.track-rail'
+    Check 'The button beside the volume draws the waveform on the bar, which stays where it was' ((Near $rail.y $bar.y 1) -and (Near $rail.l $bar.l 1) -and (Near (Box '.wave').b $rail.t 5)) "bar at $($bar.y) → $($rail.y), waveform down to $((Box '.wave').b)"
     Shot 'started'
 }
 
@@ -514,6 +523,25 @@ Phase 'cursors' {
     $sel = [WaveTest.Pointer]::Kind()
     Check 'Select tool: a standard cursor over the waveform' ($sel -ne 'custom') $sel
 }
+
+# The progress bar the waveform stands on scrubs with any tool in hand, from anywhere on it, and writes nothing
+function Test-Seek {
+    foreach ($tool in 'select', 'rect') {
+        Pick-Tool $tool
+        $bar = Box '.track-seek'
+        MoveCss ($bar.l + $bar.w * 0.2) $bar.y
+        Start-Sleep -Milliseconds 300
+        $cursor = [WaveTest.Pointer]::Kind()
+        DragCss @(@(($bar.l + $bar.w * 0.2), $bar.y), @(($bar.l + $bar.w * 0.7), $bar.y)) { if ($tool -eq 'select') { Shot 'scrubbing' } }
+        $t = [double](Js "document.querySelector('video').currentTime")
+        $d = Duration
+        Check "$tool tool: a drag on the progress bar goes to where it is let go" (Near $t ($d * 0.7) ($d * 0.02)) ("{0:N2} s of {1:N2}" -f $t, $d)
+        Check "$tool tool: a plain cursor over the progress bar, and no note box after the drag" ($cursor -eq 'arrow' -and -not (Has '.composer')) "cursor $cursor"
+    }
+    Pick-Tool 'select'
+    ClickCss ((Box '.track-seek').l + 2) (Box '.track-seek').y
+}
+Phase 'seek' { Test-Seek }
 
 # Ctrl + wheel zooms around the pointer, the wheel alone pans, the strip under the waveform is the window in view
 Phase 'zoom' {
@@ -820,6 +848,7 @@ Phase 'audio' {
     $tools = @(JsObj "[...document.querySelectorAll('.hdr-tools [data-tool]')].map(b => b.dataset.tool)")
     Check 'A sound file''s toolbar has Select, the pin and the rectangle, and no Timestamped Comment' (($tools -join ',') -eq 'select,point,rect' -and -not (Has '.hdr-tools .tool-timed')) ($tools -join ',')
     Shot 'opened'
+    Test-Seek
     $wave = Box '.wave'
     $slack = Slack
 

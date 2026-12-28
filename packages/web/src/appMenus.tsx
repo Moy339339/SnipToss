@@ -416,7 +416,7 @@ export function buildMenus(c: MenuContext): TopMenu[] {
         // A setting (remembered), so it can be ticked even without a video open
         { label: t("menu.play.loop"), hint: h("play.loop"), checked: c.prefs.loop, onClick: c.toggleLoop },
         "-",
-        { label: t("menu.play.waveform"), checked: c.prefs.waveform, onClick: c.toggleWaveform },
+        { label: t("menu.play.waveform"), hint: h("play.waveform"), checked: c.prefs.waveform, onClick: c.toggleWaveform },
         // The waveform's zoom: what cannot be done is greyed out (no waveform, already as close as it goes, already all of it)
         run("menu.play.waveZoomIn", "play.waveZoomIn", !c.waveView || c.waveView.closest),
         run("menu.play.waveZoomOut", "play.waveZoomOut", !c.waveView?.zoomed),

@@ -22,6 +22,27 @@ import { parseHint, parseKeyName } from "../src/menuModel";
 const catalog = (lang: string) =>
   JSON.parse(readFileSync(fileURLToPath(new URL(`../../../i18n/locales/${lang}.json`, import.meta.url)), "utf8")) as Record<string, string>;
 
+describe("a new default key the user has given to another command", () => {
+  const wave = commandById("play.waveform");
+  it("stays with the user's command, in the keys, the list and the menus", () => {
+    const mine: Bindings = { "note.done": ["W"] };
+    expect(keysOf(wave, mine)).toEqual([]);
+    expect(activeKeys(wave, mine)).toEqual([]);
+    expect(shortcutHint("play.waveform", mine)).toBeUndefined();
+    expect(menuKeyOf("play.waveform", mine)).toBeUndefined();
+    expect(clashOf(wave, "W", mine)?.id).toBe("note.done");
+  });
+  it("is kept where the two never act in the same place, and when the user set it for this command", () => {
+    expect(keysOf(wave, { "capture.done": ["W"] })).toEqual(["W"]);
+    expect(keysOf(wave, { "play.waveform": ["W"], "note.done": ["W"] })).toEqual(["W"]);
+    expect(keysOf(wave, { "no.such.command": ["W"] })).toEqual(["W"]);
+  });
+  it("leaves keys two commands share by default as they are", () => {
+    // O is the ellipse, and ends the time range while a note on a video is being written
+    expect(activeKeys(commandById("play.rangeOut"), { "tool.ellipse": ["O", "E"] })).toContain("O");
+  });
+});
+
 describe("the command table", () => {
   it("ids are unique", () => {
     const ids = COMMANDS.map((x) => x.id);

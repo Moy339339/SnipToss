@@ -1938,7 +1938,8 @@ kbd {
   overflow: hidden;
   transition: height var(--dur-fast) var(--ease);
 }
-.track:hover .track-rail {
+.track:not([data-wave="on"]):hover .track-rail,
+.track-seek:is(:hover, .is-held) .track-rail {
   height: 6px;
 }
 .track-fill {
@@ -1948,7 +1949,8 @@ kbd {
   transform: scaleX(0);
   background: var(--accent);
 }
-.track-head {
+.track-head,
+.track-knob {
   position: absolute;
   bottom: 8px;
   left: 0;
@@ -1964,7 +1966,8 @@ kbd {
   pointer-events: none;
 }
 .track:hover .track-head,
-.track:active .track-head {
+.track:active .track-head,
+.track-seek:is(:hover, .is-held) .track-knob {
   scale: 1;
 }
 /* Where each note sits on the control bar: its span lies on the rail in the mark color (a short tick for a moment), and the number it has in
@@ -2072,7 +2075,8 @@ kbd {
 }
 /* The time above the control bar: follows the mouse on hover, drag and click, and the playhead on keyboard jumps (.is-on, fading out 1 second after the hand stops).
    One size larger than the timecode at the lower left, readable while dragging; its lower edge is at the control bar's upper edge (the orange note stroke above the track plus another 4), floating up into the gap above it to the picture */
-.track-tip {
+.track-tip,
+.seek-tip {
   position: absolute;
   bottom: 100%;
   translate: -50% 0;
@@ -2091,7 +2095,8 @@ kbd {
   pointer-events: none;
 }
 .track:hover .track-tip,
-.track-tip.is-on {
+.track-tip.is-on,
+.track-seek:is(:hover, .is-held) .seek-tip {
   opacity: 1;
 }
 /* Over a note's number the tooltip says which note it is: the time bubble would sit on top of it */
@@ -2127,7 +2132,8 @@ kbd {
   opacity: 1;
 }
 .track:has(.track-badge:hover, .track-stack:hover, .wave-grip:hover, .track-strip:hover) .track-hair,
-.track[data-wave]:is(.is-quiet, .is-drawing, .is-near-head, [data-over="mark"], [data-over="end"]) .track-hair {
+.track[data-wave]:is(.is-quiet, .is-drawing, .is-near-head, [data-over="mark"], [data-over="end"]) .track-hair,
+.track.is-zoomed:has(.track-seek:hover) .track-hair {
   opacity: 0;
 }
 /* The bubble comes up where the zoom control floats above the bar's right end: the control steps aside while the bubble is over it */
@@ -2138,27 +2144,61 @@ kbd {
   opacity: 0;
   pointer-events: none;
 }
-/* The sound's waveform in place of the rail (Waveform.tsx): thin bars in a quiet neutral, the played part in the accent color. The bar's
-   row grows by the difference in height and everything else stays where it was: the numbers above, a note's span now a tinted band over
-   the bars, the playhead a line through them. A video without sound keeps the rail, centered where the waveform would be */
+/* The sound's waveform (Waveform.tsx): thin bars in a quiet neutral, the played part in the accent color. Under a video it stands on the
+   progress bar and the two are one thing, with the bar's knob as the only playhead; the row grows by the waveform's height, and the bar
+   stays where it is without one. A note's span is a tinted band over the waveform */
 .track.is-wave {
   /* --wave-size: the height the user pulled the waveform to (set by the player). --strip: room under it for the zoom strip */
   --wave-h: var(--wave-size, var(--h-sm));
-  --wave-bottom: calc(4px + var(--strip, 0px));
-  height: calc(var(--h-xs) + var(--wave-h) + 12px + var(--strip, 0px));
+  --wave-bottom: calc(12px + var(--strip, 0px));
+  height: calc(var(--h-xs) + var(--wave-h) + 8px + var(--wave-bottom));
 }
 .transport.is-wave {
-  height: calc(var(--h-transport) + var(--wave-size, var(--h-sm)) - 8px + var(--strip, 0px));
+  height: calc(var(--h-transport) + var(--wave-size, var(--h-sm)) + var(--strip, 0px));
+}
+/* Still being read: the numbers are down by the bar */
+.track.is-wave:not([data-wave="on"]) :is(.track-badge, .track-stack) {
+  top: calc(100% - 36px);
+}
+.track.is-wave:not([data-wave="on"]) .track-tip {
+  bottom: 40px;
+}
+/* The progress bar while there is a waveform: its whole row is pressed and dragged to seek, with any tool in hand, so its cursor is the
+   plain one. It reaches a little way into the bars that stand on it. Its fill and its knob follow --played, set on it every frame.
+   A sound file's waveform is its picture, in the canvas: its bar is with the controls, where a video's is */
+.track-seek {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 16px;
+  cursor: default;
+  touch-action: none;
+}
+.track.is-zoomed .track-seek {
+  height: 12px;
+}
+.transport > .track-seek {
+  position: relative;
+  flex: none;
+  height: 20px;
+  margin: 0 8px;
+}
+.transport.is-bare:has(> .track-seek) {
+  height: calc(var(--h-lg) + 20px);
+}
+.track-seek .track-fill {
+  transform: scaleX(var(--played, 0));
+}
+.track-knob {
+  left: calc(var(--played, 0) * 100%);
 }
 .transport.is-zoomed,
 .track.is-zoomed {
   --strip: 12px;
 }
-/* Zoomed in, the lane is wider than the bar: what is outside the part in view is cut off at the bar's ends */
-.track.is-zoomed {
-  overflow-x: clip;
-}
-/* What sits at a time is laid out on the lane (VideoPlayer). It takes no mouse itself: the bar under it does */
+/* What sits at a time is laid out on the lane (VideoPlayer), which is wider than the bar while zoomed in. It takes no mouse itself: the bar
+   under it does */
 .track-lane {
   position: absolute;
   top: 0;
@@ -2210,7 +2250,7 @@ kbd {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 2px;
+  bottom: calc(var(--wave-bottom) - 9px);
   height: 6px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.12);
@@ -2225,7 +2265,7 @@ kbd {
 .track-strip[data-over="window"]:active {
   cursor: grabbing;
 }
-/* The window is see-through: the notes and the playhead marked on the strip show inside it as well as beside it */
+/* The window is see-through: the notes marked on the strip show inside it as well as beside it */
 .track-window {
   position: absolute;
   top: 0;
@@ -2239,7 +2279,7 @@ kbd {
 .track-strip:hover .track-window {
   background: rgba(255, 255, 255, 0.44);
 }
-/* On the strip, in small: each note where it is and the playhead. A note is a tick in its color where it starts, its span a faint run
+/* On the strip, in small: each note where it is. A note is a tick in its color where it starts, its span a faint run
    after it: a filled span read as the strip's own progress */
 .track-pip {
   --pip: var(--mark);
@@ -2253,14 +2293,6 @@ kbd {
 }
 .track-pip.is-plain {
   --pip: var(--text-2);
-}
-.track-pip.is-head {
-  left: calc(var(--played, 0) * 100%);
-  top: -2px;
-  bottom: -2px;
-  margin-left: -1px;
-  background: #fff;
-  box-shadow: none;
 }
 .wave {
   position: absolute;
@@ -2288,11 +2320,9 @@ kbd {
   inset: 0;
   clip-path: inset(0 calc((1 - var(--played-view, 0)) * 100%) 0 0);
 }
-.track.is-wave .track-rail {
-  bottom: calc(var(--wave-bottom) + var(--wave-h) / 2);
-}
-.track.is-wave .track-head {
-  bottom: calc(var(--wave-bottom) + var(--wave-h) / 2);
+.track.is-wave[data-wave="on"]:not(.is-large, .is-zoomed) .track-head,
+.track.is-large[data-wave="reading"] .track-head {
+  opacity: 0;
 }
 .track.is-wave[data-wave="on"] .track-head {
   bottom: calc(var(--wave-bottom) - 2px);
@@ -2302,10 +2332,7 @@ kbd {
   border-radius: 0;
   scale: 1;
 }
-/* Without a waveform (none in the file, or still being read) the spans stay on the rail as before */
-.track.is-wave .track-mark {
-  bottom: calc(var(--wave-bottom) + var(--wave-h) / 2);
-}
+/* Without a waveform (none in the file, or still being read) the spans stay on the rail */
 .track.is-wave[data-wave="on"] .track-mark,
 .track-span {
   position: absolute;

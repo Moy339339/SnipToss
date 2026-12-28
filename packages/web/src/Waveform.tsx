@@ -25,11 +25,11 @@ const PITCH = 3;
  * frame: nothing is redrawn while playing. The colors are each canvas's CSS `color`.
  * from / to (0–1 of the duration): the part in view when the player is zoomed in; all of it by default
  */
-export function Waveform(props: { peaks: Peaks; from?: number; to?: number }) {
+export function Waveform(props: { peaks: Peaks; from?: number; to?: number; standing?: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   const all = useRef<HTMLCanvasElement>(null);
   const lit = useRef<HTMLCanvasElement>(null);
-  const { peaks, from = 0, to = 1 } = props;
+  const { peaks, from = 0, to = 1, standing = false } = props;
 
   useEffect(() => {
     const el = box.current!;
@@ -57,7 +57,7 @@ export function Waveform(props: { peaks: Peaks; from?: number; to?: number }) {
           // Silence is a row of dots, so the line of time is there even where nothing sounds
           const height = Math.max(bar, Math.round(heights[i] * h));
           g.beginPath();
-          g.roundRect(Math.round((i - shift) * pitch), Math.round((h - height) / 2), bar, height, bar / 2);
+          g.roundRect(Math.round((i - shift) * pitch), standing ? h - height : Math.round((h - height) / 2), bar, height, bar / 2);
           g.fill();
         }
       }
@@ -66,7 +66,7 @@ export function Waveform(props: { peaks: Peaks; from?: number; to?: number }) {
     const ro = new ResizeObserver(draw);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [peaks, from, to]);
+  }, [peaks, from, to, standing]);
 
   return (
     <div className="wave" ref={box} data-read={peaks.read >= 1 ? "all" : "part"}>

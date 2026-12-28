@@ -18,7 +18,7 @@ const toolBtn = (app: App, name: string) => app.page.locator(`.hdr-tools .tool-b
 const playBtn = (app: App) => app.page.locator(".transport .icon-btn").first();
 const rateBtn = (app: App) => app.page.locator(".transport .text-btn");
 const loopBtn = (app: App) => app.page.locator(".transport .icon-btn").nth(1);
-const muteBtn = (app: App) => app.page.locator(".transport .icon-btn").nth(2);
+const muteBtn = (app: App) => app.page.locator(".transport .icon-btn").last();
 /** Clicks a button and moves the mouse away (while the pointer rests on the button, the tooltip bubble takes the title away and it can't be read) */
 async function press(app: App, target: ReturnType<App["page"]["locator"]>) {
   await target.click();

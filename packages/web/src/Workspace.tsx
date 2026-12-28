@@ -192,7 +192,8 @@ export function WorkspaceView(props: {
     selectedKey,
     // Not on a sound file: the hint is about marks belonging to a frame
     video: canTimed && !!dims && !isAudio,
-    audio: canTimed && !!dims,
+    // A sound file, or a video once its waveform is shown: the hint is about dragging on it
+    audio: canTimed && !!dims && (isAudio || prefs.waveform),
     composing: composingNew,
     marking: markingNew,
     tool,

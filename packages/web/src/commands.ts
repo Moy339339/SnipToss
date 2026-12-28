@@ -183,6 +183,7 @@ const TABLE = [
   c("play.volumeUp", "sc.video.volumeUp", "video", ["ArrowUp"]),
   c("play.volumeDown", "sc.video.volumeDown", "video", ["ArrowDown"]),
   c("play.loop", "sc.video.loop", "video", ["Ctrl+L"]),
+  c("play.waveform", "menu.play.waveform", "video", ["W"]),
   // The waveform's zoom, as a video editor's timeline has it (= zooms in, - out, \ shows it all): around the playhead when it is in view.
   // + too: on layouts where = takes Shift (German), the key beside it types +. With the pointer over the waveform Ctrl + wheel zooms
   // around the pointer (over the picture the same gesture zooms the picture)
@@ -267,14 +268,29 @@ export const RECORDING_COMMANDS: readonly string[] = ["capture.startRecord", "ca
 /** Keys changed in Settings: command id → its keys ([] = no shortcut). Commands not listed use their defaults */
 export type Bindings = Record<string, string[]>;
 
+/**
+ * A command's default keys, without those the user has given to another command that acts in the same place: a new version's new default
+ * must not come on top of what the user set. (Setting a key in Settings already takes it from the command that had it; keys two commands
+ * share by default stay shared)
+ */
+function freeDefaults(cmd: Command, keys: readonly string[], bindings: Bindings): string[] {
+  return keys.filter(
+    (key) =>
+      !Object.entries(bindings).some(([id, theirs]) => {
+        const other = id !== cmd.id && theirs.includes(key) ? BY_ID.get(id) : undefined;
+        return !!other && !other.keys.includes(key) && !other.alias?.includes(key) && clashes(scopeOf(cmd), scopeOf(other));
+      }),
+  );
+}
+
 /** The keys a command has now (the listed ones) */
 export function keysOf(cmd: Command, bindings: Bindings): string[] {
-  return bindings[cmd.id] ?? cmd.keys;
+  return bindings[cmd.id] ?? freeDefaults(cmd, cmd.keys, bindings);
 }
 
 /** Every key that triggers a command now: the listed ones plus the unlisted defaults while it is unchanged */
 export function activeKeys(cmd: Command, bindings: Bindings): string[] {
-  return bindings[cmd.id] ?? [...cmd.keys, ...(cmd.alias ?? [])];
+  return bindings[cmd.id] ?? freeDefaults(cmd, [...cmd.keys, ...(cmd.alias ?? [])], bindings);
 }
 
 /** The other command that already uses this key where cmd acts (undefined: free) */
@@ -330,7 +346,7 @@ export function shortcutHint(id: CommandId, bindings: Bindings): string | undefi
 /** The key the Mac's native menu shows for a command: its menuKey while unchanged, otherwise the first listed key */
 export function menuKeyOf(id: CommandId, bindings: Bindings): string | undefined {
   const cmd = commandById(id);
-  return bindings[id] ? bindings[id][0] : (cmd.menuKey ?? cmd.keys[0]);
+  return bindings[id] ? bindings[id][0] : freeDefaults(cmd, cmd.menuKey ? [cmd.menuKey] : cmd.keys, bindings)[0];
 }
 
 /** The text a key name is searched by: what is drawn on its keycaps, in both the plain and the localized form */

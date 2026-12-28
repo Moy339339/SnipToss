@@ -6,6 +6,20 @@ The annotation data format has its own version (`"schema": "sniptoss/5"`); its h
 
 ## [Unreleased]
 
+## [1.8.2] — 2026-12-29
+
+This version is for Windows and Mac.
+
+### Changed
+
+- A video opens with its progress bar alone. The new waveform button beside the volume (`W`) stands the sound's waveform on the bar, and puts it away again; the choice is remembered. Marks on the sound stay on the bar either way. Sound files show their waveform as before.
+
+### Fixed
+
+- The progress bar is back on videos with sound and on sound files, where a waveform had taken its place in 1.7.0. Click or drag anywhere on it to go through the file, with any tool in hand.
+- Zooming in on the waveform away from the playhead could turn the view back to the playhead, if the playhead had been put there with a click.
+- A shortcut you set yourself keeps its key when a new version gives that key to a new command. Both used to run.
+
 ## [1.8.1] — 2026-12-26
 
 This version is for Windows and Mac. The fix is for the Mac; there is nothing new for Windows.

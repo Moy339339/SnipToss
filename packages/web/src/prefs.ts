@@ -54,7 +54,10 @@ export interface Prefs {
   panelHidden: NoteSection[];
   /** A video starts over after reaching the end (the control bar button, Ctrl+L and the menu's Playback all change it, so it is remembered) */
   loop: boolean;
-  /** A video's play bar is drawn as the waveform of its sound (Waveform.tsx); off = the plain bar. A sound file always shows its waveform */
+  /**
+   * The waveform of a video's sound stands on its progress bar (Waveform.tsx). Off by default: it is for working on the sound, which most
+   * videos are not opened for. A sound file always shows its waveform
+   */
   waveform: boolean;
   /** How tall the waveform is drawn, in pixels: under a video, and as a sound file's canvas (pulled by its upper edge; ranges in WAVE_HEIGHTS) */
   waveHeight: number;
@@ -134,8 +137,8 @@ export const DEFAULT_PREFS: Prefs = {
   panelResolved: false,
   panelHidden: [],
   loop: false,
-  waveform: true,
-  waveHeight: 24,
+  waveform: false,
+  waveHeight: 32,
   audioWaveHeight: 160,
   timeFormat: "seconds",
   volume: 1,

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useIntl } from "react-intl";
 import { fpsLabel, onSound, type Annotation } from "@sniptoss/core";
 import { Ambient } from "./Ambient";
@@ -53,6 +53,9 @@ function playableSrc(src: string) {
 
 /** Seconds before the end that still count as standing at the end when Play is pressed (less than a frame) */
 const END_SLACK = 0.01;
+
+/** The bar shows all of the duration (view) */
+const ALL = { zoom: 1, from: 0 };
 
 /**
  * A video player with a custom control bar. A sound file is played by it too (`audio`): there is no picture, so the bar itself, drawn
@@ -151,10 +154,6 @@ export function VideoPlayer(props: {
   const [playing, setPlaying] = useState(false);
   const [rate, setRate] = useState(1);
   const [duration, setDuration] = useState(0);
-  /** What the bar shows of the duration: zoom (1 = all of it) and where the part in view starts (0–1 of the duration). Only a waveform zooms */
-  const [view, setView] = useState({ zoom: 1, from: 0 });
-  const viewRef = useRef(view);
-  viewRef.current = view;
   /** As wide as the whole duration at this zoom: what sits at a time is laid out on it, and the bar shows a window of it */
   const lane = useRef<HTMLDivElement>(null);
   const root = useRef<HTMLDivElement>(null);
@@ -174,9 +173,19 @@ export function VideoPlayer(props: {
   const { prefs, setPrefs } = usePrefs();
   const intl = useIntl();
   const { tip: keyTip } = useShortcuts();
-  // The sound's waveform takes the bar's place (Settings / Playback menu; a sound file always has it). null = no sound to draw: the plain bar
+  // The sound's waveform, on the progress bar once it is asked for (the button beside the volume, the Playback menu, Settings; a sound file
+  // always shows it, as its picture). null = no sound to draw: only the bar
   const wave = props.audio || prefs.waveform;
   const peaks = usePeaks(wave ? props.src : undefined, props.bytes);
+  /**
+   * What the bar shows of the duration: zoom (1 = all of it) and where the part in view starts (0–1 of the duration). Only a waveform
+   * zooms: once it is put away the bar is all of the duration again, and so is the waveform when it comes back
+   */
+  const [zoomed, setView] = useState(ALL);
+  if (!peaks && zoomed !== ALL) setView(ALL);
+  const view = peaks ? zoomed : ALL;
+  const viewRef = useRef(view);
+  viewRef.current = view;
 
   // Volume and mute are stored in Settings (kept across videos and restarts). While dragging the slider only the video changes; the value is stored 300ms after the drag stops, so the settings file is not written at every step
   const [volume, setVolume] = useState(prefs.volume);
@@ -205,13 +214,15 @@ export function VideoPlayer(props: {
     head.current!.style.left = `${p * 100}%`;
     // The played part of the waveform is clipped at this (Waveform.tsx)
     track.current!.style.setProperty("--played", String(p));
+    seekBar.current?.style.setProperty("--played", String(p));
     const vw = viewRef.current;
     track.current!.style.setProperty("--played-view", String(Math.min(1, Math.max(0, (p - vw.from) * vw.zoom))));
     // Zoomed in, the playhead has moved out of what is in view (playback ran past it, a jump went elsewhere): the view turns to it, a
     // little of what came before it still showing. Only when the playhead moved (zooming and panning away from it leave it where it
-    // is), and not while the user holds the bar or the strip
-    const moved = p !== lastPlayed.current;
-    lastPlayed.current = p;
+    // is), and not while the user holds the bar or the strip. After a jump the time read back is a rounding away from the one asked for:
+    // that is not a move (it turned the view back to the playhead as soon as one zoomed in somewhere else)
+    const moved = lastPlayed.current === undefined || Math.abs(p - lastPlayed.current) * v.duration >= 1e-3;
+    if (moved) lastPlayed.current = p;
     if (moved && vw.zoom > 1 && !drag.current && !strip.current && (p < vw.from || p > vw.from + 1 / vw.zoom))
       setView((was) => ({ zoom: was.zoom, from: Math.min(Math.max(0, p - 0.1 / was.zoom), 1 - 1 / was.zoom) }));
     timeText.current!.textContent = clock(t, shown.current.format, shown.current.fps, v.duration >= 3600);
@@ -399,16 +410,22 @@ export function VideoPlayer(props: {
 
   // The time bubble above the control bar: follows the mouse on hover, drag and click, and the playhead on keyboard jumps. One size larger than the timecode at the bottom left, so it is readable while dragging
   const tipTimer = useRef<number>(undefined);
-  /** Put the bubble at t, clamped to the control bar's ends (it does not stick out over the timecode and playback rate). Width and position are in pre-zoom pixels (unaffected by the interface size) */
-  const placeTip = (t: number, text?: string) => {
+  /** What the bubble was last put at (placeTip) */
+  const tipAt = useRef<[t: number, across?: number]>(undefined);
+  /**
+   * Put the bubble at t, clamped to the control bar's ends (it does not stick out over the timecode and playback rate). Width and position are in pre-zoom pixels (unaffected by the interface size).
+   * across (0–1 along the bar): where the pointer is on the progress bar, which always shows the whole duration, also while the waveform is zoomed in
+   */
+  const placeTip = (t: number, across?: number) => {
+    tipAt.current = [t, across];
     const tip = hoverTip.current!;
     const d = video.current!.duration || 0;
-    tip.textContent = text ?? clock(t, shown.current.format, shown.current.fps, d >= 3600);
+    tip.textContent = clock(t, shown.current.format, shown.current.fps, d >= 3600);
     // On the lane, and kept inside the part of it that is in view
     const w = lane.current!.clientWidth;
     const left = viewRef.current.from * w;
     const half = tip.offsetWidth / 2;
-    const x = d ? (t / d) * w : 0;
+    const x = across !== undefined ? left + across * track.current!.clientWidth : d ? (t / d) * w : 0;
     tip.style.left = `${Math.min(Math.max(x, left + half), left + track.current!.clientWidth - half)}px`;
     // The hairline is at the moment itself, not kept inside like the bubble
     if (hair.current) hair.current.style.left = `${x}px`;
@@ -476,6 +493,18 @@ export function VideoPlayer(props: {
     announceLoop(prefs.loop);
   }, [prefs.loop]);
 
+  // The waveform was just asked for and there is none to show (no sound, or one that cannot be read): say so, or the press seems lost
+  const waveWas = useRef(prefs.waveform);
+  const waveAsked = useRef(false);
+  const sayNoWave = useEffectEvent(() => flash(intl.formatMessage({ id: "video.noWaveform" })));
+  useEffect(() => {
+    if (waveWas.current !== prefs.waveform) waveAsked.current = waveWas.current = prefs.waveform;
+    if (props.audio || !waveAsked.current || peaks === undefined) return;
+    waveAsked.current = false;
+    if (peaks === null) sayNoWave();
+  }, [prefs.waveform, peaks, props.audio]);
+  const toggleWave = () => setPrefs({ waveform: !prefs.waveform });
+
   // Holding a key makes the system repeat the press; only the first counts, otherwise it would keep toggling between play and pause
   const toggleOnce = (e?: KeyboardEvent) => {
     if (!e?.repeat) toggle();
@@ -496,6 +525,12 @@ export function VideoPlayer(props: {
     "play.mute": toggleMute,
     "play.volumeUp": () => changeVolume(0.1),
     "play.volumeDown": () => changeVolume(-0.1),
+    // A sound file always shows its waveform
+    "play.waveform": (e) => {
+      if (props.audio) return false;
+      // Not while something on the bar is held: what is being dragged would go away under the hand
+      if (!e?.repeat && !drag.current && !seeking.current && !strip.current && !tall.current) toggleWave();
+    },
     // Each press doubles or halves what is in view
     "play.waveZoomIn": () => zoomKey(2),
     "play.waveZoomOut": () => zoomKey(0.5),
@@ -511,8 +546,8 @@ export function VideoPlayer(props: {
   /**
    * Currently dragging; resume = it was playing before the drag, so continue after release.
    * span (on a waveform): where the press was, and once the pointer has moved a few pixels from there, the span of time being dragged out.
-   * The waveform is the sound's track: a drag across it marks a span to write a note on, a click seeks, and the playhead itself is what
-   * is dragged to scrub. Without a waveform (no sound, or switched off) a drag anywhere on the bar scrubs, as it always did
+   * The waveform is the sound's track: a drag across it marks a span to write a note on, a click seeks, and a drag of the playhead
+   * scrubs. The progress bar under it only scrubs (seekDown). Without a waveform (no sound, or switched off) a drag anywhere here scrubs
    */
   const drag = useRef<{
     resume: boolean;
@@ -554,8 +589,12 @@ export function VideoPlayer(props: {
   /** A drag on the bar marks a span: there is a waveform to drag on, and notes can be written */
   const canSpan = !!peaks && !!props.onRange;
   const waveTool = props.waveTool ?? "select";
-  /** The press is on the playhead (within a few screen pixels of it) */
+  /**
+   * The press is on the playhead, the line across the waveform (within a few screen pixels of it). A video's waveform has the line only
+   * while zoomed in: else it stands on the progress bar, whose knob is right under that moment
+   */
   const nearHead = (clientX: number) => {
+    if (!props.audio && viewRef.current.zoom <= 1) return false;
     const v = video.current!;
     const r = lane.current!.getBoundingClientRect();
     return Math.abs(clientX - (r.left + (wantedTime(v) / (v.duration || 1)) * r.width)) <= HEAD_GRAB;
@@ -835,6 +874,59 @@ export function VideoPlayer(props: {
     seekTo(t, true);
   };
 
+  /**
+   * The progress bar, which a video's waveform stands on; a sound file has it with the controls, where a video's is. It scrubs, whatever
+   * tool is in hand, and always shows the whole duration (zoomed in, the waveform turns to where the playhead goes: paint). It takes its
+   * own presses, so nothing of the waveform's happens here
+   */
+  const seekBar = useRef<HTMLDivElement>(null);
+  /** A sound file: the bubble is on the bar itself, the waveform's own is far above it */
+  const seekTip = useRef<HTMLDivElement>(null);
+  const seeking = useRef<{ resume: boolean }>(undefined);
+  const seekHere = (clientX: number, go: boolean) => {
+    const r = seekBar.current!.getBoundingClientRect();
+    const across = Math.min(Math.max(0, (clientX - r.left) / r.width), 1);
+    const t = across * (video.current!.duration || 0);
+    const tip = seekTip.current;
+    if (tip) {
+      tip.textContent = clock(t, shown.current.format, shown.current.fps, (video.current!.duration || 0) >= 3600);
+      const w = seekBar.current!.clientWidth;
+      const half = tip.offsetWidth / 2;
+      tip.style.left = `${Math.min(Math.max(across * w, half), w - half)}px`;
+    } else placeTip(t, across);
+    if (go) seekTo(t, true);
+  };
+  const seekDown = (e: React.PointerEvent) => {
+    e.stopPropagation();
+    if (e.button !== 0) return;
+    const v = video.current!;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    e.currentTarget.classList.add("is-held");
+    seeking.current = { resume: !v.paused && !v.ended };
+    v.pause();
+    if (!seekTip.current) showTip(true);
+    seekHere(e.clientX, true);
+  };
+  const seekMove = (e: React.PointerEvent) => {
+    e.stopPropagation();
+    // Coming from the waveform: what the pointer was over there no longer counts
+    track.current!.dataset.over = "";
+    track.current!.classList.remove("is-near-head");
+    if (quietAt.current !== undefined) quiet();
+    // The button came up where the release was not received (the window was switched away): the drag is over
+    if (seeking.current && !(e.buttons & 1)) seekUp();
+    seekHere(e.clientX, !!seeking.current);
+  };
+  const seekUp = () => {
+    const s = seeking.current;
+    if (!s) return;
+    seeking.current = undefined;
+    seekBar.current?.classList.remove("is-held");
+    scrub.current!.release();
+    if (!seekTip.current) showTip(false);
+    if (s.resume) play(video.current!);
+  };
+
   // ---------- Zooming in on the waveform, and how tall it is ----------
   // The bar shows all of the duration, or (zoomed in) the part of it that starts at view.from: everything that sits at a time (marks,
   // numbers, the playhead, the bubble) is laid out on a lane as wide as the whole duration, which the bar shows a window of; the
@@ -868,7 +960,7 @@ export function VideoPlayer(props: {
   };
   const showAll = () => {
     if (!zoomable || viewRef.current.zoom <= 1) return false;
-    setView({ zoom: 1, from: 0 });
+    setView(ALL);
   };
   // The menu greys out what cannot be done (no waveform, already all of it, already as close as it goes)
   // (only when one of them changes: the report sets the parent's state)
@@ -899,7 +991,20 @@ export function VideoPlayer(props: {
     };
   }, []);
   // The played part of the waveform is clipped across what is in view
-  useEffect(() => paint(), [view, paint]);
+  // Also when the waveform comes or goes: the bar is drawn anew, and paused nothing else would paint the playhead on it. The bubble sits
+  // on the lane, and the lane has just moved: put it back where it was (a click outside the part in view turns the view, and the bubble
+  // went out of sight with it)
+  const retip = useEffectEvent(() => tipAt.current && placeTip(...tipAt.current));
+  useLayoutEffect(() => {
+    paint();
+    retip();
+  }, [view, peaks, paint]);
+  useEffect(() => {
+    if (peaks) return;
+    // What the pointer was over on the waveform no longer counts
+    if (track.current) track.current.dataset.over = "";
+    track.current?.classList.remove("is-near-head");
+  }, [peaks]);
   /** The strip under the waveform: the press is on the window (move it), on one of its ends (pull it), or beside it (bring the window there) */
   const strip = useRef<{ part: "move" | "from" | "to"; x: number; from: number; to: number }>(undefined);
   const stripDown = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -1034,6 +1139,7 @@ export function VideoPlayer(props: {
   const playLabel = keyTip(intl.formatMessage({ id: playing ? "video.pause" : "video.play" }), "play.toggle");
   // Whether it is on is shown by the lit button, not in words
   const loopLabel = keyTip(intl.formatMessage({ id: "video.loopTitle" }), "play.loop");
+  const waveLabel = keyTip(intl.formatMessage({ id: "menu.play.waveform" }), "play.waveform");
   const muteLabel = keyTip(intl.formatMessage({ id: silent ? "video.unmute" : "video.mute" }), "play.mute");
 
   // The element that plays: inside the zoomable canvas for a video; a sound file has nothing to show, and the element is only there to play
@@ -1082,10 +1188,36 @@ export function VideoPlayer(props: {
       : undefined;
   const pending = props.pending && duration && props.pending.start <= duration ? props.pending : undefined;
   const pendingStyle = pending?.color ? ({ "--mark": pending.color } as React.CSSProperties) : undefined;
+  /**
+   * Zoomed in, the lane is wider than the bar, and what is outside the part in view is cut off at the bar's ends (the lane is clipped, not
+   * the bar: the progress bar's knob reaches past the ends)
+   */
+  const laneStyle: React.CSSProperties = {
+    width: `${view.zoom * 100}%`,
+    translate: `${-view.from * 100}% 0`,
+    clipPath: view.zoom > 1 ? `inset(-100vh ${(1 - view.from - 1 / view.zoom) * 100}% -100vh ${view.from * 100}%)` : undefined,
+  };
+  /** The progress bar: where it is without a waveform too, so it stays put from one item to the next. A sound file has it from the start */
+  const seekRow = (peaks || props.audio) && (
+    <div
+      className="track-seek"
+      ref={seekBar}
+      onPointerDown={seekDown}
+      onPointerMove={seekMove}
+      onPointerUp={seekUp}
+      onLostPointerCapture={seekUp}
+    >
+      <div className="track-rail">
+        <div className="track-fill" />
+      </div>
+      <div className="track-knob" />
+      {props.audio && <div className="seek-tip" ref={seekTip} />}
+    </div>
+  );
   // The bar: under the picture for a video; for a sound file it is the picture
   const bar = (
     <div
-      className={`track${wave ? " is-wave" : ""}${props.audio ? " is-large" : ""}${view.zoom > 1 ? " is-zoomed" : ""}`}
+      className={`track${wave && peaks !== null ? " is-wave" : ""}${props.audio ? " is-large" : ""}${view.zoom > 1 ? " is-zoomed" : ""}`}
       ref={track}
       data-wave={peaks ? "on" : peaks === null ? "none" : wave ? "reading" : undefined}
       data-span={canSpan ? waveTool : undefined}
@@ -1104,17 +1236,20 @@ export function VideoPlayer(props: {
       }}
     >
       {peaks ? (
-        <Waveform peaks={peaks} from={view.from} to={view.from + 1 / view.zoom} />
+        <Waveform peaks={peaks} from={view.from} to={view.from + 1 / view.zoom} standing={!props.audio} />
       ) : (
-        <div className="track-rail">
-          <div className="track-fill" ref={fill} />
-        </div>
+        // A sound file being read: the waveform comes here, and the progress is on the bar with the controls
+        (!props.audio || peaks === null) && (
+          <div className="track-rail">
+            <div className="track-fill" ref={fill} />
+          </div>
+        )
       )}
       {/* A sound file: the upper and the lower edge of the waveform are pulled to make it taller or shorter (a video has the divider
           above its bar for that, see splitter) */}
       {peaks && props.audio && [false, true].map((lower) => splitter(lower ? "wave-grip is-lower" : "wave-grip"))}
       {/* What sits at a time: on the lane, which is as wide as the whole duration (wider than the bar when zoomed in) */}
-      <div className="track-lane" ref={lane} style={{ width: `${view.zoom * 100}%`, translate: `${-view.from * 100}% 0` }}>
+      <div className="track-lane" ref={lane} style={laneStyle}>
         {/* The span being dragged out on a sound file, and the time of the note being written */}
         <div className="track-span" ref={rangeBand} hidden />
         {pending && (
@@ -1203,10 +1338,10 @@ export function VideoPlayer(props: {
           onPointerMove={stripMove}
           onPointerUp={() => (strip.current = undefined)}
           onLostPointerCapture={() => (strip.current = undefined)}
-          onDoubleClick={() => setView({ zoom: 1, from: 0 })}
+          onDoubleClick={() => setView(ALL)}
         >
           <div className="track-window" style={{ left: `${view.from * 100}%`, width: `${100 / view.zoom}%` }} />
-          {/* The strip is the whole duration in small: where the notes and the playhead are stays in sight while zoomed in */}
+          {/* The strip is the whole duration in small: where the notes are stays in sight while zoomed in (the playhead: on the progress bar right under it) */}
           {marks.map((m) => (
             <i
               key={m.id}
@@ -1218,9 +1353,9 @@ export function VideoPlayer(props: {
               }}
             />
           ))}
-          <i className="track-pip is-head" />
         </div>
       )}
+      {!props.audio && seekRow}
     </div>
   );
 
@@ -1262,7 +1397,7 @@ export function VideoPlayer(props: {
           stays on there; the controls themselves take their own clicks */}
       {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions */}
       <div
-        className={`transport${props.audio ? " is-bare" : wave ? " is-wave" : ""}${view.zoom > 1 ? " is-zoomed" : ""}`}
+        className={`transport${props.audio ? " is-bare" : wave && peaks !== null ? " is-wave" : ""}${view.zoom > 1 ? " is-zoomed" : ""}`}
         data-draw={drawCursor ? "" : undefined}
         style={drawCursor}
         onPointerDown={(e) => {
@@ -1274,6 +1409,7 @@ export function VideoPlayer(props: {
         {/* The divider between the picture and the bar: pulled up or down, the waveform takes more or less of the window */}
         {!props.audio && peaks && splitter("wave-splitter")}
         {!props.audio && bar}
+        {props.audio && seekRow}
         <div className="transport-row">
           <button className="icon-btn" onClick={toggle} title={playLabel} aria-label={playLabel}>
             {playing ? (
@@ -1337,6 +1473,20 @@ export function VideoPlayer(props: {
               <path d="M13.5 8.5v1a2 2 0 01-2 2h-8M5.5 13.5l-2-2 2-2" />
             </svg>
           </button>
+          {!props.audio && (
+            <button
+              className={`icon-btn${prefs.waveform ? " is-on" : ""}`}
+              onClick={toggleWave}
+              title={waveLabel}
+              aria-label={waveLabel}
+              aria-pressed={prefs.waveform}
+            >
+              {/* The same waveform as a sound file's icon in the library */}
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round">
+                <path d="M2.5 6.5v3M5.25 4v8M8 2.5v11M10.75 5v6M13.5 6.5v3" />
+              </svg>
+            </button>
+          )}
           <button className="icon-btn" onClick={toggleMute} title={muteLabel} aria-label={muteLabel} aria-pressed={prefs.muted}>
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round">
               <path d="M2.5 6h2.2L8 3.2v9.6L4.7 10H2.5z" fill="currentColor" />
