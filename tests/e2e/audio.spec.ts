@@ -397,6 +397,47 @@ test("W counts once however long it is held, and not while the progress bar is b
   await expect(app.page.locator(".track-seek")).not.toHaveClass(/is-held/);
 });
 
+test("Pulled back to the whole duration on the strip, the drag is over with the strip: W still puts the waveform away", async ({ app }) => {
+  put(app, "talk.mp4");
+  await app.open();
+  await drawn(app);
+  await app.page.keyboard.press("Home");
+  await app.page.keyboard.press("=");
+  const strip = (await app.page.locator(".track-strip").boundingBox())!;
+  const win = (await app.page.locator(".track-window").boundingBox())!;
+  expect(win.x).toBeCloseTo(strip.x, 0);
+  const y = strip.y + strip.height / 2;
+  await app.page.mouse.move(win.x + win.width - 1, y);
+  await app.page.mouse.down();
+  await app.page.mouse.move(strip.x + strip.width + 30, y, { steps: 6 });
+  await expect(app.page.locator(".track-strip")).toHaveCount(0);
+  await app.page.mouse.up();
+  await app.page.keyboard.press("w");
+  await expect(app.page.locator(".wave")).toHaveCount(0);
+});
+
+test("Zoomed in, panning with the wheel under a resting pointer: the time bubble says the moment that is under it now", async ({ app }) => {
+  put(app, "talk.mp4");
+  await app.open();
+  await drawn(app);
+  await app.page.mouse.click(...(await onBar(app, 0.05)));
+  await app.page.keyboard.press("=");
+  await app.page.keyboard.press("=");
+  await expect(app.page.locator(".track-strip")).toBeVisible();
+  const [x, y] = await on(app, 0.5);
+  // Clicked there, and not moved since
+  await app.page.mouse.click(x, y);
+  const bubble = app.page.locator(".track-tip");
+  const said = async () => Number((await bubble.textContent())!.split(":")[1]);
+  const before = await said();
+  await app.page.mouse.wheel(0, 300);
+  await expect.poll(said).toBeGreaterThan(before + 0.1);
+  const lane = (await app.page.locator(".track-lane").boundingBox())!;
+  expect(await said()).toBeCloseTo(((x - lane.x) / lane.width) * 2, 1);
+  const tip = (await bubble.boundingBox())!;
+  expect(Math.abs(tip.x + tip.width / 2 - x)).toBeLessThan(3);
+});
+
 for (const waveform of [false, true])
   test(`With the interface at 125% a drag on the progress bar follows the pointer, bubble and knob too (waveform ${waveform ? "shown" : "away"})`, async ({ app }) => {
     put(app, "talk.mp4");
@@ -445,8 +486,10 @@ test("A video whose sound track is there but silent throughout keeps the rail to
   await expect(app.page.locator(".wave")).toHaveCount(0);
 });
 
-test("A sound file has its progress bar from the start, with no waveform to draw too: the same place, and a drag on it scrubs", async ({ app }) => {
+for (const waveform of [true, false])
+  test(`A sound file has its progress bar from the start, with no waveform to draw too: the same place, and a drag on it scrubs (videos' waveform ${waveform ? "on" : "off"}: no difference)`, async ({ app }) => {
   put(app, "voice.wav");
+  app.host.prefs = { waveform };
   // The same file with the samples all zero: read, and nothing to draw
   const wav = readFileSync(join(app.project, "sound", "voice.wav"));
   writeFileSync(join(app.project, "sound", "hush.wav"), Buffer.concat([wav.subarray(0, 44), Buffer.alloc(wav.length - 44)]));
@@ -459,6 +502,7 @@ test("A sound file has its progress bar from the start, with no waveform to draw
   await expect(app.page).toHaveTitle("hush.wav");
   await expect(app.page.locator('.track[data-wave="none"]')).toBeVisible();
   await expect(app.page.locator(".wave")).toHaveCount(0);
+  await expect(app.page.locator(".track")).not.toHaveClass(/is-wave/);
   const bar = (await seek.boundingBox())!;
   expect(bar).toEqual(before);
   await app.page.mouse.move(bar.x + bar.width * 0.2, bar.y + bar.height / 2);
@@ -467,6 +511,66 @@ test("A sound file has its progress bar from the start, with no waveform to draw
   await app.page.mouse.up();
   await expect.poll(() => time(app)).toBeCloseTo(1.4, 1);
   await expect(app.page.locator(".composer")).toHaveCount(0);
+});
+
+test("With the waveform on, a video that turns out silent only after its picture is up does not move for it; opened again, or asked with W, the bar is the plain one", async ({
+  app,
+}) => {
+  put(app, "voice.wav", "quiet.mp4");
+  await app.page.route(/quiet\.mp4/, async (r) => {
+    // The sound is read slowly, as a long recording's is; the video itself comes at once
+    if (r.request().resourceType() === "fetch") await new Promise((done) => setTimeout(done, 300));
+    await r.fallback();
+  });
+  await app.open();
+  await expect(app.page).toHaveTitle("voice.wav");
+  await row(app, "quiet.mp4").click();
+  await expect(app.page).toHaveTitle("quiet.mp4");
+  await expect.poll(() => app.page.locator("video").evaluate((v: HTMLVideoElement) => v.readyState)).toBe(4);
+  await expect(app.page.locator('.track[data-wave="reading"]')).toBeVisible();
+  const height = async () => (await app.page.locator(".transport").boundingBox())!.height;
+  const before = await height();
+  await expect(app.page.locator('.track[data-wave="none"]')).toBeVisible();
+  expect(await height()).toBe(before);
+  await row(app, "voice.wav").click();
+  await expect(app.page).toHaveTitle("voice.wav");
+  await row(app, "quiet.mp4").click();
+  await expect(app.page).toHaveTitle("quiet.mp4");
+  await expect(app.page.locator('.track[data-wave="none"]')).toBeVisible();
+  const plain = await height();
+  expect(plain).toBeLessThan(before);
+  await app.page.keyboard.press("w");
+  await app.page.keyboard.press("w");
+  await expect(app.page.locator(".hud")).toHaveText("没有可显示的波形");
+  expect(await height()).toBe(plain);
+});
+
+test("A silent video replaced in place by another silent one: the bar keeps its height while the new sound is read", async ({ app }) => {
+  put(app, "quiet.mp4");
+  await app.open();
+  await expect(app.page).toHaveTitle("quiet.mp4");
+  await expect(app.page.locator('.track[data-wave="none"]')).toBeVisible();
+  await app.page.keyboard.press("w");
+  await app.page.keyboard.press("w");
+  await expect(app.page.locator(".hud")).toHaveText("没有可显示的波形");
+  await app.page.evaluate(() => {
+    const seen = new Set<string>();
+    (window as unknown as { __seen: Set<string> }).__seen = seen;
+    const look = () => {
+      const t = document.querySelector<HTMLElement>(".track");
+      if (t) seen.add(`${t.dataset.wave} ${Math.round(document.querySelector(".transport")!.getBoundingClientRect().height)}`);
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+  // The file grows by a few bytes at its end (an empty box): the same video, a new file to the app
+  const file = join(app.project, "sound", "quiet.mp4");
+  const free = Buffer.from([0, 0, 0, 16, 0x66, 0x72, 0x65, 0x65, 0, 0, 0, 0, 0, 0, 0, 0]);
+  writeFileSync(file, Buffer.concat([readFileSync(file), free]));
+  const seen = () => app.page.evaluate(() => [...(window as unknown as { __seen: Set<string> }).__seen]);
+  await expect.poll(async () => (await seen()).some((x) => x.startsWith("reading"))).toBe(true);
+  await expect(app.page.locator('.track[data-wave="none"]')).toBeVisible();
+  expect(new Set((await seen()).map((x) => x.split(" ")[1])).size).toBe(1);
 });
 
 test("Play → Show Waveform turns the waveform off and on; on is remembered in the settings", async ({ app }) => {

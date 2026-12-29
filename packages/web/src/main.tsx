@@ -2,7 +2,8 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import { ErrorBoundary } from "./ErrorBoundary";
-import { logError } from "./host";
+import { holdCursor } from "./holdCursor";
+import { logError, platform } from "./host";
 import "./styles.css";
 import "./workspace.css";
 
@@ -24,6 +25,8 @@ window.addEventListener("wheel", (e) => e.ctrlKey && e.preventDefault(), { passi
 window.addEventListener("contextmenu", (e) => {
   if (!(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement)) e.preventDefault();
 });
+
+if (platform === "mac") holdCursor();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

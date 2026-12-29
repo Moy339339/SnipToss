@@ -2,7 +2,9 @@
 // key is nothing, Option goes by the key position, and shortcuts are written with the Mac's symbols. Without the Mac flag nothing changes.
 // A test turns the Mac on by setting __e2ePlatform before the page loads (the fake chrome.webview in harness.ts reads it)
 
+import { copyFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { expect, test, type App } from "./harness";
 
 const asMac = (app: App) =>
@@ -121,3 +123,32 @@ test("the shortcut list follows the platform: the capture row shows the shell's 
   await expect(row("打开菜单")).toHaveCount(0);
   await expect(row("打开当前行的菜单")).toHaveCount(0);
 });
+for (const mac of [true, false])
+  test(`while the progress bar is dragged ${mac ? "the Mac shows its cursor over everything (WebKit would take it from what is under the pointer)" : "nothing on the page changes on Windows"}`, async ({
+    app,
+  }) => {
+    if (mac) await asMac(app);
+    const dir = join(app.project, "sound");
+    mkdirSync(dir, { recursive: true });
+    copyFileSync(fileURLToPath(new URL("./fixtures/formats/talk.mp4", import.meta.url)), join(dir, "talk.mp4"));
+    app.host.prefs = { waveform: true };
+    app.host.expanded = [dir];
+    app.host.selected = join(dir, "talk.mp4");
+    await app.open();
+    await expect(app.page.locator('.wave[data-read="all"]')).toBeVisible();
+    const cursors = () =>
+      app.page.evaluate(() =>
+        [".track-seek", ".track", ".transport .icon-btn", ".sidebar", ".stage"].map((q) => getComputedStyle(document.querySelector(q)!).cursor),
+      );
+    const before = await cursors();
+    expect(before[1]).toBe("text");
+    const bar = (await app.page.locator(".track-seek").boundingBox())!;
+    const y = bar.y + bar.height - 6;
+    await app.page.mouse.move(bar.x + bar.width * 0.2, y);
+    await app.page.mouse.down();
+    await app.page.mouse.move(bar.x + bar.width * 0.4, y - 24, { steps: 4 });
+    expect(await cursors()).toEqual(mac ? before.map(() => "default") : before);
+    await app.page.mouse.up();
+    expect(await cursors()).toEqual(before);
+    await expect(app.page.locator(":root")).not.toHaveAttribute("data-hold", "");
+  });

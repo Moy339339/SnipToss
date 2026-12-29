@@ -6,6 +6,17 @@ The annotation data format has its own version (`"schema": "sniptoss/5"`); its h
 
 ## [Unreleased]
 
+## [1.8.3] — 2026-12-29
+
+This version is for Windows and Mac.
+
+### Fixed
+
+- Mac: while something was being dragged the mouse cursor changed with what was under it, for example into the waveform's text cursor when the hand drifted up from the progress bar. It now stays that of what is being dragged.
+- With the waveform on, a long video with a silent sound track moved in the window a moment after it opened, when its sound turned out to be empty.
+- Zoomed in on a waveform, the time over the pointer went on naming the old moment while the wheel panned the waveform under it.
+- After the zoom strip under a waveform was pulled out to the whole duration, `W` did nothing until the waveform was zoomed again.
+
 ## [1.8.2] — 2026-12-29
 
 This version is for Windows and Mac.

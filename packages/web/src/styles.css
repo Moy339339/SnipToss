@@ -381,6 +381,11 @@ kbd {
   user-select: none;
 }
 
+/* The Mac: while an element has the pointer, everything shows that element's cursor (holdCursor.ts) */
+:root[data-hold] :not([data-holds]) {
+  cursor: var(--hold-cursor) !important;
+}
+
 .sidebar,
 .panel {
   display: flex;

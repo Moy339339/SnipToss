@@ -17,7 +17,7 @@
   },
   "packages/web/src/VideoPlayer.tsx": {
     "react(exhaustive-effect-dependencies)": 4,
-    "react(immutability)": 7,
+    "react(immutability)": 6,
     "react(refs)": 3,
     "react(set-state-in-effect)": 2
   },
